@@ -1,39 +1,44 @@
-# gobatis
+# GoBatis
 
-#### 介绍
-{**以下是 Gitee 平台说明，您可以替换此简介**
-Gitee 是 OSCHINA 推出的基于 Git 的代码托管平台（同时支持 SVN）。专为开发者提供稳定、高效、安全的云端软件开发协作平台
-无论是个人、团队、或是企业，都能够用 Gitee 实现代码托管、项目管理、协作开发。企业项目请看 [https://gitee.com/enterprises](https://gitee.com/enterprises)}
+The fantastic ORM library for Golang, aims to be developer friendly.
 
-#### 软件架构
-软件架构说明
+[![go report card](https://goreportcard.com/badge/github.com/go-gobatis/gobatis "go report card")](https://goreportcard.com/report/github.com/go-gobatis/gobatis)
+[![test status](https://github.com/go-gobatis/gobatis/workflows/tests/badge.svg?branch=master "test status")](https://github.com/go-gobatis/gobatis/actions)
+[![MIT license](https://img.shields.io/badge/license-MIT-brightgreen.svg)](https://opensource.org/licenses/MIT)
+[![Go.Dev reference](https://img.shields.io/badge/go.dev-reference-blue?logo=go&logoColor=white)](https://pkg.go.dev/gitee.com/gobatis/gobatis?tab=doc)
 
+## Overview
 
-#### 安装教程
+* Full-Featured ORM
+* Associations (Has One, Has Many, Belongs To, Many To Many, Polymorphism, Single-table inheritance)
+* Hooks (Before/After Create/Save/Update/Delete/Find)
+* Eager loading with `Preload`, `Joins`
+* Transactions, Nested Transactions, Save Point, RollbackTo to Saved Point
+* Context, Prepared Statement Mode, DryRun Mode
+* Batch Insert, FindInBatches, Find To Map
+* SQL Builder, Upsert, Locking, Optimizer/Index/Comment Hints, NamedArg, Search/Update/Create with SQL Expr
+* Composite Primary Key
+* Auto Migrations
+* Logger
+* Extendable, flexible plugin API: Database Resolver (Multiple Databases, Read/Write Splitting) / Prometheus…
+* Every feature comes with tests
+* Developer Friendly
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+## Getting Started
 
-#### 使用说明
+* GoBatis Guides [https://gobatis.io](https://gobatis.io)
+* Gen Guides [https://gobatis.io/gen/index.html](https://gobatis.io/gen/index.html)
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+## Contributing
 
-#### 参与贡献
+[You can help to deliver a better GoBatis, check out things you can do](https://gobatis.io/contribute.html)
 
-1.  Fork 本仓库
-2.  新建 Feat_xxx 分支
-3.  提交代码
-4.  新建 Pull Request
+## Contributors
 
+[Thank you](https://github.com/go-gobatis/gobatis/graphs/contributors) for contributing to the GoBatis framework!
 
-#### 特技
+## License
 
-1.  使用 Readme\_XXX.md 来支持不同的语言，例如 Readme\_en.md, Readme\_zh.md
-2.  Gitee 官方博客 [blog.gitee.com](https://blog.gitee.com)
-3.  你可以 [https://gitee.com/explore](https://gitee.com/explore) 这个地址来了解 Gitee 上的优秀开源项目
-4.  [GVP](https://gitee.com/gvp) 全称是 Gitee 最有价值开源项目，是综合评定出的优秀开源项目
-5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
-6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+© Jinzhu, 2013~time.Now
+
+Released under the [MIT License](https://github.com/go-gobatis/gobatis/blob/master/LICENSE)

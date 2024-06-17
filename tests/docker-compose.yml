@@ -1,0 +1,37 @@
+version: '3'
+
+services:
+  mysql:
+    image: 'mysql/mysql-server:latest'
+    ports:
+      - "9910:3306"
+    environment:
+      - MYSQL_DATABASE=gobatis
+      - MYSQL_USER=gobatis
+      - MYSQL_PASSWORD=gobatis
+      - MYSQL_RANDOM_ROOT_PASSWORD="yes"
+  postgres:
+    image: 'postgres:latest'
+    ports:
+      - "9920:5432"
+    environment:
+      - TZ=Asia/Shanghai
+      - POSTGRES_DB=gobatis
+      - POSTGRES_USER=gobatis
+      - POSTGRES_PASSWORD=gobatis
+  mssql:
+    image: '${MSSQL_IMAGE:-mcmoe/mssqldocker}:latest'
+    ports:
+      - "9930:1433"
+    environment:
+      - TZ=Asia/Shanghai
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=LoremIpsum86
+      - MSSQL_DB=gobatis
+      - MSSQL_USER=gobatis
+      - MSSQL_PASSWORD=LoremIpsum86
+  tidb:
+    image: 'pingcap/tidb:v6.5.0'
+    ports:
+      - "9940:4000"
+    command: /tidb-server -store unistore -path "" -lease 0s > tidb.log 2>&1 &

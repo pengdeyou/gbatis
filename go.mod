@@ -1,4 +1,4 @@
-module gobatis.org/gobatis
+module gitee.com/gobatis/gobatis
 
 go 1.18
 

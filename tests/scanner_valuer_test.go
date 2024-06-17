@@ -228,7 +228,7 @@ type ExampleStruct struct {
 	Val  string
 }
 
-func (ExampleStruct) GobatisDataType() string {
+func (ExampleStruct) GoBatisDataType() string {
 	return "bytes"
 }
 
@@ -314,7 +314,7 @@ type Point struct {
 	X, Y int
 }
 
-func (point Point) GobatisDataType() string {
+func (point Point) GoBatisDataType() string {
 	return "geo"
 }
 

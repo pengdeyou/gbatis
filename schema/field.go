@@ -140,7 +140,7 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 	// if field is valuer, used its value or first field as data type
 	valuer, isValuer := fieldValue.Interface().(driver.Valuer)
 	if isValuer {
-		if _, ok := fieldValue.Interface().(GobatisDataTypeInterface); !ok {
+		if _, ok := fieldValue.Interface().(GoBatisDataTypeInterface); !ok {
 			if v, err := valuer.Value(); reflect.ValueOf(v).IsValid() && err == nil {
 				fieldValue = reflect.ValueOf(v)
 			}
@@ -285,8 +285,8 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 		}
 	}
 
-	if dataTyper, ok := fieldValue.Interface().(GobatisDataTypeInterface); ok {
-		field.DataType = DataType(dataTyper.GobatisDataType())
+	if dataTyper, ok := fieldValue.Interface().(GoBatisDataTypeInterface); ok {
+		field.DataType = DataType(dataTyper.GoBatisDataType())
 	}
 
 	if v, ok := field.TagSettings["AUTOCREATETIME"]; (ok && utils.CheckTruth(v)) || (!ok && field.Name == "CreatedAt" && (field.DataType == Time || field.DataType == Int || field.DataType == Uint)) {

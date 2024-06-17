@@ -11,7 +11,7 @@ import (
 var sqlserverDSN = "sqlserver://gobatis:LoremIpsum86@localhost:9930?database=gobatis"
 
 func init() {
-	if dbDSN := os.Getenv("GORM_DSN"); dbDSN != "" {
+	if dbDSN := os.Getenv("GOBATIS_DSN"); dbDSN != "" {
 		sqlserverDSN = dbDSN
 	}
 }

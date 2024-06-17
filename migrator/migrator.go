@@ -52,8 +52,8 @@ func (l *printSQLLogger) Trace(ctx context.Context, begin time.Time, fc func() (
 	l.Interface.Trace(ctx, begin, fc, err)
 }
 
-// GobatisDataTypeInterface gobatis data type interface
-type GobatisDataTypeInterface interface {
+// GoBatisDataTypeInterface gobatis data type interface
+type GoBatisDataTypeInterface interface {
 	GobatisDBDataType(*gobatis.DB, *schema.Field) string
 }
 
@@ -77,7 +77,7 @@ func (m Migrator) RunWithValue(value interface{}, fc func(*gobatis.Statement) er
 // DataTypeOf return field's db data type
 func (m Migrator) DataTypeOf(field *schema.Field) string {
 	fieldValue := reflect.New(field.IndirectFieldType)
-	if dataTyper, ok := fieldValue.Interface().(GobatisDataTypeInterface); ok {
+	if dataTyper, ok := fieldValue.Interface().(GoBatisDataTypeInterface); ok {
 		if dataType := dataTyper.GobatisDBDataType(m.DB, field); dataType != "" {
 			return dataType
 		}

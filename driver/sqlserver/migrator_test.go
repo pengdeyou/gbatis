@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"gitee.com/gobatis/gobatis"
-	"gobatis.io/driver/sqlserver"
+	"gitee.com/gobatis/gobatis/driver/sqlserver"
 )
 
 var sqlserverDSN = "sqlserver://gobatis:LoremIpsum86@localhost:9930?database=gobatis"

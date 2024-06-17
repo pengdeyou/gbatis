@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	"gitee.com/gobatis/gobatis"
+	"gitee.com/gobatis/gobatis/driver/postgres"
 	"gitee.com/gobatis/gobatis/schema"
 	"gitee.com/gobatis/gobatis/utils/tests"
 	. "gitee.com/gobatis/gobatis/utils/tests"
-	"gobatis.io/driver/postgres"
 )
 
 type UserWithTable struct {

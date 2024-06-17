@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"gitee.com/gobatis/gobatis"
+	"gitee.com/gobatis/gobatis/driver/mysql"
 	. "gitee.com/gobatis/gobatis/utils/tests"
-	"gobatis.io/driver/mysql"
 )
 
 type wrapperTx struct {

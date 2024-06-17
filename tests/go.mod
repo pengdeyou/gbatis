@@ -7,10 +7,10 @@ require (
 	github.com/jinzhu/now v1.1.5
 	github.com/lib/pq v1.10.9
 	github.com/stretchr/testify v1.9.0
-	gobatis.io/driver/mysql v1.5.7
-	gobatis.io/driver/postgres v1.5.9
-	gobatis.io/driver/sqlite v1.5.6
-	gobatis.io/driver/sqlserver v1.5.3
+	gitee.com/gobatis/gobatis/driver/mysql v1.5.7
+	gitee.com/gobatis/gobatis/driver/postgres v1.5.9
+	gitee.com/gobatis/gobatis/driver/sqlite v1.5.6
+	gitee.com/gobatis/gobatis/driver/sqlserver v1.5.3
 	gitee.com/gobatis/gobatis v1.25.10
 )
 

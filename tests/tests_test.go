@@ -8,12 +8,12 @@ import (
 	"time"
 
 	"gitee.com/gobatis/gobatis"
+	"gitee.com/gobatis/gobatis/driver/mysql"
+	"gitee.com/gobatis/gobatis/driver/postgres"
+	"gitee.com/gobatis/gobatis/driver/sqlite"
+	"gitee.com/gobatis/gobatis/driver/sqlserver"
 	"gitee.com/gobatis/gobatis/logger"
 	. "gitee.com/gobatis/gobatis/utils/tests"
-	"gobatis.io/driver/mysql"
-	"gobatis.io/driver/postgres"
-	"gobatis.io/driver/sqlite"
-	"gobatis.io/driver/sqlserver"
 )
 
 var DB *gobatis.DB

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"gitee.com/gobatis/gobatis/driver/postgres"
 	"github.com/stretchr/testify/assert"
-	"gobatis.io/driver/postgres"
 
 	"gitee.com/gobatis/gobatis"
 	"gitee.com/gobatis/gobatis/clause"

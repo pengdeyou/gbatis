@@ -3,7 +3,7 @@ package tests_test
 import (
 	"testing"
 
-	"gobatis.io/driver/mysql"
+	"gitee.com/gobatis/gobatis/driver/mysql"
 
 	"gitee.com/gobatis/gobatis"
 )

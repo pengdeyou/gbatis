@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"gitee.com/gobatis/gobatis"
-	"gobatis.io/driver/mysql"
+	"gitee.com/gobatis/gobatis/driver/mysql"
 )
 
 func TestWithSingleConnection(t *testing.T) {

@@ -28,12 +28,8 @@ import (
 	"gitee.com/gobatis/gobatis/utils"
 )
 
-var globalDb *gobatis.DB
 var defaultBatchSize = 1000
 
-func Init(db *gobatis.DB) {
-	globalDb = db
-}
 
 type Page[T any] struct {
 	Current    int   `json:"current"`
@@ -83,15 +79,15 @@ func NewStreamingPage[T any, V Comparable](columnName any, startValue V, limit i
 }
 
 // Insert 插入一条记录
-func (db *DB) Insert[T any](entity *T, opts ...OptionFunc) *gobatis.DB {
-	db := getOption(opts...)
+func Insert[T any](entity *T, opts ...OptionFunc) *DB {
+	db := getDb(opts...)
 	resultDb := db.Create(entity)
 	return resultDb
 }
 
 // InsertBatch 批量插入多条记录
-func (db *DB) InsertBatch[T any](entities []*T, opts ...OptionFunc) *gobatis.DB {
-	db := getOption(opts...)
+func InsertBatch[T any](entities []*T, opts ...OptionFunc) *DB {
+	db := getDb(opts...)
 	if len(entities) == 0 {
 		return db
 	}
@@ -100,8 +96,8 @@ func (db *DB) InsertBatch[T any](entities []*T, opts ...OptionFunc) *gobatis.DB 
 }
 
 // InsertBatchSize 批量插入多条记录
-func (db *DB) InsertBatchSize[T any](entities []*T, batchSize int, opts ...OptionFunc) *gobatis.DB {
-	db := getOption(opts...)
+func InsertBatchSize[T any](entities []*T, batchSize int, opts ...OptionFunc) *DB {
+	db := getDb(opts...)
 	if len(entities) == 0 {
 		return db
 	}
@@ -113,15 +109,15 @@ func (db *DB) InsertBatchSize[T any](entities []*T, batchSize int, opts ...Optio
 }
 
 // DeleteById 根据 ID 删除记录
-func (db *DB) DeleteById[T any](id any, opts ...OptionFunc) *gobatis.DB {
-	db := getOption(opts...)
+func DeleteById[T any](id any, opts ...OptionFunc) *DB {
+	db := getDb(opts...)
 	var entity T
 	resultDb := db.Where(getPkColumnName[T](), id).Delete(&entity)
 	return resultDb
 }
 
 // DeleteByIds 根据 ID 批量删除记录
-func (db *DB) DeleteByIds[T any](ids any, opts ...OptionFunc) *gobatis.DB {
+func DeleteByIds[T any](ids any, opts ...OptionFunc) *DB {
 	q, _ := NewQuery[T]()
 	q.In(getPkColumnName[T](), ids)
 	resultDb := Delete[T](q, opts...)
@@ -129,7 +125,7 @@ func (db *DB) DeleteByIds[T any](ids any, opts ...OptionFunc) *gobatis.DB {
 }
 
 // Delete 根据条件删除记录
-func (db *DB) Delete[T any](q *QueryCond[T], opts ...OptionFunc) *gobatis.DB {
+func Delete[T any](q *QueryCond[T], opts ...OptionFunc) *DB {
 	var entity T
 	resultDb := buildCondition[T](q, opts...)
 	resultDb.Delete(&entity)
@@ -137,15 +133,15 @@ func (db *DB) Delete[T any](q *QueryCond[T], opts ...OptionFunc) *gobatis.DB {
 }
 
 // UpdateById 根据 ID 更新,默认零值不更新
-func (db *DB) UpdateById[T any](entity *T, opts ...OptionFunc) *gobatis.DB {
-	db := getOption(opts...)
+func UpdateById[T any](entity *T, opts ...OptionFunc) *DB {
+	db := getDb(opts...)
 	resultDb := db.Model(entity).Updates(entity)
 	return resultDb
 }
 
 // UpdateZeroById 根据 ID 零值更新
-func (db *DB) UpdateZeroById[T any](entity *T, opts ...OptionFunc) *gobatis.DB {
-	db := getOption(opts...)
+func UpdateZeroById[T any](entity *T, opts ...OptionFunc) *DB {
+	db := getDb(opts...)
 
 	// 如果用户没有设置选择更新的字段，默认更新所有的字段，包括零值更新
 	updateAllIfNeed(entity, opts, db)
@@ -154,7 +150,7 @@ func (db *DB) UpdateZeroById[T any](entity *T, opts ...OptionFunc) *gobatis.DB {
 	return resultDb
 }
 
-func (db *DB) updateAllIfNeed(entity any, opts []OptionFunc, db *gobatis.DB) {
+func updateAllIfNeed(entity any, opts []OptionFunc, db *DB) {
 	option := getOption(opts)
 	if len(option.Selects) == 0 {
 		columnNameMap := getColumnNameMap(entity)
@@ -167,14 +163,14 @@ func (db *DB) updateAllIfNeed(entity any, opts []OptionFunc, db *gobatis.DB) {
 }
 
 // Update 根据 Map 更新
-func (db *DB) Update[T any](q *QueryCond[T], opts ...OptionFunc) *gobatis.DB {
+func Update[T any](q *QueryCond[T], opts ...OptionFunc) *DB {
 	resultDb := buildCondition[T](q, opts...)
 	resultDb.Updates(&q.updateMap)
 	return resultDb
 }
 
 // SelectById 根据 ID 查询单条记录
-func (db *DB)SelectById[T any](id any, opts ...OptionFunc) (*T, *gobatis.DB) {
+func SelectById[T any](id any, opts ...OptionFunc) (*T, *DB) {
 	q, _ := NewQuery[T]()
 	q.Eq(getPkColumnName[T](), id)
 	var entity T
@@ -183,21 +179,21 @@ func (db *DB)SelectById[T any](id any, opts ...OptionFunc) (*T, *gobatis.DB) {
 }
 
 // SelectByIds 根据 ID 查询多条记录
-func (db *DB)SelectByIds[T any](ids any, opts ...OptionFunc) ([]*T, *gobatis.DB) {
+func SelectByIds[T any](ids any, opts ...OptionFunc) ([]*T, *DB) {
 	q, _ := NewQuery[T]()
 	q.In(getPkColumnName[T](), ids)
 	return SelectList[T](q, opts...)
 }
 
 // SelectOne 根据条件查询单条记录
-func (db *DB)SelectOne[T any](q *QueryCond[T], opts ...OptionFunc) (*T, *gobatis.DB) {
+func SelectOne[T any](q *QueryCond[T], opts ...OptionFunc) (*T, *DB) {
 	var entity T
 	resultDb := buildCondition(q, opts...)
 	return &entity, resultDb.Take(&entity)
 }
 
 // SelectList 根据条件查询多条记录
-func (db *DB)SelectList[T any](q *QueryCond[T], opts ...OptionFunc) ([]*T, *gobatis.DB) {
+func SelectList[T any](q *QueryCond[T], opts ...OptionFunc) ([]*T, *DB) {
 	resultDb := buildCondition(q, opts...)
 	var results []*T
 	resultDb.Find(&results)
@@ -205,7 +201,7 @@ func (db *DB)SelectList[T any](q *QueryCond[T], opts ...OptionFunc) ([]*T, *goba
 }
 
 // SelectPage 根据条件分页查询记录
-func (db *DB)SelectPage[T any](page *Page[T], q *QueryCond[T], opts ...OptionFunc) (*Page[T], *gobatis.DB) {
+func SelectPage[T any](page *Page[T], q *QueryCond[T], opts ...OptionFunc) (*Page[T], *DB) {
 	option := getOption(opts)
 
 	// 如果需要分页忽略总数，不查询总数
@@ -225,7 +221,7 @@ func (db *DB)SelectPage[T any](page *Page[T], q *QueryCond[T], opts ...OptionFun
 }
 
 // SelectStreamingPage 根据条件分页查询记录
-func (db *DB)SelectStreamingPage[T any, V Comparable](page *StreamingPage[T, V], q *QueryCond[T], opts ...OptionFunc) (*StreamingPage[T, V], *gobatis.DB) {
+func SelectStreamingPage[T any, V Comparable](page *StreamingPage[T, V], q *QueryCond[T], opts ...OptionFunc) (*StreamingPage[T, V], *DB) {
 	option := getOption(opts)
 
 	// 如果需要分页忽略总数，不查询总数
@@ -245,7 +241,7 @@ func (db *DB)SelectStreamingPage[T any, V Comparable](page *StreamingPage[T, V],
 }
 
 // SelectCount 根据条件查询记录数量
-func (db *DB)SelectCount[T any](q *QueryCond[T], opts ...OptionFunc) (int64, *gobatis.DB) {
+func SelectCount[T any](q *QueryCond[T], opts ...OptionFunc) (int64, *DB) {
 	var count int64
 	resultDb := buildCondition(q, opts...)
 	//fix 查询有设置Select并且数量只有一个且有设置别名,生成sql不对问题
@@ -255,7 +251,7 @@ func (db *DB)SelectCount[T any](q *QueryCond[T], opts ...OptionFunc) (int64, *go
 }
 
 // Exists 根据条件判断记录是否存在
-func (db *DB)Exists[T any](q *QueryCond[T], opts ...OptionFunc) (bool, *gobatis.DB) {
+func Exists[T any](q *QueryCond[T], opts ...OptionFunc) (bool, *DB) {
 	count, resultDb := SelectCount[T](q, opts...)
 	return count > 0, resultDb
 }
@@ -263,7 +259,7 @@ func (db *DB)Exists[T any](q *QueryCond[T], opts ...OptionFunc) (bool, *gobatis.
 // SelectPageGeneric 根据传入的泛型封装分页记录
 // 第一个泛型代表数据库表实体
 // 第二个泛型代表返回记录实体
-func (db *DB)SelectPageGeneric[T any, R any](page *Page[R], q *QueryCond[T], opts ...OptionFunc) (*Page[R], *gobatis.DB) {
+func SelectPageGeneric[T any, R any](page *Page[R], q *QueryCond[T], opts ...OptionFunc) (*Page[R], *DB) {
 	option := getOption(opts)
 	// 如果需要分页忽略总数，不查询总数
 	if !option.IgnoreTotal {
@@ -291,7 +287,7 @@ func (db *DB)SelectPageGeneric[T any, R any](page *Page[R], q *QueryCond[T], opt
 // SelectStreamingPageGeneric 根据传入的泛型封装分页记录
 // 第一个泛型代表数据库表实体
 // 第二个泛型代表返回记录实体
-func (db *DB)SelectStreamingPageGeneric[T any, R any, V Comparable](page *StreamingPage[R, V], q *QueryCond[T], opts ...OptionFunc) (*StreamingPage[R, V], *gobatis.DB) {
+func SelectStreamingPageGeneric[T any, R any, V Comparable](page *StreamingPage[R, V], q *QueryCond[T], opts ...OptionFunc) (*StreamingPage[R, V], *DB) {
 	option := getOption(opts)
 	// 如果需要分页忽略总数，不查询总数
 	if !option.IgnoreTotal {
@@ -319,27 +315,28 @@ func (db *DB)SelectStreamingPageGeneric[T any, R any, V Comparable](page *Stream
 // SelectGeneric 根据传入的泛型封装记录
 // 第一个泛型代表数据库表实体
 // 第二个泛型代表返回记录实体
-func (db *DB)SelectGeneric[T any, R any](q *QueryCond[T], opts ...OptionFunc) (R, *gobatis.DB) {
+func SelectGeneric[T any, R any](q *QueryCond[T], opts ...OptionFunc) (R, *DB) {
 	var entity R
 	resultDb := buildCondition(q, opts...)
 	return entity, resultDb.Scan(&entity)
 }
 
-func (db *DB)Begin(opts ...*sql.TxOptions) *gobatis.DB {
+func Begin(opts ...*sql.TxOptions) *DB {
+	db := getDb()
 	return db.Begin(opts...)
 }
 
 // Tx 事务
-func (db *DB)Tx(txFunc func(tx *gobatis.DB) error, opts ...OptionFunc) error {
-	db := getOption(opts...)
+func Tx(txFunc func(tx *DB) error, opts ...OptionFunc) error {
+	db := getDb(opts...)
 	return db.Transaction(txFunc)
 }
 
 // paginate offset分页
-func (db *DB)paginate[T any](p *Page[T]) func(db *gobatis.DB) *gobatis.DB {
+func paginate[T any](p *Page[T]) func(db *DB) *DB {
 	page := p.Current
 	pageSize := p.Size
-	return func(db *gobatis.DB) *gobatis.DB {
+	return func(db *DB) *DB {
 		if page <= 0 {
 			page = 1
 		}
@@ -353,11 +350,11 @@ func (db *DB)paginate[T any](p *Page[T]) func(db *gobatis.DB) *gobatis.DB {
 
 // streamingPaginate 流式分页，根据自增ID、雪花ID、时间等数值类型或者时间类型分页
 // Tips: 相比于 offset 分页性能更好，走的是 range，缺点是没办法跳页查询
-func (db *DB)streamingPaginate[T any, V Comparable](p *StreamingPage[T, V]) func(db *gobatis.DB) *gobatis.DB {
+func streamingPaginate[T any, V Comparable](p *StreamingPage[T, V]) func(db *DB) *DB {
 	column := getColumnName(p.ColumnName)
 	startValue := p.StartValue
 	limit := p.Limit
-	return func(db *gobatis.DB) *gobatis.DB {
+	return func(db *DB) *DB {
 		// 下一页
 		if p.Forward {
 			return db.Where(fmt.Sprintf("%v > ?", column), startValue).Limit(limit)
@@ -367,8 +364,8 @@ func (db *DB)streamingPaginate[T any, V Comparable](p *StreamingPage[T, V]) func
 	}
 }
 
-func (db *DB)buildCondition[T any](q *QueryCond[T], opts ...OptionFunc) *gobatis.DB {
-	db := getOption(opts...)
+func buildCondition[T any](q *QueryCond[T], opts ...OptionFunc) *DB {
+	db := getDb(opts...)
 	resultDb := db.Model(new(T))
 	if q != nil {
 		// 这里清空参数，避免用户重复使用一个query条件
@@ -416,7 +413,7 @@ func (db *DB)buildCondition[T any](q *QueryCond[T], opts ...OptionFunc) *gobatis
 	return resultDb
 }
 
-func (db *DB)buildSqlAndArgs[T any](expressions []any, sqlBuilder *strings.Builder, queryArgs []any) []any {
+func buildSqlAndArgs[T any](expressions []any, sqlBuilder *strings.Builder, queryArgs []any) []any {
 	for _, v := range expressions {
 		// 判断是否是columnValue类型
 		switch segment := v.(type) {
@@ -447,7 +444,7 @@ func (db *DB)buildSqlAndArgs[T any](expressions []any, sqlBuilder *strings.Build
 	return queryArgs
 }
 
-func getDb(opts ...OptionFunc) *gobatis.DB {
+func getDb(opts ...OptionFunc) *DB {
 	option := getOption(opts)
 	// Clauses()目的是为了初始化Db，如果db已经被初始化了,会直接返回db
 	var db = globalDb.Clauses()
@@ -473,7 +470,7 @@ func getOption(opts []OptionFunc) Option {
 	return config
 }
 
-func (db *DB)setSelectIfNeed(option Option) {
+func setSelectIfNeed(option Option, db *DB) {
 	if len(option.Selects) > 0 {
 		var columnNames []string
 		for _, column := range option.Selects {
@@ -484,7 +481,7 @@ func (db *DB)setSelectIfNeed(option Option) {
 	}
 }
 
-func (db *DB)setOmitIfNeed(option Option) {
+func setOmitIfNeed(option Option, db *DB) {
 	if len(option.Omits) > 0 {
 		var columnNames []string
 		for _, column := range option.Omits {
@@ -495,7 +492,7 @@ func (db *DB)setOmitIfNeed(option Option) {
 	}
 }
 
-func (db *DB)getPkColumnName[T any]() string {
+func getPkColumnName[T any]() string {
 	var entity T
 	entityType := reflect.TypeOf(entity)
 	numField := entityType.NumField()

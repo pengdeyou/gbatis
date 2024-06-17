@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-package query
+package queryWrapper
 
 import (
 	"strings"

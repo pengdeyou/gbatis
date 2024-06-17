@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package query
+package queryWrapper
 
 import (
 	"database/sql"

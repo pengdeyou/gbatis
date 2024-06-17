@@ -17,10 +17,8 @@
 
 package gobatis
 
-import "gitee.com/gobatis/gobatis"
-
 type Option struct {
-	Db          *gobatis.DB
+	Db          DB
 	Selects     []any
 	Omits       []any
 	IgnoreTotal bool

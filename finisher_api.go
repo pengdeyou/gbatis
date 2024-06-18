@@ -69,7 +69,7 @@ func (db *DB) CreateInBatches(value interface{}, batchSize int) (tx *DB) {
 	return
 }
 
-// Save updates value in database. If value doesn't contain a matching primary key, value is inserted.
+// Save UpdateById value in database. If value doesn't contain a matching primary key, value is inserted.
 func (db *DB) Save(value interface{}) (tx *DB) {
 	tx = db.getInstance()
 	tx.Statement.Dest = value
@@ -402,21 +402,21 @@ func (db *DB) FirstOrCreate(dest interface{}, conds ...interface{}) (tx *DB) {
 			}
 		}
 
-		return tx.Model(dest).Updates(assigns)
+		return tx.Model(dest).UpdateById(assigns)
 	}
 
 	return tx
 }
 
-// Update updates column with value using callbacks. Reference: https://gobatis.io/docs/update.html#Update-Changed-Fields
+// Update UpdateById column with value using callbacks. Reference: https://gobatis.io/docs/update.html#Update-Changed-Fields
 func (db *DB) Update(column string, value interface{}) (tx *DB) {
 	tx = db.getInstance()
 	tx.Statement.Dest = map[string]interface{}{column: value}
 	return tx.callbacks.Update().Execute(tx)
 }
 
-// Updates updates attributes using callbacks. values must be a struct or map. Reference: https://gobatis.io/docs/update.html#Update-Changed-Fields
-func (db *DB) Updates(values interface{}) (tx *DB) {
+// UpdateById UpdateById attributes using callbacks. values must be a struct or map. Reference: https://gobatis.io/docs/update.html#Update-Changed-Fields
+func (db *DB) UpdateById(values interface{}) (tx *DB) {
 	tx = db.getInstance()
 	tx.Statement.Dest = values
 	return tx.callbacks.Update().Execute(tx)

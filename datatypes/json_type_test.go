@@ -124,7 +124,7 @@ func TestJSONType(t *testing.T) {
 		}
 		var result3 UserWithJSON
 		result3.ID = 1
-		if err := DB.Model(&result3).Updates(jsonMap).Error; err != nil {
+		if err := DB.Model(&result3).UpdateById(jsonMap).Error; err != nil {
 			t.Errorf("failed to run FirstOrCreate")
 		}
 	}
@@ -211,8 +211,8 @@ func TestJSONSlice(t *testing.T) {
 		}
 		var result3 UserWithJSON
 		result3.ID = 1
-		if err := DB.Model(&result3).Updates(jsonMap).Error; err != nil {
-			t.Errorf("failed to run Updates")
+		if err := DB.Model(&result3).UpdateById(jsonMap).Error; err != nil {
+			t.Errorf("failed to run UpdateById")
 		}
 	}
 }

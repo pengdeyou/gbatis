@@ -523,7 +523,7 @@ func (association *Association) saveAssociation(clear bool, values ...interface{
 			}
 
 			// TODO support save slice data, sql with case?
-			association.Error = associationDB.Updates(reflectValue.Index(i).Addr().Interface()).Error
+			association.Error = associationDB.UpdateById(reflectValue.Index(i).Addr().Interface()).Error
 		}
 	case reflect.Struct:
 		// clear old data
@@ -548,7 +548,7 @@ func (association *Association) saveAssociation(clear bool, values ...interface{
 		}
 
 		if len(values) > 0 {
-			association.Error = associationDB.Updates(reflectValue.Addr().Interface()).Error
+			association.Error = associationDB.UpdateById(reflectValue.Addr().Interface()).Error
 		}
 	}
 

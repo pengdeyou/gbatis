@@ -113,6 +113,9 @@ func (db *DB) Save(value interface{}) (tx *DB) {
 
 	return
 }
+func (db *DB) SelectOne(dest interface{}, conds ...interface{}) (tx *DB) {
+	return db.First(dest, conds)
+}
 
 // First finds the first record ordered by primary key, matching given conditions conds
 func (db *DB) First(dest interface{}, conds ...interface{}) (tx *DB) {
@@ -158,15 +161,8 @@ func (db *DB) Last(dest interface{}, conds ...interface{}) (tx *DB) {
 	return tx.callbacks.Query().Execute(tx)
 }
 
-func (db *DB) SelectOne(dest interface{}, conds ...interface{}) (tx *DB) {
-	tx = db.getInstance()
-	if len(conds) > 0 {
-		if exprs := tx.Statement.BuildCondition(conds[0], conds[1:]...); len(exprs) > 0 {
-			tx.Statement.AddClause(clause.Where{Exprs: exprs})
-		}
-	}
-	tx.Statement.Dest = dest
-	return tx.callbacks.Query().Execute(tx)
+func (db *DB) SelectList(dest interface{}, conds ...interface{}) (tx *DB) {
+	return db.Find(dest, conds)
 }
 
 // Find finds all records matching given conditions conds
@@ -416,6 +412,11 @@ func (db *DB) Update(column string, value interface{}) (tx *DB) {
 }
 
 // Updates updates attributes using callbacks. values must be a struct or map. Reference: https://gobatis.io/docs/update.html#Update-Changed-Fields
+
+func (db *DB) UpdateById(values interface{}) (tx *DB) {
+	return db.Updates(values)
+}
+
 func (db *DB) Updates(values interface{}) (tx *DB) {
 	tx = db.getInstance()
 	tx.Statement.Dest = values
@@ -451,7 +452,7 @@ func (db *DB) Delete(value interface{}, conds ...interface{}) (tx *DB) {
 }
 
 func (db *DB) SelectCount(count *int64) (tx *DB) {
-	return tx.Count(count)
+	return db.Count(count)
 }
 
 func (db *DB) Count(count *int64) (tx *DB) {

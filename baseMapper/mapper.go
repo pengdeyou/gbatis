@@ -44,6 +44,16 @@ func (mapper Mapper[T]) QueryWrapper() (*QueryCond[T], *T) {
 	return QueryWrapper[T]()
 }
 
+// LambdaQuery 创建Lambda查询构造器
+func (mapper Mapper[T]) LambdaQuery() (*LambdaQueryWrapper[T], *T) {
+	return LambdaQuery[T]()
+}
+
+// SelectMapsPage 根据条件分页查询记录并返回Map形式的结果
+func (mapper Mapper[T]) SelectMapsPage(page *metadata.Page[map[string]interface{}], q *QueryCond[T], opts ...OptionFunc) (*metadata.Page[map[string]interface{}], *gobatis.DB) {
+	return SelectMapsPage[T](page, q, opts...)
+}
+
 type Comparable interface {
 	~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~float32 | ~float64 | time.Time
 }
@@ -211,6 +221,26 @@ func SelectPage[T any](page *metadata.Page[T], q *QueryCond[T], opts ...OptionFu
 	var results []*T
 	resultDb.Scopes(paginate(page)).Find(&results)
 	page.Records = results
+	return page, resultDb
+}
+
+// SelectMapsPage 根据条件分页查询记录并返回Map形式的结果
+func SelectMapsPage[T any](page *metadata.Page[map[string]interface{}], q *QueryCond[T], opts ...OptionFunc) (*metadata.Page[map[string]interface{}], *gobatis.DB) {
+	option := getOption(opts)
+
+	// 如果需要分页忽略总数，不查询总数
+	if !option.IgnoreTotal {
+		total, countDb := SelectCount[T](q, opts...)
+		if countDb.Error != nil {
+			return page, countDb
+		}
+		page.Total = total
+	}
+
+	resultDb := buildCondition(q, opts...)
+	var results []map[string]interface{}
+	resultDb.Scopes(paginate(page)).Scan(&results)
+	page.RecordsMap = results
 	return page, resultDb
 }
 

@@ -1,4 +1,5 @@
 package metadata
+
 type Page[T any] struct {
 	Current    int   `json:"current"`
 	Size       int   `json:"size"`

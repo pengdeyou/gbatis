@@ -49,7 +49,7 @@ func init() {
 	}
 }
 
-func Testsharding(t *testing.T) {
+func TestSharding(t *testing.T) {
 	for i := 0; i < 2; i++ {
 		DB, err := gobatis.Open(mysql.Open("gobatis:gobatis@tcp(localhost:9911)/gobatis?charset=utf8&parseTime=True&loc=Local"), &gobatis.Config{PrepareStmt: i%2 == 0})
 		if err != nil {

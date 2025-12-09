@@ -414,7 +414,7 @@ result := db.Exec("UPDATE users SET age = age + 1 WHERE status = ?", 1)
 
 ## 📞 联系我们
 
-- 📧 **邮箱**: gobatis@example.com
+- 📧 **邮箱**: peng.deyou@gmail.com
 - 🐛 **Issues**: [GitHub Issues](https://github.com/go-gobatis/gobatis/issues)
 - 💬 **讨论**: [GitHub Discussions](https://github.com/go-gobatis/gobatis/discussions)
 - 📖 **文档**: [官方文档](https://gobatis.io)

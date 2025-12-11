@@ -420,7 +420,7 @@ result := db.Exec("UPDATE users SET age = age + 1 WHERE status = ?", 1)
 
 ## 🙏 致谢
 
-- [GORM](https://gorm.io/) - 设计灵感来源
+- [GORM](https://gbatis.io/) - 设计灵感来源
 - [MyBatis Plus](https://baomidou.com/) - QueryWrapper 设计参考
 - Go 语言社区的所有贡献者
 

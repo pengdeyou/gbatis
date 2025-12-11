@@ -6,20 +6,20 @@ import (
 	"sync"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils/tests"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils/tests"
+	"gitee.com/gbatis/gbatis/gbatis"
 )
 
-var db, _ = gorm.Open(tests.DummyDialector{}, nil)
+var db, _ = gbatis.Open(tests.DummyDialector{}, nil)
 
 func checkBuildClauses(t *testing.T, clauses []clause.Interface, result string, vars []interface{}) {
 	var (
 		buildNames    []string
 		buildNamesMap = map[string]bool{}
 		user, _       = schema.Parse(&tests.User{}, &sync.Map{}, db.NamingStrategy)
-		stmt          = gorm.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
+		stmt          = gbatis.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
 	)
 
 	for _, c := range clauses {

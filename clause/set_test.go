@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"gorm.io/gorm/clause"
+	"gitee.com/gbatis/gbatis/clause"
 )
 
 // Compile-time assertions that types implement clause.Assigner

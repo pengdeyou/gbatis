@@ -7,10 +7,10 @@ import (
 	"sync"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils/tests"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestExpr(t *testing.T) {
@@ -27,7 +27,7 @@ func TestExpr(t *testing.T) {
 	for idx, result := range results {
 		t.Run(fmt.Sprintf("case #%v", idx), func(t *testing.T) {
 			user, _ := schema.Parse(&tests.User{}, &sync.Map{}, db.NamingStrategy)
-			stmt := &gorm.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
+			stmt := &gbatis.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
 			clause.Expr{SQL: result.SQL, Vars: result.Vars}.Build(stmt)
 			if stmt.SQL.String() != result.Result {
 				t.Errorf("generated SQL is not equal, expects %v, but got %v", result.Result, stmt.SQL.String())
@@ -147,7 +147,7 @@ func TestNamedExpr(t *testing.T) {
 	for idx, result := range results {
 		t.Run(fmt.Sprintf("case #%v", idx), func(t *testing.T) {
 			user, _ := schema.Parse(&tests.User{}, &sync.Map{}, db.NamingStrategy)
-			stmt := &gorm.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
+			stmt := &gbatis.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
 			clause.NamedExpr{SQL: result.SQL, Vars: result.Vars}.Build(stmt)
 			if stmt.SQL.String() != result.Result {
 				t.Errorf("generated SQL is not equal, expects %v, but got %v", result.Result, stmt.SQL.String())
@@ -232,7 +232,7 @@ func TestExpression(t *testing.T) {
 		for idy, expression := range result.Expressions {
 			t.Run(fmt.Sprintf("case #%v.%v", idx, idy), func(t *testing.T) {
 				user, _ := schema.Parse(&tests.User{}, &sync.Map{}, db.NamingStrategy)
-				stmt := &gorm.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
+				stmt := &gbatis.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
 				expression.Build(stmt)
 				if stmt.SQL.String() != result.Result {
 					t.Errorf("generated SQL is not equal, expects %v, but got %v", result.Result, stmt.SQL.String())

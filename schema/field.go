@@ -111,7 +111,7 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 
 	field := &Field{
 		Name:                   fieldStruct.Name,
-		DBName:                 tagSetting["COLUMN"],
+		DBName:                 tagSetting["FIELD"],
 		BindNames:              []string{fieldStruct.Name},
 		EmbeddedBindNames:      []string{fieldStruct.Name},
 		FieldType:              fieldStruct.Type,
@@ -130,6 +130,11 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 		Unique:                 utils.CheckTruth(tagSetting["UNIQUE"]),
 		Comment:                tagSetting["COMMENT"],
 		AutoIncrementIncrement: DefaultAutoIncrementIncrement,
+	}
+
+	// 如果没有显式设置 FIELD，则回退到 COLUMN（保持向后兼容）
+	if field.DBName == "" {
+		field.DBName = tagSetting["COLUMN"]
 	}
 
 	for field.IndirectFieldType.Kind() == reflect.Ptr {

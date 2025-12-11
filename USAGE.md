@@ -95,37 +95,100 @@ func connectSQLite() {
 ## 模型定义
 
 ### 基础模型
-```go
+``go
 type User struct {
-    ID       uint   `gbatis:"primaryKey;column:id"`
-    Name     string `gbatis:"column:name;size:100"`
-    Email    string `gbatis:"column:email;size:100;uniqueIndex"`
-    Age      int    `gbatis:"column:age"`
-    Status   int    `gbatis:"column:status;default:1"`
-    
-    // 时间戳
-    CreatedAt time.Time `gbatis:"column:created_at;autoCreateTime"`
-    UpdatedAt time.Time `gbatis:"column:updated_at;autoUpdateTime"`
-    
-    // 关联关系
-    Orders   []Order `gbatis:"foreignKey:UserID"`
-    Profile  *Profile `gbatis:"foreignKey:UserID"`
+    // 使用 field: 定义数据库字段名（也可以继续使用 column: 保持向后兼容）
+    ID        uint      `gbatis:"field:id;primaryKey"`
+    Name      string    `gbatis:"field:name;size:100"`
+    Email     string    `gbatis:"field:email;size:100;uniqueIndex"`
+    Age       int       `gbatis:"field:age"`
+    Status    int       `gbatis:"field:status;default:1"`
+    CreatedAt time.Time `gbatis:"field:created_at;autoCreateTime"`
+    UpdatedAt time.Time `gbatis:"field:updated_at;autoUpdateTime"`
+}
+```
+
+### 字段标签说明
+
+GoBatis 支持多种字段标签来定义模型属性：
+
+| 标签 | 说明 | 示例 |
+|------|------|------|
+| `field` | 数据库字段名 | `gbatis:"field:user_name"` |
+| `column` | 数据库字段名（向后兼容）| `gbatis:"column:user_name"` |
+| `primaryKey` | 主键 | `gbatis:"field:id;primaryKey"` |
+| `autoIncrement` | 自增字段 | `gbatis:"field:id;primaryKey;autoIncrement"` |
+| `size` | 字段大小 | `gbatis:"field:name;size:100"` |
+| `uniqueIndex` | 唯一索引 | `gbatis:"field:email;uniqueIndex"` |
+| `index` | 普通索引 | `gbatis:"field:status;index"` |
+| `default` | 默认值 | `gbatis:"field:status;default:1"` |
+| `not null` | 非空约束 | `gbatis:"field:name;not null"` |
+| `autoCreateTime` | 自动创建时间 | `gbatis:"field:created_at;autoCreateTime"` |
+| `autoUpdateTime` | 自动更新时间 | `gbatis:"field:updated_at;autoUpdateTime"` |
+| `-` | 忽略字段 | `gbatis:"-"` |
+
+### 嵌套模型
+``go
+type Profile struct {
+    ID       uint   `gbatis:"field:id;primaryKey"`
+    UserID   uint   `gbatis:"field:user_id"`
+    Phone    string `gbatis:"field:phone"`
+    Address  string `gbatis:"field:address"`
 }
 
-type Order struct {
-    ID     uint   `gbatis:"primaryKey;column:id"`
-    UserID uint   `gbatis:"column:user_id"`
-    Amount float64 `gbatis:"column:amount"`
-    
-    // 关联用户
-    User *User `gbatis:"foreignKey:UserID"`
+type User struct {
+    ID        uint      `gbatis:"field:id;primaryKey"`
+    Name      string    `gbatis:"field:name"`
+    Email     string    `gbatis:"field:email"`
+    Profile   *Profile  `gbatis:"foreignKey:UserID"`
+    CreatedAt time.Time `gbatis:"field:created_at;autoCreateTime"`
+    UpdatedAt time.Time `gbatis:"field:updated_at;autoUpdateTime"`
+}
+```
+
+### 关联关系
+
+#### Belongs To
+``go
+type User struct {
+    ID   uint   `gbatis:"field:id;primaryKey"`
+    Name string `gbatis:"field:name"`
 }
 
 type Profile struct {
-    ID       uint   `gbatis:"primaryKey;column:id"`
-    UserID   uint   `gbatis:"column:user_id;uniqueIndex"`
-    Phone    string `gbatis:"column:phone"`
-    Address  string `gbatis:"column:address"`
+    ID     uint   `gbatis:"field:id;primaryKey"`
+    UserID uint   `gbatis:"field:user_id"`
+    User   User   `gbatis:"foreignKey:UserID"`
+}
+```
+
+#### Has One
+``go
+type User struct {
+    ID      uint    `gbatis:"field:id;primaryKey"`
+    Name    string  `gbatis:"field:name"`
+    Profile Profile `gbatis:"foreignKey:UserID"`
+}
+
+type Profile struct {
+    ID     uint   `gbatis:"field:id;primaryKey"`
+    UserID uint   `gbatis:"field:user_id;uniqueIndex"`
+    Phone  string `gbatis:"field:phone"`
+}
+```
+
+#### Has Many
+``go
+type User struct {
+    ID    uint    `gbatis:"field:id;primaryKey"`
+    Name  string  `gbatis:"field:name"`
+    Books []Book  `gbatis:"foreignKey:UserID"`
+}
+
+type Book struct {
+    ID     uint   `gbatis:"field:id;primaryKey"`
+    Title  string `gbatis:"field:title"`
+    UserID uint   `gbatis:"field:user_id"`
 }
 ```
 

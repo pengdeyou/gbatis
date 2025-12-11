@@ -98,13 +98,14 @@ func main() {
 
 ```go
 type User struct {
-    ID        uint      `gbatis:"primaryKey;column:id"`
-    Name      string    `gbatis:"column:name;size:100"`
-    Email     string    `gbatis:"column:email;size:100;uniqueIndex"`
-    Age       int       `gbatis:"column:age"`
-    Status    int       `gbatis:"column:status;default:1"`
-    CreatedAt time.Time `gbatis:"column:created_at;autoCreateTime"`
-    UpdatedAt time.Time `gbatis:"column:updated_at;autoUpdateTime"`
+    // 使用 field: 定义数据库字段名（也可以继续使用 column: 保持向后兼容）
+    ID        uint      `gbatis:"field:id;primaryKey"`
+    Name      string    `gbatis:"field:name;size:100"`
+    Email     string    `gbatis:"field:email;size:100;uniqueIndex"`
+    Age       int       `gbatis:"field:age"`
+    Status    int       `gbatis:"field:status;default:1"`
+    CreatedAt time.Time `gbatis:"field:created_at;autoCreateTime"`
+    UpdatedAt time.Time `gbatis:"field:updated_at;autoUpdateTime"`
 
     // 关联关系
     Orders   []Order   `gbatis:"foreignKey:UserID"`
@@ -112,16 +113,16 @@ type User struct {
 }
 
 type Order struct {
-    ID     uint    `gbatis:"primaryKey;column:id"`
-    UserID uint    `gbatis:"column:user_id"`
-    Amount float64 `gbatis:"column:amount"`
+    ID     uint    `gbatis:"field:id;primaryKey"`
+    UserID uint    `gbatis:"field:user_id"`
+    Amount float64 `gbatis:"field:amount"`
 }
 
 type Profile struct {
-    ID      uint   `gbatis:"primaryKey;column:id"`
-    UserID  uint   `gbatis:"column:user_id;uniqueIndex"`
-    Phone   string `gbatis:"column:phone"`
-    Address string `gbatis:"column:address"`
+    ID      uint   `gbatis:"field:id;primaryKey"`
+    UserID  uint   `gbatis:"field:user_id;uniqueIndex"`
+    Phone   string `gbatis:"field:phone"`
+    Address string `gbatis:"field:address"`
 }
 ```
 
@@ -398,9 +399,20 @@ result := db.Exec("UPDATE users SET age = age + 1 WHERE status = ?", 1)
 
 感谢所有为 GoBatis 做出贡献的开发者！
 
-<a href="https://gitee.com/gbatis/gbatis/graphs/contributors">
+<a href="https://github.com/go-gbatis/gbatis/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=go-gbatis/gbatis" />
 </a>
+```
+
+/Users/dayu/go/gbatis/README.md
+```markdown
+<<<<<<< SEARCH
+- 🐛 **Issues**: [GitHub Issues](https://gitee.com/gbatis/gbatis/issues)
+- 💬 **讨论**: [GitHub Discussions](https://gitee.com/gbatis/gbatis/discussions)
+- 📖 **文档**: [官方文档](https://gbatis.io)
+- 🐛 **Issues**: [GitHub Issues](https://github.com/go-gbatis/gbatis/issues)
+- 💬 **讨论**: [GitHub Discussions](https://github.com/go-gbatis/gbatis/discussions)
+- 📖 **文档**: [官方文档](https://gbatis.io)
 
 ## 📄 许可证
 

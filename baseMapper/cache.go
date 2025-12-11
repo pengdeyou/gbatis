@@ -26,45 +26,39 @@ import (
 
 // 缓存项目中所有实体字段名，储存格式：key为字段指针值，value为字段名
 // 通过缓存实体的字段名，方便query通过字段指针获取到对应的字段名
-var columnNameCache sync.Map
+var (
+	modelInstanceCache sync.Map
+	columnNameCache    sync.Map
+)
 
-// 缓存实体对象，主要给QueryWrapper方法返回使用
-var modelInstanceCache sync.Map
-
-// Cache 缓存实体对象所有的字段名
-func Cache(models ...any) {
-	for _, model := range models {
-		columnNameMap := getColumnNameMap(model)
-		for pointer, columnName := range columnNameMap {
-			columnNameCache.Store(pointer, columnName)
-		}
-		// 缓存对象
-		modelTypeStr := reflect.TypeOf(model).Elem().String()
-		modelInstanceCache.Store(modelTypeStr, model)
+// Cache 缓存对象
+func Cache(model any) {
+	modelType := reflect.TypeOf(model)
+	if modelType.Kind() == reflect.Ptr {
+		modelType = modelType.Elem()
 	}
+
+	modelInstanceCache.Store(modelType.String(), model)
+
+	// 缓存字段信息
+	valueOf := reflect.ValueOf(model).Elem()
+	parseModelFields(valueOf, modelType)
 }
 
-func getColumnNameMap(model any) map[uintptr]string {
-	var columnNameMap = make(map[uintptr]string)
-	valueOf := reflect.ValueOf(model).Elem()
-	typeOf := reflect.TypeOf(model).Elem()
-	for i := 0; i < valueOf.NumField(); i++ {
-		field := typeOf.Field(i)
-		// 如果当前实体嵌入了其他实体，同样需要缓存它的字段名
+func parseModelFields(valueOf reflect.Value, modelType reflect.Type) {
+	for i := 0; i < modelType.NumField(); i++ {
+		field := modelType.Field(i)
 		if field.Anonymous {
-			// 如果存在多重嵌套，通过递归方式获取他们的字段名
 			subFieldMap := getSubFieldColumnNameMap(valueOf, field)
 			for pointer, columnName := range subFieldMap {
-				columnNameMap[pointer] = columnName
+				columnNameCache.Store(pointer, columnName)
 			}
 		} else {
-			// 获取对象字段指针值
 			pointer := valueOf.Field(i).Addr().Pointer()
 			columnName := parseColumnName(field)
-			columnNameMap[pointer] = columnName
+			columnNameCache.Store(pointer, columnName)
 		}
 	}
-	return columnNameMap
 }
 
 // GetModel 获取
@@ -108,7 +102,13 @@ func getSubFieldColumnNameMap(valueOf reflect.Value, field reflect.StructField) 
 // 解析字段名称
 func parseColumnName(field reflect.StructField) string {
 	tagSetting := schema.ParseTagSetting(field.Tag.Get("gbatis"), ";")
-	name, ok := tagSetting["COLUMN"]
+	// 优先使用field定义
+	name, ok := tagSetting["FIELD"]
+	if ok {
+		return name
+	}
+	// 回退到column定义（保持向后兼容）
+	name, ok = tagSetting["COLUMN"]
 	if ok {
 		return name
 	}

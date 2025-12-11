@@ -31,13 +31,14 @@ package models
 import "time"
 
 type User struct {
-    ID        uint      `gbatis:"primaryKey;column:id"`
-    Name      string    `gbatis:"column:name;size:100"`
-    Email     string    `gbatis:"column:email;size:100;uniqueIndex"`
-    Age       int       `gbatis:"column:age"`
-    Status    int       `gbatis:"column:status;default:1"`
-    CreatedAt time.Time `gbatis:"column:created_at;autoCreateTime"`
-    UpdatedAt time.Time `gbatis:"column:updated_at;autoUpdateTime"`
+    // 使用 field: 定义数据库字段名（也可以继续使用 column: 保持向后兼容）
+    ID        uint      `gbatis:"field:id;primaryKey"`
+    Name      string    `gbatis:"field:name;size:100"`
+    Email     string    `gbatis:"field:email;size:100;uniqueIndex"`
+    Age       int       `gbatis:"field:age"`
+    Status    int       `gbatis:"field:status;default:1"`
+    CreatedAt time.Time `gbatis:"field:created_at;autoCreateTime"`
+    UpdatedAt time.Time `gbatis:"field:updated_at;autoUpdateTime"`
 }
 ```
 

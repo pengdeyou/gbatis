@@ -1,10 +1,10 @@
 package callbacks
 
 import (
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
-func RawExec(db *gobatis.DB) {
+func RawExec(db *gbatis.DB) {
 	if db.Error == nil && !db.DryRun {
 		result, err := db.Statement.ConnPool.ExecContext(db.Statement.Context, db.Statement.SQL.String(), db.Statement.Vars...)
 		if err != nil {

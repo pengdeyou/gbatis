@@ -4,13 +4,13 @@ import (
 	"reflect"
 	"sort"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
-func SetupUpdateReflectValue(db *gobatis.DB) {
+func SetupUpdateReflectValue(db *gbatis.DB) {
 	if db.Error == nil && db.Statement.Schema != nil {
 		if !db.Statement.ReflectValue.CanAddr() || db.Statement.Model != db.Statement.Dest {
 			db.Statement.ReflectValue = reflect.ValueOf(db.Statement.Model)
@@ -30,9 +30,9 @@ func SetupUpdateReflectValue(db *gobatis.DB) {
 }
 
 // BeforeUpdate before update hooks
-func BeforeUpdate(db *gobatis.DB) {
+func BeforeUpdate(db *gbatis.DB) {
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && (db.Statement.Schema.BeforeSave || db.Statement.Schema.BeforeUpdate) {
-		callMethod(db, func(value interface{}, tx *gobatis.DB) (called bool) {
+		callMethod(db, func(value interface{}, tx *gbatis.DB) (called bool) {
 			if db.Statement.Schema.BeforeSave {
 				if i, ok := value.(BeforeSaveInterface); ok {
 					called = true
@@ -53,10 +53,10 @@ func BeforeUpdate(db *gobatis.DB) {
 }
 
 // Update update hook
-func Update(config *Config) func(db *gobatis.DB) {
+func Update(config *Config) func(db *gbatis.DB) {
 	supportReturning := utils.Contains(config.UpdateClauses, "RETURNING")
 
-	return func(db *gobatis.DB) {
+	return func(db *gbatis.DB) {
 		if db.Error != nil {
 			return
 		}
@@ -89,7 +89,7 @@ func Update(config *Config) func(db *gobatis.DB) {
 				if rows, err := db.Statement.ConnPool.QueryContext(db.Statement.Context, db.Statement.SQL.String(), db.Statement.Vars...); db.AddError(err) == nil {
 					dest := db.Statement.Dest
 					db.Statement.Dest = db.Statement.ReflectValue.Addr().Interface()
-					gobatis.Scan(rows, db, mode)
+					gbatis.Scan(rows, db, mode)
 					db.Statement.Dest = dest
 					db.AddError(rows.Close())
 				}
@@ -105,9 +105,9 @@ func Update(config *Config) func(db *gobatis.DB) {
 }
 
 // AfterUpdate after update hooks
-func AfterUpdate(db *gobatis.DB) {
+func AfterUpdate(db *gbatis.DB) {
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && (db.Statement.Schema.AfterSave || db.Statement.Schema.AfterUpdate) {
-		callMethod(db, func(value interface{}, tx *gobatis.DB) (called bool) {
+		callMethod(db, func(value interface{}, tx *gbatis.DB) (called bool) {
 			if db.Statement.Schema.AfterUpdate {
 				if i, ok := value.(AfterUpdateInterface); ok {
 					called = true
@@ -128,7 +128,7 @@ func AfterUpdate(db *gobatis.DB) {
 }
 
 // ConvertToAssignments convert to update assignments
-func ConvertToAssignments(stmt *gobatis.Statement) (set clause.Set) {
+func ConvertToAssignments(stmt *gbatis.Statement) (set clause.Set) {
 	var (
 		selectColumns, restricted = stmt.SelectAndOmitColumns(false, true)
 		assignValue               func(field *schema.Field, value interface{})
@@ -200,7 +200,7 @@ func ConvertToAssignments(stmt *gobatis.Statement) (set clause.Set) {
 
 		for _, k := range keys {
 			kv := value[k]
-			if _, ok := kv.(*gobatis.DB); ok {
+			if _, ok := kv.(*gbatis.DB); ok {
 				kv = []interface{}{kv}
 			}
 
@@ -249,7 +249,7 @@ func ConvertToAssignments(stmt *gobatis.Statement) (set clause.Set) {
 		var isDiffSchema bool
 		if !updatingValue.CanAddr() || stmt.Dest != stmt.Model {
 			// different schema
-			updatingStmt := &gobatis.Statement{DB: stmt.DB}
+			updatingStmt := &gbatis.Statement{DB: stmt.DB}
 			if err := updatingStmt.Parse(stmt.Dest); err == nil {
 				updatingSchema = updatingStmt.Schema
 				isDiffSchema = true
@@ -296,7 +296,7 @@ func ConvertToAssignments(stmt *gobatis.Statement) (set clause.Set) {
 				}
 			}
 		default:
-			stmt.AddError(gobatis.ErrInvalidData)
+			stmt.AddError(gbatis.ErrInvalidData)
 		}
 	}
 

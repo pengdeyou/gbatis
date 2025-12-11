@@ -5,13 +5,13 @@ import (
 	"database/sql"
 	"strconv"
 
-	"gitee.com/gobatis/gobatis/callbacks"
+	"gitee.com/gbatis/gbatis/callbacks"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/logger"
-	"gitee.com/gobatis/gobatis/migrator"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/logger"
+	"gitee.com/gbatis/gbatis/migrator"
+	"gitee.com/gbatis/gbatis/schema"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -21,20 +21,20 @@ const DriverName = "sqlite3"
 type Dialector struct {
 	DriverName string
 	DSN        string
-	Conn       gobatis.ConnPool
+	Conn       gbatis.ConnPool
 }
 
 type Config struct {
 	DriverName string
 	DSN        string
-	Conn       gobatis.ConnPool
+	Conn       gbatis.ConnPool
 }
 
-func Open(dsn string) gobatis.Dialector {
+func Open(dsn string) gbatis.Dialector {
 	return &Dialector{DSN: dsn}
 }
 
-func New(config Config) gobatis.Dialector {
+func New(config Config) gbatis.Dialector {
 	return &Dialector{DSN: config.DSN, DriverName: config.DriverName, Conn: config.Conn}
 }
 
@@ -42,7 +42,7 @@ func (dialector Dialector) Name() string {
 	return "sqlite"
 }
 
-func (dialector Dialector) Initialize(db *gobatis.DB) (err error) {
+func (dialector Dialector) Initialize(db *gbatis.DB) (err error) {
 	if dialector.DriverName == "" {
 		dialector.DriverName = DriverName
 	}
@@ -85,7 +85,7 @@ func (dialector Dialector) ClauseBuilders() map[string]clause.ClauseBuilder {
 	return map[string]clause.ClauseBuilder{
 		"INSERT": func(c clause.Clause, builder clause.Builder) {
 			if insert, ok := c.Expression.(clause.Insert); ok {
-				if stmt, ok := builder.(*gobatis.Statement); ok {
+				if stmt, ok := builder.(*gbatis.Statement); ok {
 					stmt.WriteString("INSERT ")
 					if insert.Modifier != "" {
 						stmt.WriteString(insert.Modifier)
@@ -139,7 +139,7 @@ func (dialector Dialector) DefaultValueOf(field *schema.Field) clause.Expression
 	return clause.Expr{SQL: "DEFAULT"}
 }
 
-func (dialector Dialector) Migrator(db *gobatis.DB) gobatis.Migrator {
+func (dialector Dialector) Migrator(db *gbatis.DB) gbatis.Migrator {
 	return Migrator{migrator.Migrator{Config: migrator.Config{
 		DB:                          db,
 		Dialector:                   dialector,
@@ -147,7 +147,7 @@ func (dialector Dialector) Migrator(db *gobatis.DB) gobatis.Migrator {
 	}}}
 }
 
-func (dialector Dialector) BindVarTo(writer clause.Writer, stmt *gobatis.Statement, v interface{}) {
+func (dialector Dialector) BindVarTo(writer clause.Writer, stmt *gbatis.Statement, v interface{}) {
 	writer.WriteByte('?')
 }
 
@@ -233,12 +233,12 @@ func (dialector Dialector) DataTypeOf(field *schema.Field) string {
 	return string(field.DataType)
 }
 
-func (dialectopr Dialector) SavePoint(tx *gobatis.DB, name string) error {
+func (dialectopr Dialector) SavePoint(tx *gbatis.DB, name string) error {
 	tx.Exec("SAVEPOINT " + name)
 	return nil
 }
 
-func (dialectopr Dialector) RollbackTo(tx *gobatis.DB, name string) error {
+func (dialectopr Dialector) RollbackTo(tx *gbatis.DB, name string) error {
 	tx.Exec("ROLLBACK TO SAVEPOINT " + name)
 	return nil
 }

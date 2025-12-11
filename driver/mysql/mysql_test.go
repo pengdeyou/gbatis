@@ -8,7 +8,7 @@ import (
 )
 
 func TestNew(t *testing.T) {
-	dialector := New(Config{DSN: "gobatis:gobatis@tcp(127.0.0.1:9910)/gobatis?charset=utf8&parseTime=True&loc=Local"})
+	dialector := New(Config{DSN: "gbatis:gbatis@tcp(127.0.0.1:9910)/gbatis?charset=utf8&parseTime=True&loc=Local"})
 	d, ok := dialector.(*Dialector)
 	if !ok {
 		t.Fatal("dialector is not *Dialector")
@@ -63,7 +63,7 @@ func TestDialector_QuoteTo(t *testing.T) {
 // Result:
 // goos: darwin
 // goarch: amd64
-// pkg: gitee.com/gobatis/gobatis/driver/mysql
+// pkg: gitee.com/gbatis/gbatis/driver/mysql
 // cpu: Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz
 // BenchmarkDialector_QuoteTo               9184232               113.2 ns/op
 // BenchmarkDialector_QuoteTo-2             9782818               112.3 ns/op

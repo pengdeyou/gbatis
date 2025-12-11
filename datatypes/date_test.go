@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis/datatypes"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis/datatypes"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 	"github.com/jinzhu/now"
 )
 

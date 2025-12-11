@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func checkSchema(t *testing.T, s *schema.Schema, v schema.Schema, primaryFields []string) {
@@ -44,7 +44,7 @@ func checkSchemaField(t *testing.T, s *schema.Schema, f *schema.Field, fc func(*
 
 		if f.TagSettings == nil {
 			if f.Tag != "" {
-				f.TagSettings = schema.ParseTagSetting(f.Tag.Get("gobatis"), ";")
+				f.TagSettings = schema.ParseTagSetting(f.Tag.Get("gbatis"), ";")
 			} else {
 				f.TagSettings = map[string]string{}
 			}

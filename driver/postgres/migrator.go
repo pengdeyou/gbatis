@@ -6,10 +6,10 @@ import (
 	"regexp"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/migrator"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/migrator"
+	"gitee.com/gbatis/gbatis/schema"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -67,10 +67,10 @@ type Migrator struct {
 }
 
 // select querys ignore dryrun
-func (m Migrator) queryRaw(sql string, values ...interface{}) (tx *gobatis.DB) {
+func (m Migrator) queryRaw(sql string, values ...interface{}) (tx *gbatis.DB) {
 	queryTx := m.DB
 	if m.DB.DryRun {
-		queryTx = m.DB.Session(&gobatis.Session{})
+		queryTx = m.DB.Session(&gbatis.Session{})
 		queryTx.DryRun = false
 	}
 	return queryTx.Raw(sql, values...)
@@ -81,7 +81,7 @@ func (m Migrator) CurrentDatabase() (name string) {
 	return
 }
 
-func (m Migrator) BuildIndexOptions(opts []schema.IndexOption, stmt *gobatis.Statement) (results []interface{}) {
+func (m Migrator) BuildIndexOptions(opts []schema.IndexOption, stmt *gbatis.Statement) (results []interface{}) {
 	for _, opt := range opts {
 		str := stmt.Quote(opt.DBName)
 		if opt.Expression != "" {
@@ -102,7 +102,7 @@ func (m Migrator) BuildIndexOptions(opts []schema.IndexOption, stmt *gobatis.Sta
 
 func (m Migrator) HasIndex(value interface{}, name string) bool {
 	var count int64
-	m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if stmt.Schema != nil {
 			if idx := stmt.Schema.LookIndex(name); idx != nil {
 				name = idx.Name
@@ -118,7 +118,7 @@ func (m Migrator) HasIndex(value interface{}, name string) bool {
 }
 
 func (m Migrator) CreateIndex(value interface{}, name string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if stmt.Schema != nil {
 			if idx := stmt.Schema.LookIndex(name); idx != nil {
 				opts := m.BuildIndexOptions(idx.Fields, stmt)
@@ -155,7 +155,7 @@ func (m Migrator) CreateIndex(value interface{}, name string) error {
 }
 
 func (m Migrator) RenameIndex(value interface{}, oldName, newName string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		return m.DB.Exec(
 			"ALTER INDEX ? RENAME TO ?",
 			clause.Column{Name: oldName}, clause.Column{Name: newName},
@@ -164,7 +164,7 @@ func (m Migrator) RenameIndex(value interface{}, oldName, newName string) error 
 }
 
 func (m Migrator) DropIndex(value interface{}, name string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if stmt.Schema != nil {
 			if idx := stmt.Schema.LookIndex(name); idx != nil {
 				name = idx.Name
@@ -185,14 +185,14 @@ func (m Migrator) CreateTable(values ...interface{}) (err error) {
 		return
 	}
 	for _, value := range m.ReorderModels(values, false) {
-		if err = m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+		if err = m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 			if stmt.Schema != nil {
 				for _, fieldName := range stmt.Schema.DBNames {
 					field := stmt.Schema.FieldsByDBName[fieldName]
 					if field.Comment != "" {
 						if err := m.DB.Exec(
 							"COMMENT ON COLUMN ?.? IS ?",
-							m.CurrentTable(stmt), clause.Column{Name: field.DBName}, gobatis.Expr(m.Migrator.Dialector.Explain("$1", field.Comment)),
+							m.CurrentTable(stmt), clause.Column{Name: field.DBName}, gbatis.Expr(m.Migrator.Dialector.Explain("$1", field.Comment)),
 						).Error; err != nil {
 							return err
 						}
@@ -209,7 +209,7 @@ func (m Migrator) CreateTable(values ...interface{}) (err error) {
 
 func (m Migrator) HasTable(value interface{}) bool {
 	var count int64
-	m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		currentSchema, curTable := m.CurrentSchema(stmt, stmt.Table)
 		return m.queryRaw("SELECT count(*) FROM information_schema.tables WHERE table_schema = ? AND table_name = ? AND table_type = ?", currentSchema, curTable, "BASE TABLE").Scan(&count).Error
 	})
@@ -218,9 +218,9 @@ func (m Migrator) HasTable(value interface{}) bool {
 
 func (m Migrator) DropTable(values ...interface{}) error {
 	values = m.ReorderModels(values, false)
-	tx := m.DB.Session(&gobatis.Session{})
+	tx := m.DB.Session(&gbatis.Session{})
 	for i := len(values) - 1; i >= 0; i-- {
-		if err := m.RunWithValue(values[i], func(stmt *gobatis.Statement) error {
+		if err := m.RunWithValue(values[i], func(stmt *gbatis.Statement) error {
 			return tx.Exec("DROP TABLE IF EXISTS ? CASCADE", m.CurrentTable(stmt)).Error
 		}); err != nil {
 			return err
@@ -235,13 +235,13 @@ func (m Migrator) AddColumn(value interface{}, field string) error {
 	}
 	m.resetPreparedStmts()
 
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if stmt.Schema != nil {
 			if field := stmt.Schema.LookUpField(field); field != nil {
 				if field.Comment != "" {
 					if err := m.DB.Exec(
 						"COMMENT ON COLUMN ?.? IS ?",
-						m.CurrentTable(stmt), clause.Column{Name: field.DBName}, gobatis.Expr(m.Migrator.Dialector.Explain("$1", field.Comment)),
+						m.CurrentTable(stmt), clause.Column{Name: field.DBName}, gbatis.Expr(m.Migrator.Dialector.Explain("$1", field.Comment)),
 					).Error; err != nil {
 						return err
 					}
@@ -254,7 +254,7 @@ func (m Migrator) AddColumn(value interface{}, field string) error {
 
 func (m Migrator) HasColumn(value interface{}, field string) bool {
 	var count int64
-	m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		name := field
 		if stmt.Schema != nil {
 			if field := stmt.Schema.LookUpField(field); field != nil {
@@ -272,7 +272,7 @@ func (m Migrator) HasColumn(value interface{}, field string) bool {
 	return count > 0
 }
 
-func (m Migrator) MigrateColumn(value interface{}, field *schema.Field, columnType gobatis.ColumnType) error {
+func (m Migrator) MigrateColumn(value interface{}, field *schema.Field, columnType gbatis.ColumnType) error {
 	// skip primary field
 	if !field.PrimaryKey {
 		if err := m.Migrator.MigrateColumn(value, field, columnType); err != nil {
@@ -280,7 +280,7 @@ func (m Migrator) MigrateColumn(value interface{}, field *schema.Field, columnTy
 		}
 	}
 
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		var description string
 		currentSchema, curTable := m.CurrentSchema(stmt, stmt.Table)
 		values := []interface{}{currentSchema, curTable, field.DBName, stmt.Table, currentSchema}
@@ -295,7 +295,7 @@ func (m Migrator) MigrateColumn(value interface{}, field *schema.Field, columnTy
 		if field.Comment != "" && comment != description {
 			if err := m.DB.Exec(
 				"COMMENT ON COLUMN ?.? IS ?",
-				m.CurrentTable(stmt), clause.Column{Name: field.DBName}, gobatis.Expr(m.Migrator.Dialector.Explain("$1", field.Comment)),
+				m.CurrentTable(stmt), clause.Column{Name: field.DBName}, gbatis.Expr(m.Migrator.Dialector.Explain("$1", field.Comment)),
 			).Error; err != nil {
 				return err
 			}
@@ -306,7 +306,7 @@ func (m Migrator) MigrateColumn(value interface{}, field *schema.Field, columnTy
 
 // AlterColumn alter value's `field` column' type based on schema definition
 func (m Migrator) AlterColumn(value interface{}, field string) error {
-	err := m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	err := m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if stmt.Schema != nil {
 			if field := stmt.Schema.LookUpField(field); field != nil {
 				var (
@@ -375,7 +375,7 @@ func (m Migrator) AlterColumn(value interface{}, field string) error {
 				if v, ok := fieldColumnType.DefaultValue(); (field.DefaultValueInterface == nil && ok) || v != field.DefaultValue {
 					if field.HasDefaultValue && (field.DefaultValueInterface != nil || field.DefaultValue != "") {
 						if field.DefaultValueInterface != nil {
-							defaultStmt := &gobatis.Statement{Vars: []interface{}{field.DefaultValueInterface}}
+							defaultStmt := &gbatis.Statement{Vars: []interface{}{field.DefaultValueInterface}}
 							m.Dialector.BindVarTo(defaultStmt, defaultStmt, field.DefaultValueInterface)
 							if err := m.DB.Exec("ALTER TABLE ? ALTER COLUMN ? SET DEFAULT ?", m.CurrentTable(stmt), clause.Column{Name: field.DBName}, clause.Expr{SQL: m.Dialector.Explain(defaultStmt.SQL.String(), field.DefaultValueInterface)}).Error; err != nil {
 								return err
@@ -404,7 +404,7 @@ func (m Migrator) AlterColumn(value interface{}, field string) error {
 	return nil
 }
 
-func (m Migrator) modifyColumn(stmt *gobatis.Statement, field *schema.Field, targetType clause.Expr, existingColumn *migrator.ColumnType) error {
+func (m Migrator) modifyColumn(stmt *gbatis.Statement, field *schema.Field, targetType clause.Expr, existingColumn *migrator.ColumnType) error {
 	alterSQL := "ALTER TABLE ? ALTER COLUMN ? TYPE ? USING ?::?"
 	isUncastableDefaultValue := false
 
@@ -429,7 +429,7 @@ func (m Migrator) modifyColumn(stmt *gobatis.Statement, field *schema.Field, tar
 
 func (m Migrator) HasConstraint(value interface{}, name string) bool {
 	var count int64
-	m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		constraint, table := m.GuessConstraintInterfaceAndTable(stmt, name)
 		if constraint != nil {
 			name = constraint.GetName()
@@ -445,9 +445,9 @@ func (m Migrator) HasConstraint(value interface{}, name string) bool {
 	return count > 0
 }
 
-func (m Migrator) ColumnTypes(value interface{}) (columnTypes []gobatis.ColumnType, err error) {
-	columnTypes = make([]gobatis.ColumnType, 0)
-	err = m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+func (m Migrator) ColumnTypes(value interface{}) (columnTypes []gbatis.ColumnType, err error) {
+	columnTypes = make([]gbatis.ColumnType, 0)
+	err = m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		var (
 			currentDatabase      = m.DB.Migrator().CurrentDatabase()
 			currentSchema, table = m.CurrentSchema(stmt, stmt.Table)
@@ -604,7 +604,7 @@ func (m Migrator) GetRows(currentSchema interface{}, table interface{}) (*sql.Ro
 		name = fmt.Sprintf("%v.%v", currentSchema, table)
 	}
 
-	return m.DB.Session(&gobatis.Session{}).Table(name).Limit(1).Scopes(func(d *gobatis.DB) *gobatis.DB {
+	return m.DB.Session(&gbatis.Session{}).Table(name).Limit(1).Scopes(func(d *gbatis.DB) *gbatis.DB {
 		dialector, _ := m.Dialector.(Dialector)
 		// use simple protocol
 		if !m.DB.PrepareStmt && (dialector.Config != nil && (dialector.Config.DriverName == "" || dialector.Config.DriverName == "pgx")) {
@@ -614,7 +614,7 @@ func (m Migrator) GetRows(currentSchema interface{}, table interface{}) (*sql.Ro
 	}).Rows()
 }
 
-func (m Migrator) CurrentSchema(stmt *gobatis.Statement, table string) (interface{}, interface{}) {
+func (m Migrator) CurrentSchema(stmt *gbatis.Statement, table string) (interface{}, interface{}) {
 	if strings.Contains(table, ".") {
 		if tables := strings.Split(table, `.`); len(tables) == 2 {
 			return tables[0], tables[1]
@@ -629,7 +629,7 @@ func (m Migrator) CurrentSchema(stmt *gobatis.Statement, table string) (interfac
 	return clause.Expr{SQL: "CURRENT_SCHEMA()"}, table
 }
 
-func (m Migrator) CreateSequence(tx *gobatis.DB, stmt *gobatis.Statement, field *schema.Field,
+func (m Migrator) CreateSequence(tx *gbatis.DB, stmt *gbatis.Statement, field *schema.Field,
 	serialDatabaseType string) (err error) {
 
 	_, table := m.CurrentSchema(stmt, stmt.Table)
@@ -653,7 +653,7 @@ func (m Migrator) CreateSequence(tx *gobatis.DB, stmt *gobatis.Statement, field 
 	return
 }
 
-func (m Migrator) UpdateSequence(tx *gobatis.DB, stmt *gobatis.Statement, field *schema.Field,
+func (m Migrator) UpdateSequence(tx *gbatis.DB, stmt *gbatis.Statement, field *schema.Field,
 	serialDatabaseType string) (err error) {
 
 	sequenceName, err := m.getColumnSequenceName(tx, stmt, field)
@@ -672,7 +672,7 @@ func (m Migrator) UpdateSequence(tx *gobatis.DB, stmt *gobatis.Statement, field 
 	return
 }
 
-func (m Migrator) DeleteSequence(tx *gobatis.DB, stmt *gobatis.Statement, field *schema.Field,
+func (m Migrator) DeleteSequence(tx *gbatis.DB, stmt *gbatis.Statement, field *schema.Field,
 	fileType clause.Expr) (err error) {
 
 	sequenceName, err := m.getColumnSequenceName(tx, stmt, field)
@@ -696,7 +696,7 @@ func (m Migrator) DeleteSequence(tx *gobatis.DB, stmt *gobatis.Statement, field 
 	return
 }
 
-func (m Migrator) getColumnSequenceName(tx *gobatis.DB, stmt *gobatis.Statement, field *schema.Field) (
+func (m Migrator) getColumnSequenceName(tx *gbatis.DB, stmt *gbatis.Statement, field *schema.Field) (
 	sequenceName string, err error) {
 	_, table := m.CurrentSchema(stmt, stmt.Table)
 
@@ -717,10 +717,10 @@ func (m Migrator) getColumnSequenceName(tx *gobatis.DB, stmt *gobatis.Statement,
 	return
 }
 
-func (m Migrator) GetIndexes(value interface{}) ([]gobatis.Index, error) {
-	indexes := make([]gobatis.Index, 0)
+func (m Migrator) GetIndexes(value interface{}) ([]gbatis.Index, error) {
+	indexes := make([]gbatis.Index, 0)
 
-	err := m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	err := m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		result := make([]*Index, 0)
 		scanErr := m.queryRaw(indexSql, stmt.Table).Scan(&result).Error
 		if scanErr != nil {
@@ -752,11 +752,11 @@ func (m Migrator) GetIndexes(value interface{}) ([]gobatis.Index, error) {
 
 // Index table index info
 type Index struct {
-	TableName  string `gobatis:"column:table_name"`
-	ColumnName string `gobatis:"column:column_name"`
-	IndexName  string `gobatis:"column:index_name"`
-	NonUnique  bool   `gobatis:"column:non_unique"`
-	Primary    bool   `gobatis:"column:primary"`
+	TableName  string `gbatis:"column:table_name"`
+	ColumnName string `gbatis:"column:column_name"`
+	IndexName  string `gbatis:"column:index_name"`
+	NonUnique  bool   `gbatis:"column:non_unique"`
+	Primary    bool   `gbatis:"column:primary"`
 }
 
 func groupByIndexName(indexList []*Index) map[string][]*Index {
@@ -774,7 +774,7 @@ func (m Migrator) GetTypeAliases(databaseTypeName string) []string {
 // should reset prepared stmts when table changed
 func (m Migrator) resetPreparedStmts() {
 	if m.DB.PrepareStmt {
-		if pdb, ok := m.DB.ConnPool.(*gobatis.PreparedStmtDB); ok {
+		if pdb, ok := m.DB.ConnPool.(*gbatis.PreparedStmtDB); ok {
 			pdb.Reset()
 		}
 	}

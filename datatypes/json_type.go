@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/driver/mysql"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/driver/mysql"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 // JSONType give a generic data type for json encoded data.
@@ -59,13 +59,13 @@ func (j *JSONType[T]) UnmarshalJSON(b []byte) error {
 	return json.Unmarshal(b, &j.data)
 }
 
-// GoBatisDataType gobatis common data type
+// GoBatisDataType gbatis common data type
 func (JSONType[T]) GoBatisDataType() string {
 	return "json"
 }
 
-// GoBatisDBDataType gobatis db data type
-func (JSONType[T]) GoBatisDBDataType(db *gobatis.DB, field *schema.Field) string {
+// GoBatisDBDataType gbatis db data type
+func (JSONType[T]) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	switch db.Dialector.Name() {
 	case "sqlite":
 		return "JSON"
@@ -77,17 +77,17 @@ func (JSONType[T]) GoBatisDBDataType(db *gobatis.DB, field *schema.Field) string
 	return ""
 }
 
-func (js JSONType[T]) GoBatisValue(ctx context.Context, db *gobatis.DB) clause.Expr {
+func (js JSONType[T]) GoBatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
 	data, _ := js.MarshalJSON()
 
 	switch db.Dialector.Name() {
 	case "mysql":
 		if v, ok := db.Dialector.(*mysql.Dialector); ok && !strings.Contains(v.ServerVersion, "MariaDB") {
-			return gobatis.Expr("CAST(? AS JSON)", string(data))
+			return gbatis.Expr("CAST(? AS JSON)", string(data))
 		}
 	}
 
-	return gobatis.Expr("?", string(data))
+	return gbatis.Expr("?", string(data))
 }
 
 // JSONSlice give a generic data type for json encoded slice data.
@@ -116,13 +116,13 @@ func (j *JSONSlice[T]) Scan(value interface{}) error {
 	return json.Unmarshal(bytes, &j)
 }
 
-// GoBatisDataType gobatis common data type
+// GoBatisDataType gbatis common data type
 func (JSONSlice[T]) GoBatisDataType() string {
 	return "json"
 }
 
-// GoBatisDBDataType gobatis db data type
-func (JSONSlice[T]) GoBatisDBDataType(db *gobatis.DB, field *schema.Field) string {
+// GoBatisDBDataType gbatis db data type
+func (JSONSlice[T]) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	switch db.Dialector.Name() {
 	case "sqlite":
 		return "JSON"
@@ -134,15 +134,15 @@ func (JSONSlice[T]) GoBatisDBDataType(db *gobatis.DB, field *schema.Field) strin
 	return ""
 }
 
-func (j JSONSlice[T]) GoBatisValue(ctx context.Context, db *gobatis.DB) clause.Expr {
+func (j JSONSlice[T]) GoBatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
 	data, _ := json.Marshal(j)
 
 	switch db.Dialector.Name() {
 	case "mysql":
 		if v, ok := db.Dialector.(*mysql.Dialector); ok && !strings.Contains(v.ServerVersion, "MariaDB") {
-			return gobatis.Expr("CAST(? AS JSON)", string(data))
+			return gbatis.Expr("CAST(? AS JSON)", string(data))
 		}
 	}
 
-	return gobatis.Expr("?", string(data))
+	return gbatis.Expr("?", string(data))
 }

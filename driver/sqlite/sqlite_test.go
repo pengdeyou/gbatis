@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 	"github.com/mattn/go-sqlite3"
 )
 
@@ -100,7 +100,7 @@ func TestDialector(t *testing.T) {
 	}
 	for rowIndex, row := range rows {
 		t.Run(fmt.Sprintf("%d/%s", rowIndex, row.description), func(t *testing.T) {
-			db, err := gobatis.Open(row.dialector, &gobatis.Config{})
+			db, err := gbatis.Open(row.dialector, &gbatis.Config{})
 			if !row.openSuccess {
 				if err == nil {
 					t.Errorf("Expected Open to fail.")

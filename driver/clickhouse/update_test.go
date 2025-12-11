@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/driver/clickhouse"
-	"gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/driver/clickhouse"
+	"gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestUpdateLocalTable(t *testing.T) {
@@ -77,7 +77,7 @@ func TestUpdate(t *testing.T) {
 	user.Name = "update-1"
 	tests.AssertEqual(t, result2, user)
 
-	sql := DB.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	sql := DB.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Clauses(clickhouse.UpdateLocalTable{Suffix: "_local"}).Model(&result).Update("name", "update-1")
 	})
 

@@ -3,8 +3,8 @@ package tests_test
 import (
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestHasManyAssociation(t *testing.T) {
@@ -484,18 +484,18 @@ func TestPolymorphicHasManyAssociationForSlice(t *testing.T) {
 
 func TestHasManyAssociationUnscoped(t *testing.T) {
 	type ItemContent struct {
-		gobatis.Model
-		ItemID       uint   `gobatis:"not null"`
-		Name         string `gobatis:"not null;type:varchar(50)"`
-		LanguageCode string `gobatis:"not null;type:varchar(2)"`
+		gbatis.Model
+		ItemID       uint   `gbatis:"not null"`
+		Name         string `gbatis:"not null;type:varchar(50)"`
+		LanguageCode string `gbatis:"not null;type:varchar(2)"`
 	}
 	type Item struct {
-		gobatis.Model
-		Logo     string        `gobatis:"not null;type:varchar(50)"`
-		Contents []ItemContent `gobatis:"foreignKey:ItemID"`
+		gbatis.Model
+		Logo     string        `gbatis:"not null;type:varchar(50)"`
+		Contents []ItemContent `gbatis:"foreignKey:ItemID"`
 	}
 
-	tx := DB.Session(&gobatis.Session{})
+	tx := DB.Session(&gbatis.Session{})
 	tx.Migrator().DropTable(&ItemContent{}, &Item{})
 	tx.AutoMigrate(&ItemContent{}, &Item{})
 

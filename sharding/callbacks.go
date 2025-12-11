@@ -3,25 +3,25 @@ package sharding
 import (
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
-func (dr *sharding) registerCallbacks(db *gobatis.DB) {
-	dr.Callback().Create().Before("*").Register("gobatis:db_resolver", dr.switchSource)
-	dr.Callback().Query().Before("*").Register("gobatis:db_resolver", dr.switchReplica)
-	dr.Callback().Update().Before("*").Register("gobatis:db_resolver", dr.switchSource)
-	dr.Callback().Delete().Before("*").Register("gobatis:db_resolver", dr.switchSource)
-	dr.Callback().Row().Before("*").Register("gobatis:db_resolver", dr.switchReplica)
-	dr.Callback().Raw().Before("*").Register("gobatis:db_resolver", dr.switchGuess)
+func (dr *sharding) registerCallbacks(db *gbatis.DB) {
+	dr.Callback().Create().Before("*").Register("gbatis:db_resolver", dr.switchSource)
+	dr.Callback().Query().Before("*").Register("gbatis:db_resolver", dr.switchReplica)
+	dr.Callback().Update().Before("*").Register("gbatis:db_resolver", dr.switchSource)
+	dr.Callback().Delete().Before("*").Register("gbatis:db_resolver", dr.switchSource)
+	dr.Callback().Row().Before("*").Register("gbatis:db_resolver", dr.switchReplica)
+	dr.Callback().Raw().Before("*").Register("gbatis:db_resolver", dr.switchGuess)
 }
 
-func (dr *sharding) switchSource(db *gobatis.DB) {
+func (dr *sharding) switchSource(db *gbatis.DB) {
 	if !isTransaction(db.Statement.ConnPool) {
 		db.Statement.ConnPool = dr.resolve(db.Statement, Write)
 	}
 }
 
-func (dr *sharding) switchReplica(db *gobatis.DB) {
+func (dr *sharding) switchReplica(db *gbatis.DB) {
 	if !isTransaction(db.Statement.ConnPool) {
 		if rawSQL := db.Statement.SQL.String(); len(rawSQL) > 0 {
 			dr.switchGuess(db)
@@ -36,7 +36,7 @@ func (dr *sharding) switchReplica(db *gobatis.DB) {
 	}
 }
 
-func (dr *sharding) switchGuess(db *gobatis.DB) {
+func (dr *sharding) switchGuess(db *gbatis.DB) {
 	if !isTransaction(db.Statement.ConnPool) {
 		if _, ok := db.Statement.Settings.Load(writeName); ok {
 			db.Statement.ConnPool = dr.resolve(db.Statement, Write)
@@ -50,7 +50,7 @@ func (dr *sharding) switchGuess(db *gobatis.DB) {
 	}
 }
 
-func isTransaction(connPool gobatis.ConnPool) bool {
-	_, ok := connPool.(gobatis.TxCommitter)
+func isTransaction(connPool gbatis.ConnPool) bool {
+	_, ok := connPool.(gbatis.TxCommitter)
 	return ok
 }

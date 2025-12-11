@@ -5,16 +5,16 @@ import (
 	"reflect"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
 // BeforeCreate before create hooks
-func BeforeCreate(db *gobatis.DB) {
+func BeforeCreate(db *gbatis.DB) {
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && (db.Statement.Schema.BeforeSave || db.Statement.Schema.BeforeCreate) {
-		callMethod(db, func(value interface{}, tx *gobatis.DB) (called bool) {
+		callMethod(db, func(value interface{}, tx *gbatis.DB) (called bool) {
 			if db.Statement.Schema.BeforeSave {
 				if i, ok := value.(BeforeSaveInterface); ok {
 					called = true
@@ -34,10 +34,10 @@ func BeforeCreate(db *gobatis.DB) {
 }
 
 // Create create hook
-func Create(config *Config) func(db *gobatis.DB) {
+func Create(config *Config) func(db *gbatis.DB) {
 	supportReturning := utils.Contains(config.CreateClauses, "RETURNING")
 
-	return func(db *gobatis.DB) {
+	return func(db *gbatis.DB) {
 		if db.Error != nil {
 			return
 		}
@@ -77,7 +77,7 @@ func Create(config *Config) func(db *gobatis.DB) {
 		if ok {
 			if c, ok := db.Statement.Clauses["ON CONFLICT"]; ok {
 				if onConflict, _ := c.Expression.(clause.OnConflict); onConflict.DoNothing {
-					mode |= gobatis.ScanOnConflictDoNothing
+					mode |= gbatis.ScanOnConflictDoNothing
 				}
 			}
 
@@ -88,7 +88,7 @@ func Create(config *Config) func(db *gobatis.DB) {
 				defer func() {
 					db.AddError(rows.Close())
 				}()
-				gobatis.Scan(rows, db, mode)
+				gbatis.Scan(rows, db, mode)
 			}
 
 			return
@@ -201,9 +201,9 @@ func Create(config *Config) func(db *gobatis.DB) {
 }
 
 // AfterCreate after create hooks
-func AfterCreate(db *gobatis.DB) {
+func AfterCreate(db *gbatis.DB) {
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && (db.Statement.Schema.AfterSave || db.Statement.Schema.AfterCreate) {
-		callMethod(db, func(value interface{}, tx *gobatis.DB) (called bool) {
+		callMethod(db, func(value interface{}, tx *gbatis.DB) (called bool) {
 			if db.Statement.Schema.AfterCreate {
 				if i, ok := value.(AfterCreateInterface); ok {
 					called = true
@@ -223,7 +223,7 @@ func AfterCreate(db *gobatis.DB) {
 }
 
 // ConvertToCreateValues convert to create values
-func ConvertToCreateValues(stmt *gobatis.Statement) (values clause.Values) {
+func ConvertToCreateValues(stmt *gbatis.Statement) (values clause.Values) {
 	curTime := stmt.DB.NowFunc()
 
 	switch value := stmt.Dest.(type) {
@@ -238,10 +238,10 @@ func ConvertToCreateValues(stmt *gobatis.Statement) (values clause.Values) {
 	default:
 		var (
 			selectColumns, restricted = stmt.SelectAndOmitColumns(true, false)
-			_, updateTrackTime        = stmt.Get("gobatis:update_track_time")
+			_, updateTrackTime        = stmt.Get("gbatis:update_track_time")
 			isZero                    bool
 		)
-		stmt.Settings.Delete("gobatis:update_track_time")
+		stmt.Settings.Delete("gbatis:update_track_time")
 
 		values = clause.Values{Columns: make([]clause.Column, 0, len(stmt.Schema.DBNames))}
 
@@ -257,7 +257,7 @@ func ConvertToCreateValues(stmt *gobatis.Statement) (values clause.Values) {
 		case reflect.Slice, reflect.Array:
 			rValLen := stmt.ReflectValue.Len()
 			if rValLen == 0 {
-				stmt.AddError(gobatis.ErrEmptySlice)
+				stmt.AddError(gbatis.ErrEmptySlice)
 				return
 			}
 
@@ -269,7 +269,7 @@ func ConvertToCreateValues(stmt *gobatis.Statement) (values clause.Values) {
 			for i := 0; i < rValLen; i++ {
 				rv := reflect.Indirect(stmt.ReflectValue.Index(i))
 				if !rv.IsValid() {
-					stmt.AddError(fmt.Errorf("slice data #%v is invalid: %w", i, gobatis.ErrInvalidData))
+					stmt.AddError(fmt.Errorf("slice data #%v is invalid: %w", i, gbatis.ErrInvalidData))
 					return
 				}
 
@@ -341,7 +341,7 @@ func ConvertToCreateValues(stmt *gobatis.Statement) (values clause.Values) {
 				}
 			}
 		default:
-			stmt.AddError(gobatis.ErrInvalidData)
+			stmt.AddError(gbatis.ErrInvalidData)
 		}
 	}
 

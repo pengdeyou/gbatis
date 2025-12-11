@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log"
 
-	"gitee.com/gobatis/gobatis/baseMapper"
+	"gitee.com/gbatis/gbatis/baseMapper"
 )
 
 // 简单的模型定义用于测试

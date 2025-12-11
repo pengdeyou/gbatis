@@ -4,15 +4,15 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
 )
 
 type Person struct {
 	ID        int
 	Name      string
-	Addresses []Address `gobatis:"many2many:person_addresses;"`
-	DeletedAt gobatis.DeletedAt
+	Addresses []Address `gbatis:"many2many:person_addresses;"`
+	DeletedAt gbatis.DeletedAt
 }
 
 type Address struct {
@@ -24,7 +24,7 @@ type PersonAddress struct {
 	PersonID  int
 	AddressID int
 	CreatedAt time.Time
-	DeletedAt gobatis.DeletedAt
+	DeletedAt gbatis.DeletedAt
 }
 
 func TestOverrideJoinTable(t *testing.T) {

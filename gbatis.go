@@ -1,4 +1,4 @@
-package gobatis
+package gbatis
 
 import (
 	"context"
@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/logger"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/logger"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 // for Config.cacheStore store PreparedStmtDB key
@@ -84,7 +84,7 @@ func (c *Config) AfterInitialize(db *DB) error {
 	return nil
 }
 
-// Option gobatis option interface
+// Option gbatis option interface
 type Option interface {
 	Apply(*Config) error
 	AfterInitialize(*DB) error
@@ -492,7 +492,7 @@ func (db *DB) Use(plugin Plugin) error {
 
 // ToSQL for generate SQL string.
 //
-//	db.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+//	db.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 //			return tx.Model(&User{}).Where(&User{Name: "foo", Age: 20})
 //				.Limit(10).Offset(5)
 //				.Order("name ASC")

@@ -10,7 +10,7 @@ import (
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 
-	"gitee.com/gobatis/gobatis/clause"
+	"gitee.com/gbatis/gbatis/clause"
 )
 
 // RelationshipType relationship type
@@ -178,10 +178,10 @@ func (schema *Schema) setRelation(relation *Relationship) {
 // User has many Toys, its `Polymorphic` is `Owner`, Pet has one Toy, its `Polymorphic` is `Owner`
 //
 //	type User struct {
-//	  Toys []Toy `gobatis:"polymorphic:Owner;"`
+//	  Toys []Toy `gbatis:"polymorphic:Owner;"`
 //	}
 //	type Pet struct {
-//	  Toy Toy `gobatis:"polymorphic:Owner;"`
+//	  Toy Toy `gbatis:"polymorphic:Owner;"`
 //	}
 //	type Toy struct {
 //	  OwnerID   int
@@ -352,7 +352,7 @@ func (schema *Schema) buildMany2ManyRelation(relation *Relationship, field *Fiel
 	joinTableFields = append(joinTableFields, reflect.StructField{
 		Name: cases.Title(language.Und, cases.NoLower).String(schema.Name) + field.Name,
 		Type: schema.ModelType,
-		Tag:  `gobatis:"-"`,
+		Tag:  `gbatis:"-"`,
 	})
 
 	if relation.JoinTable, err = Parse(reflect.New(reflect.StructOf(joinTableFields)).Interface(), schema.cacheStore,

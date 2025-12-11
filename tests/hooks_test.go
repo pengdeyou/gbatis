@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 type Product struct {
-	gobatis.Model
+	gbatis.Model
 	Name                  string
 	Code                  string
 	Price                 float64
@@ -26,7 +26,7 @@ type Product struct {
 	AfterDeleteCallTimes  int64
 }
 
-func (s *Product) BeforeCreate(tx *gobatis.DB) (err error) {
+func (s *Product) BeforeCreate(tx *gbatis.DB) (err error) {
 	if s.Code == "Invalid" {
 		err = errors.New("invalid product")
 	}
@@ -34,7 +34,7 @@ func (s *Product) BeforeCreate(tx *gobatis.DB) (err error) {
 	return
 }
 
-func (s *Product) BeforeUpdate(tx *gobatis.DB) (err error) {
+func (s *Product) BeforeUpdate(tx *gbatis.DB) (err error) {
 	if s.Code == "dont_update" {
 		err = errors.New("can't update")
 	}
@@ -42,7 +42,7 @@ func (s *Product) BeforeUpdate(tx *gobatis.DB) (err error) {
 	return
 }
 
-func (s *Product) BeforeSave(tx *gobatis.DB) (err error) {
+func (s *Product) BeforeSave(tx *gbatis.DB) (err error) {
 	if s.Code == "dont_save" {
 		err = errors.New("can't save")
 	}
@@ -50,21 +50,21 @@ func (s *Product) BeforeSave(tx *gobatis.DB) (err error) {
 	return
 }
 
-func (s *Product) AfterFind(tx *gobatis.DB) (err error) {
+func (s *Product) AfterFind(tx *gbatis.DB) (err error) {
 	s.AfterFindCallTimes = s.AfterFindCallTimes + 1
 	return
 }
 
-func (s *Product) AfterCreate(tx *gobatis.DB) (err error) {
+func (s *Product) AfterCreate(tx *gbatis.DB) (err error) {
 	return tx.Model(s).UpdateColumn("AfterCreateCallTimes", s.AfterCreateCallTimes+1).Error
 }
 
-func (s *Product) AfterUpdate(tx *gobatis.DB) (err error) {
+func (s *Product) AfterUpdate(tx *gbatis.DB) (err error) {
 	s.AfterUpdateCallTimes = s.AfterUpdateCallTimes + 1
 	return
 }
 
-func (s *Product) AfterSave(tx *gobatis.DB) (err error) {
+func (s *Product) AfterSave(tx *gbatis.DB) (err error) {
 	if s.Code == "after_save_error" {
 		err = errors.New("can't save")
 	}
@@ -72,7 +72,7 @@ func (s *Product) AfterSave(tx *gobatis.DB) (err error) {
 	return
 }
 
-func (s *Product) BeforeDelete(tx *gobatis.DB) (err error) {
+func (s *Product) BeforeDelete(tx *gbatis.DB) (err error) {
 	if s.Code == "dont_delete" {
 		err = errors.New("can't delete")
 	}
@@ -80,7 +80,7 @@ func (s *Product) BeforeDelete(tx *gobatis.DB) (err error) {
 	return
 }
 
-func (s *Product) AfterDelete(tx *gobatis.DB) (err error) {
+func (s *Product) AfterDelete(tx *gbatis.DB) (err error) {
 	if s.Code == "after_delete_error" {
 		err = errors.New("can't delete")
 	}
@@ -211,14 +211,14 @@ func TestCallbacksWithErrors(t *testing.T) {
 }
 
 type Product2 struct {
-	gobatis.Model
+	gbatis.Model
 	Name  string
 	Code  string
 	Price int64
 	Owner string
 }
 
-func (s Product2) BeforeCreate(tx *gobatis.DB) (err error) {
+func (s Product2) BeforeCreate(tx *gbatis.DB) (err error) {
 	if !strings.HasSuffix(s.Name, "_clone") {
 		newProduft := s
 		newProduft.Price *= 2
@@ -233,7 +233,7 @@ func (s Product2) BeforeCreate(tx *gobatis.DB) (err error) {
 	return nil
 }
 
-func (s *Product2) BeforeUpdate(tx *gobatis.DB) (err error) {
+func (s *Product2) BeforeUpdate(tx *gbatis.DB) (err error) {
 	tx.Statement.Where("owner != ?", "admin")
 	return
 }
@@ -296,19 +296,19 @@ func TestUseDBInHooks(t *testing.T) {
 }
 
 type Product3 struct {
-	gobatis.Model
+	gbatis.Model
 	Name  string
 	Code  string
 	Price int64
 	Owner string
 }
 
-func (s Product3) BeforeCreate(tx *gobatis.DB) (err error) {
+func (s Product3) BeforeCreate(tx *gbatis.DB) (err error) {
 	tx.Statement.SetColumn("Price", s.Price+100)
 	return nil
 }
 
-func (s Product3) BeforeUpdate(tx *gobatis.DB) (err error) {
+func (s Product3) BeforeUpdate(tx *gbatis.DB) (err error) {
 	if tx.Statement.Changed() {
 		tx.Statement.SetColumn("Price", s.Price+10)
 	}
@@ -386,7 +386,7 @@ func TestSetColumn(t *testing.T) {
 		t.Errorf("invalid data after update, got %+v", product)
 	}
 
-	DB.Model(&product).Session(&gobatis.Session{SkipHooks: true}).Updates(Product3{Code: "L1216"})
+	DB.Model(&product).Session(&gbatis.Session{SkipHooks: true}).Updates(Product3{Code: "L1216"})
 	if product.Price != 320 || product.Code != "L1216" {
 		t.Errorf("invalid data after update, got %+v", product)
 	}
@@ -397,7 +397,7 @@ func TestSetColumn(t *testing.T) {
 	AssertEqual(t, result2, product)
 
 	product2 := Product3{Name: "Product", Price: 0}
-	DB.Session(&gobatis.Session{SkipHooks: true}).Create(&product2)
+	DB.Session(&gbatis.Session{SkipHooks: true}).Create(&product2)
 
 	if product2.Price != 0 {
 		t.Errorf("invalid price after create without hooks, got %+v", product2)
@@ -456,7 +456,7 @@ func TestHooksForSlice(t *testing.T) {
 }
 
 type Product4 struct {
-	gobatis.Model
+	gbatis.Model
 	Name  string
 	Code  string
 	Price int64
@@ -465,20 +465,20 @@ type Product4 struct {
 }
 
 type ProductItem struct {
-	gobatis.Model
+	gbatis.Model
 	Code               string
 	Product4ID         uint
 	AfterFindCallTimes int
 }
 
-func (pi ProductItem) BeforeCreate(*gobatis.DB) error {
+func (pi ProductItem) BeforeCreate(*gbatis.DB) error {
 	if pi.Code == "invalid" {
 		return errors.New("invalid item")
 	}
 	return nil
 }
 
-func (pi *ProductItem) AfterFind(*gobatis.DB) error {
+func (pi *ProductItem) AfterFind(*gbatis.DB) error {
 	pi.AfterFindCallTimes = pi.AfterFindCallTimes + 1
 	return nil
 }
@@ -506,7 +506,7 @@ func TestFailedToSaveAssociationShouldRollback(t *testing.T) {
 	}
 
 	var productWithItem Product4
-	if err := DB.Session(&gobatis.Session{SkipHooks: true}).Preload("Item").First(&productWithItem, "name = ?", product.Name).Error; err != nil {
+	if err := DB.Session(&gbatis.Session{SkipHooks: true}).Preload("Item").First(&productWithItem, "name = ?", product.Name).Error; err != nil {
 		t.Errorf("should find product, but got error %v", err)
 	}
 
@@ -516,13 +516,13 @@ func TestFailedToSaveAssociationShouldRollback(t *testing.T) {
 }
 
 type Product5 struct {
-	gobatis.Model
+	gbatis.Model
 	Name string
 }
 
 var beforeUpdateCall int
 
-func (p *Product5) BeforeUpdate(*gobatis.DB) error {
+func (p *Product5) BeforeUpdate(*gbatis.DB) error {
 	beforeUpdateCall = beforeUpdateCall + 1
 	return nil
 }
@@ -543,7 +543,7 @@ func TestUpdateCallbacks(t *testing.T) {
 	}
 
 	err = DB.Model(Product5{}).Where("id", p.ID).Update("name", "update_name_2").Error
-	if !errors.Is(err, gobatis.ErrInvalidValue) {
+	if !errors.Is(err, gbatis.ErrInvalidValue) {
 		t.Fatalf("should got RecordNotFound, but got %v", err)
 	}
 	if beforeUpdateCall != 1 {
@@ -559,7 +559,7 @@ func TestUpdateCallbacks(t *testing.T) {
 	}
 
 	err = DB.Model([1]Product5{p}).Update("name", "update_name_4").Error
-	if !errors.Is(err, gobatis.ErrInvalidValue) {
+	if !errors.Is(err, gbatis.ErrInvalidValue) {
 		t.Fatalf("should got RecordNotFound, but got %v", err)
 	}
 	if beforeUpdateCall != 2 {

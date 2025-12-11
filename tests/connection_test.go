@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/driver/mysql"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/driver/mysql"
 )
 
 func TestWithSingleConnection(t *testing.T) {
@@ -17,7 +17,7 @@ func TestWithSingleConnection(t *testing.T) {
 		return
 	}
 
-	err := DB.Connection(func(tx *gobatis.DB) error {
+	err := DB.Connection(func(tx *gbatis.DB) error {
 		if err := tx.Exec(setSQL, expectedName).Error; err != nil {
 			return err
 		}

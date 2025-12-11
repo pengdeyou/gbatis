@@ -20,7 +20,7 @@ package baseMapper
 import (
 	"strings"
 
-	"gitee.com/gobatis/gobatis/config"
+	"gitee.com/gbatis/gbatis/config"
 )
 
 type Function struct {

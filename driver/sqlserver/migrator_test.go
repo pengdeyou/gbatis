@@ -4,11 +4,11 @@ import (
 	"os"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/driver/sqlserver"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/driver/sqlserver"
 )
 
-var sqlserverDSN = "sqlserver://gobatis:LoremIpsum86@localhost:9930?database=gobatis"
+var sqlserverDSN = "sqlserver://gbatis:LoremIpsum86@localhost:9930?database=gbatis"
 
 func init() {
 	if dbDSN := os.Getenv("GOBATIS_DSN"); dbDSN != "" {
@@ -17,11 +17,11 @@ func init() {
 }
 
 type Testtable struct {
-	Test uint64 `gobatis:"index"`
+	Test uint64 `gbatis:"index"`
 }
 
 type Testtable2 struct {
-	Test  uint64 `gobatis:"index"`
+	Test  uint64 `gbatis:"index"`
 	Test2 uint64
 }
 
@@ -41,13 +41,13 @@ func (*Testtable4) TableName() string { return "testschema2.Testtables" }
 
 type Testtable5 struct {
 	Test4 uint64
-	Test5 uint64 `gobatis:"index"`
+	Test5 uint64 `gbatis:"index"`
 }
 
 func (*Testtable5) TableName() string { return "testschema2.Testtables" }
 
 func TestAutomigrateTablesWithoutDefaultSchema(t *testing.T) {
-	db, err := gobatis.Open(sqlserver.Open(sqlserverDSN))
+	db, err := gbatis.Open(sqlserver.Open(sqlserverDSN))
 	if err != nil {
 		t.Error(err)
 	}
@@ -98,13 +98,13 @@ func TestAutomigrateTablesWithoutDefaultSchema(t *testing.T) {
 }
 
 type Testtable6 struct {
-	ID string `gobatis:"index:unique_id,class:UNIQUE,where:id IS NOT NULL"`
+	ID string `gbatis:"index:unique_id,class:UNIQUE,where:id IS NOT NULL"`
 }
 
 func (*Testtable6) TableName() string { return "testtable" }
 
 func TestCreateIndex(t *testing.T) {
-	db, err := gobatis.Open(sqlserver.Open(sqlserverDSN))
+	db, err := gbatis.Open(sqlserver.Open(sqlserverDSN))
 	if err != nil {
 		t.Error(err)
 	}

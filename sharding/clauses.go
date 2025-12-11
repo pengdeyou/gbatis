@@ -1,20 +1,20 @@
 package sharding
 
 import (
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
 )
 
 // Operation specifies sharding mode
 type Operation string
 
 const (
-	writeName = "gobatis:db_resolver:write"
-	readName  = "gobatis:db_resolver:read"
+	writeName = "gbatis:db_resolver:write"
+	readName  = "gbatis:db_resolver:read"
 )
 
 // ModifyStatement modify operation mode
-func (op Operation) ModifyStatement(stmt *gobatis.Statement) {
+func (op Operation) ModifyStatement(stmt *gbatis.Statement) {
 	var optName string
 	if op == Write {
 		optName = writeName
@@ -26,7 +26,7 @@ func (op Operation) ModifyStatement(stmt *gobatis.Statement) {
 
 	if optName != "" {
 		stmt.Settings.Store(optName, struct{}{})
-		if fc := stmt.DB.Callback().Query().Get("gobatis:db_resolver"); fc != nil {
+		if fc := stmt.DB.Callback().Query().Get("gbatis:db_resolver"); fc != nil {
 			fc(stmt.DB)
 		}
 	}
@@ -45,12 +45,12 @@ type using struct {
 	Use string
 }
 
-const usingName = "gobatis:db_resolver:using"
+const usingName = "gbatis:db_resolver:using"
 
 // ModifyStatement modify operation mode
-func (u using) ModifyStatement(stmt *gobatis.Statement) {
+func (u using) ModifyStatement(stmt *gbatis.Statement) {
 	stmt.Clauses[usingName] = clause.Clause{Expression: u}
-	if fc := stmt.DB.Callback().Query().Get("gobatis:db_resolver"); fc != nil {
+	if fc := stmt.DB.Callback().Query().Get("gbatis:db_resolver"); fc != nil {
 		fc(stmt.DB)
 	}
 }

@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestRow(t *testing.T) {
@@ -28,7 +28,7 @@ func TestRow(t *testing.T) {
 		t.Errorf("Scan with Row, age expects: %v, got %v", user2.Age, age)
 	}
 
-	table := "gobatis.users"
+	table := "gbatis.users"
 	if DB.Dialector.Name() != "mysql" || isTiDB() {
 		table = "users" // other databases doesn't support select with `database.table`
 	}
@@ -96,11 +96,11 @@ func TestRaw(t *testing.T) {
 	}
 
 	DB.Exec("update users set name=? where name in (?)", "jinzhu-raw", []string{user1.Name, user2.Name, user3.Name})
-	if DB.Where("name in (?)", []string{user1.Name, user2.Name, user3.Name}).First(&User{}).Error != gobatis.ErrRecordNotFound {
+	if DB.Where("name in (?)", []string{user1.Name, user2.Name, user3.Name}).First(&User{}).Error != gbatis.ErrRecordNotFound {
 		t.Error("Raw sql to update records")
 	}
 
-	DB.Exec("update users set age=? where name = ?", gobatis.Expr("age * ? + ?", 2, 10), "jinzhu-raw")
+	DB.Exec("update users set age=? where name = ?", gbatis.Expr("age * ? + ?", 2, 10), "jinzhu-raw")
 
 	var age int
 	DB.Raw("select sum(age) from users where name = ?", "jinzhu-raw").Scan(&age)
@@ -155,7 +155,7 @@ func TestQueryRaw(t *testing.T) {
 func TestDryRun(t *testing.T) {
 	user := *GetUser("dry-run", Config{})
 
-	dryRunDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryRunDB := DB.Session(&gbatis.Session{DryRun: true})
 
 	stmt := dryRunDB.Create(&user).Statement
 	if stmt.SQL.String() == "" || len(stmt.Vars) != 9 {
@@ -194,7 +194,7 @@ func (ageFloat) String() string {
 
 func TestExplainSQL(t *testing.T) {
 	user := *GetUser("explain-sql", Config{})
-	dryRunDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryRunDB := DB.Session(&gbatis.Session{DryRun: true})
 
 	stmt := dryRunDB.Model(&user).Where("id = ?", 1).Updates(map[string]interface{}{"age": ageInt(8)}).Statement
 	sql := DB.Dialector.Explain(stmt.SQL.String(), stmt.Vars...)
@@ -227,7 +227,7 @@ func TestGroupConditions(t *testing.T) {
 		Name string
 		Size string
 	}
-	dryRunDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryRunDB := DB.Session(&gbatis.Session{DryRun: true})
 
 	stmt := dryRunDB.Where(
 		DB.Where("pizza = ?", "pepperoni").Where(DB.Where("size = ?", "small").Or("size = ?", "medium")),
@@ -261,7 +261,7 @@ func TestGroupConditions(t *testing.T) {
 }
 
 func TestCombineStringConditions(t *testing.T) {
-	dryRunDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryRunDB := DB.Session(&gbatis.Session{DryRun: true})
 	sql := dryRunDB.Where("a = ? or b = ?", "a", "b").Find(&User{}).Statement.SQL.String()
 	if !regexp.MustCompile(`WHERE \(a = .+ or b = .+\) AND .users.\..deleted_at. IS NULL`).MatchString(sql) {
 		t.Fatalf("invalid sql generated, got %v", sql)
@@ -316,7 +316,7 @@ func TestCombineStringConditions(t *testing.T) {
 func TestFromWithJoins(t *testing.T) {
 	var result User
 
-	newDB := DB.Session(&gobatis.Session{NewDB: true, DryRun: true}).Table("users")
+	newDB := DB.Session(&gbatis.Session{NewDB: true, DryRun: true}).Table("users")
 
 	newDB.Clauses(
 		clause.From{
@@ -370,7 +370,7 @@ func TestToSQL(t *testing.T) {
 	date, _ := time.ParseInLocation("2006-01-02", "2021-10-18", time.Local)
 
 	// find
-	sql := DB.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	sql := DB.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Model(&User{}).Where("id = ?", 100).Limit(10).Order("age desc").Find(&[]User{})
 	})
 	assertEqualSQL(t, `SELECT * FROM "users" WHERE id = 100 AND "users"."deleted_at" IS NULL ORDER BY age desc LIMIT 10`, sql)
@@ -385,13 +385,13 @@ func TestToSQL(t *testing.T) {
 	}
 
 	// first
-	sql = DB.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	sql = DB.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Model(&User{}).Where(&User{Name: "foo", Age: 20}).Limit(10).Offset(5).Order("name ASC").First(&User{})
 	})
 	assertEqualSQL(t, `SELECT * FROM "users" WHERE ("users"."name" = 'foo' AND "users"."age" = 20) AND "users"."deleted_at" IS NULL ORDER BY name ASC,"users"."id" LIMIT 1 OFFSET 5`, sql)
 
 	// last and unscoped
-	sql = DB.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	sql = DB.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Model(&User{}).Unscoped().Where(&User{Name: "bar", Age: 12}).Limit(10).Offset(5).Order("name ASC").Last(&User{})
 	})
 	assertEqualSQL(t, `SELECT * FROM "users" WHERE "users"."name" = 'bar' AND "users"."age" = 12 ORDER BY name ASC,"users"."id" DESC LIMIT 1 OFFSET 5`, sql)
@@ -400,7 +400,7 @@ func TestToSQL(t *testing.T) {
 	user := &User{Name: "foo", Age: 20}
 	user.CreatedAt = date
 	user.UpdatedAt = date
-	sql = DB.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	sql = DB.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Model(&User{}).Create(user)
 	})
 	assertEqualSQL(t, `INSERT INTO "users" ("created_at","updated_at","deleted_at","name","age","birthday","company_id","manager_id","active") VALUES ('2021-10-18 00:00:00','2021-10-18 00:00:00',NULL,'foo',20,NULL,NULL,NULL,false) RETURNING "id"`, sql)
@@ -409,7 +409,7 @@ func TestToSQL(t *testing.T) {
 	user = &User{Name: "foo", Age: 20}
 	user.CreatedAt = date
 	user.UpdatedAt = date
-	sql = DB.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	sql = DB.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Model(&User{}).Save(user)
 	})
 	assertEqualSQL(t, `INSERT INTO "users" ("created_at","updated_at","deleted_at","name","age","birthday","company_id","manager_id","active") VALUES ('2021-10-18 00:00:00','2021-10-18 00:00:00',NULL,'foo',20,NULL,NULL,NULL,false) RETURNING "id"`, sql)
@@ -418,25 +418,25 @@ func TestToSQL(t *testing.T) {
 	user = &User{Name: "bar", Age: 22}
 	user.CreatedAt = date
 	user.UpdatedAt = date
-	sql = DB.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	sql = DB.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Model(&User{}).Where("id = ?", 100).Updates(user)
 	})
 	assertEqualSQL(t, `UPDATE "users" SET "created_at"='2021-10-18 00:00:00',"updated_at"='2021-10-18 19:50:09.438',"name"='bar',"age"=22 WHERE id = 100 AND "users"."deleted_at" IS NULL`, sql)
 
 	// update
-	sql = DB.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	sql = DB.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Model(&User{}).Where("id = ?", 100).Update("name", "Foo bar")
 	})
 	assertEqualSQL(t, `UPDATE "users" SET "name"='Foo bar',"updated_at"='2021-10-18 19:50:09.438' WHERE id = 100 AND "users"."deleted_at" IS NULL`, sql)
 
 	// UpdateColumn
-	sql = DB.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	sql = DB.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Model(&User{}).Where("id = ?", 100).UpdateColumn("name", "Foo bar")
 	})
 	assertEqualSQL(t, `UPDATE "users" SET "name"='Foo bar' WHERE id = 100 AND "users"."deleted_at" IS NULL`, sql)
 
 	// UpdateColumns
-	sql = DB.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	sql = DB.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Model(&User{}).Where("id = ?", 100).UpdateColumns(User{Name: "Foo", Age: 100})
 	})
 	assertEqualSQL(t, `UPDATE "users" SET "name"='Foo',"age"=100 WHERE id = 100 AND "users"."deleted_at" IS NULL`, sql)
@@ -447,7 +447,7 @@ func TestToSQL(t *testing.T) {
 	}
 
 	// UpdateColumns
-	sql = DB.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	sql = DB.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Raw("SELECT * FROM users ?", clause.OrderBy{
 			Columns: []clause.OrderByColumn{{Column: clause.Column{Name: "id", Raw: true}, Desc: true}},
 		})

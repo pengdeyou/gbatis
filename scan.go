@@ -1,4 +1,4 @@
-package gobatis
+package gbatis
 
 import (
 	"database/sql"
@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"time"
 
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
 // prepareValues prepare values slice

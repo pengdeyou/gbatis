@@ -9,36 +9,36 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/schema"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/schema"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 type SerializerStruct struct {
-	gobatis.Model
-	Name                   []byte                 `gobatis:"json"`
-	Roles                  Roles                  `gobatis:"serializer:json"`
-	Roles2                 *Roles                 `gobatis:"serializer:json"`
-	Roles3                 *Roles                 `gobatis:"serializer:json;not null"`
-	Contracts              map[string]interface{} `gobatis:"serializer:json"`
-	JobInfo                Job                    `gobatis:"type:bytes;serializer:gob"`
-	CreatedTime            int64                  `gobatis:"serializer:unixtime;type:datetime"` // store time in db, use int as field type
-	UpdatedTime            *int64                 `gobatis:"serializer:unixtime;type:datetime"` // store time in db, use int as field type
-	CustomSerializerString string                 `gobatis:"serializer:custom"`
+	gbatis.Model
+	Name                   []byte                 `gbatis:"json"`
+	Roles                  Roles                  `gbatis:"serializer:json"`
+	Roles2                 *Roles                 `gbatis:"serializer:json"`
+	Roles3                 *Roles                 `gbatis:"serializer:json;not null"`
+	Contracts              map[string]interface{} `gbatis:"serializer:json"`
+	JobInfo                Job                    `gbatis:"type:bytes;serializer:gob"`
+	CreatedTime            int64                  `gbatis:"serializer:unixtime;type:datetime"` // store time in db, use int as field type
+	UpdatedTime            *int64                 `gbatis:"serializer:unixtime;type:datetime"` // store time in db, use int as field type
+	CustomSerializerString string                 `gbatis:"serializer:custom"`
 	EncryptedString        EncryptedString
 }
 
 type SerializerPostgresStruct struct {
-	gobatis.Model
-	Name                   []byte                 `gobatis:"json"`
-	Roles                  Roles                  `gobatis:"serializer:json"`
-	Roles2                 *Roles                 `gobatis:"serializer:json"`
-	Roles3                 *Roles                 `gobatis:"serializer:json;not null"`
-	Contracts              map[string]interface{} `gobatis:"serializer:json"`
-	JobInfo                Job                    `gobatis:"type:bytes;serializer:gob"`
-	CreatedTime            int64                  `gobatis:"serializer:unixtime;type:timestamptz"` // store time in db, use int as field type
-	UpdatedTime            *int64                 `gobatis:"serializer:unixtime;type:timestamptz"` // store time in db, use int as field type
-	CustomSerializerString string                 `gobatis:"serializer:custom"`
+	gbatis.Model
+	Name                   []byte                 `gbatis:"json"`
+	Roles                  Roles                  `gbatis:"serializer:json"`
+	Roles2                 *Roles                 `gbatis:"serializer:json"`
+	Roles3                 *Roles                 `gbatis:"serializer:json;not null"`
+	Contracts              map[string]interface{} `gbatis:"serializer:json"`
+	JobInfo                Job                    `gbatis:"type:bytes;serializer:gob"`
+	CreatedTime            int64                  `gbatis:"serializer:unixtime;type:timestamptz"` // store time in db, use int as field type
+	UpdatedTime            *int64                 `gbatis:"serializer:unixtime;type:timestamptz"` // store time in db, use int as field type
+	CustomSerializerString string                 `gbatis:"serializer:custom"`
 	EncryptedString        EncryptedString
 }
 

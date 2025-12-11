@@ -21,7 +21,7 @@ import (
 	"reflect"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
 // FieldFill 字段填充类型
@@ -149,7 +149,7 @@ func WithFill(fillInsert, fillUpdate bool) func(*WithFillOption) {
 }
 
 // InsertWithFill 插入记录并自动填充字段
-func InsertWithFill[T any](entity *T, opts ...func(*WithFillOption)) *gobatis.DB {
+func InsertWithFill[T any](entity *T, opts ...func(*WithFillOption)) *gbatis.DB {
 	option := &WithFillOption{}
 	for _, opt := range opts {
 		opt(option)
@@ -163,7 +163,7 @@ func InsertWithFill[T any](entity *T, opts ...func(*WithFillOption)) *gobatis.DB
 }
 
 // UpdateByIdWithFill 根据ID更新记录并自动填充字段
-func UpdateByIdWithFill[T any](entity *T, opts ...func(*WithFillOption)) *gobatis.DB {
+func UpdateByIdWithFill[T any](entity *T, opts ...func(*WithFillOption)) *gbatis.DB {
 	option := &WithFillOption{}
 	for _, opt := range opts {
 		opt(option)

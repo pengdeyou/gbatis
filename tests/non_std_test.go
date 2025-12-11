@@ -6,8 +6,8 @@ import (
 )
 
 type Animal struct {
-	Counter    uint64 `gobatis:"primary_key:yes"`
-	Name       string `gobatis:"DEFAULT:'galeone'"`
+	Counter    uint64 `gbatis:"primary_key:yes"`
+	Name       string `gbatis:"DEFAULT:'galeone'"`
 	From       string // test reserved sql keyword as field name
 	Age        *time.Time
 	unexported string // unexported value

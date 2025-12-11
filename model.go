@@ -1,4 +1,4 @@
-package gobatis
+package gbatis
 
 import "time"
 
@@ -6,11 +6,11 @@ import "time"
 // It may be embedded into your model or you may build your own model without it
 //
 //	type User struct {
-//	  gobatis.Model
+//	  gbatis.Model
 //	}
 type Model struct {
-	ID        uint `gobatis:"primarykey"`
+	ID        uint `gbatis:"primarykey"`
 	CreatedAt time.Time
 	UpdatedAt time.Time
-	DeletedAt DeletedAt `gobatis:"index"`
+	DeletedAt DeletedAt `gbatis:"index"`
 }

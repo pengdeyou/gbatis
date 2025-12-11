@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/logger"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/logger"
 )
 
 type ResolverModeKey string
@@ -23,7 +23,7 @@ type resolverModeLogger struct {
 }
 
 func (l resolverModeLogger) ParamsFilter(ctx context.Context, sql string, params ...interface{}) (string, []interface{}) {
-	if filter, ok := l.Interface.(gobatis.ParamsFilter); ok {
+	if filter, ok := l.Interface.(gbatis.ParamsFilter); ok {
 		sql, params = filter.ParamsFilter(ctx, sql, params...)
 	}
 	return sql, params
@@ -59,7 +59,7 @@ func NewResolverModeLogger(l logger.Interface) logger.Interface {
 	}
 }
 
-func markStmtResolverMode(stmt *gobatis.Statement, mode ResolverMode) {
+func markStmtResolverMode(stmt *gbatis.Statement, mode ResolverMode) {
 	if _, ok := stmt.Logger.(resolverModeLogger); ok {
 		stmt.Context = context.WithValue(stmt.Context, resolverModeKey, mode)
 	}

@@ -1,15 +1,15 @@
 package callbacks
 
 import (
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
-func BeginTransaction(db *gobatis.DB) {
+func BeginTransaction(db *gbatis.DB) {
 	if !db.Config.SkipDefaultTransaction && db.Error == nil {
 		if tx := db.Begin(); tx.Error == nil {
 			db.Statement.ConnPool = tx.Statement.ConnPool
-			db.InstanceSet("gobatis:started_transaction", true)
-		} else if tx.Error == gobatis.ErrInvalidTransaction {
+			db.InstanceSet("gbatis:started_transaction", true)
+		} else if tx.Error == gbatis.ErrInvalidTransaction {
 			tx.Error = nil
 		} else {
 			db.Error = tx.Error
@@ -17,9 +17,9 @@ func BeginTransaction(db *gobatis.DB) {
 	}
 }
 
-func CommitOrRollbackTransaction(db *gobatis.DB) {
+func CommitOrRollbackTransaction(db *gbatis.DB) {
 	if !db.Config.SkipDefaultTransaction {
-		if _, ok := db.InstanceGet("gobatis:started_transaction"); ok {
+		if _, ok := db.InstanceGet("gbatis:started_transaction"); ok {
 			if db.Error != nil {
 				db.Rollback()
 			} else {

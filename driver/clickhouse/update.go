@@ -3,13 +3,13 @@ package clickhouse
 import (
 	"regexp"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/callbacks"
-	"gitee.com/gobatis/gobatis/clause"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/callbacks"
+	"gitee.com/gbatis/gbatis/clause"
 	"github.com/ClickHouse/clickhouse-go/v2"
 )
 
-const updateLocalTableName = "gobatis:clickhouse:update_local_table_name"
+const updateLocalTableName = "gbatis:clickhouse:update_local_table_name"
 
 var tableRegexp = regexp.MustCompile("(?i)(alter\\s+table\\s+(?:`?[\\d\\w_]+`?\\.)?`?)([\\d\\w_]+)(`?)")
 
@@ -20,7 +20,7 @@ type UpdateLocalTable struct {
 }
 
 // ModifyStatement modify operation mode
-func (t UpdateLocalTable) ModifyStatement(stmt *gobatis.Statement) {
+func (t UpdateLocalTable) ModifyStatement(stmt *gbatis.Statement) {
 	stmt.Settings.Store(updateLocalTableName, t)
 }
 
@@ -40,7 +40,7 @@ func (t UpdateLocalTable) ModifySQL(sql string) string {
 	return sql
 }
 
-func (dialector *Dialector) Update(db *gobatis.DB) {
+func (dialector *Dialector) Update(db *gbatis.DB) {
 	if db.Error != nil {
 		return
 	}

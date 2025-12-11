@@ -8,20 +8,20 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestFieldValuerAndSetter(t *testing.T) {
 	var (
 		userSchema, _ = schema.Parse(&tests.User{}, &sync.Map{}, schema.NamingStrategy{})
 		user          = tests.User{
-			Model: gobatis.Model{
+			Model: gbatis.Model{
 				ID:        10,
 				CreatedAt: time.Now(),
 				UpdatedAt: time.Now(),
-				DeletedAt: gobatis.DeletedAt{Time: time.Now(), Valid: true},
+				DeletedAt: gbatis.DeletedAt{Time: time.Now(), Valid: true},
 			},
 			Name:     "valuer_and_setter",
 			Age:      18,
@@ -96,10 +96,10 @@ func TestPointerFieldValuerAndSetter(t *testing.T) {
 		age           uint = 18
 		active             = true
 		user               = User{
-			Model: &gobatis.Model{
+			Model: &gbatis.Model{
 				ID:        10,
 				CreatedAt: time.Now(),
-				DeletedAt: gobatis.DeletedAt{Time: time.Now(), Valid: true},
+				DeletedAt: gbatis.DeletedAt{Time: time.Now(), Valid: true},
 			},
 			Name:     &name,
 			Age:      &age,
@@ -229,14 +229,14 @@ func TestAdvancedDataTypeValuerAndSetter(t *testing.T) {
 
 type UserWithPermissionControl struct {
 	ID    uint
-	Name  string `gobatis:"-"`
-	Name2 string `gobatis:"->"`
-	Name3 string `gobatis:"<-"`
-	Name4 string `gobatis:"<-:create"`
-	Name5 string `gobatis:"<-:update"`
-	Name6 string `gobatis:"<-:create,update"`
-	Name7 string `gobatis:"->:false;<-:create,update"`
-	Name8 string `gobatis:"->;-:migration"`
+	Name  string `gbatis:"-"`
+	Name2 string `gbatis:"->"`
+	Name3 string `gbatis:"<-"`
+	Name4 string `gbatis:"<-:create"`
+	Name5 string `gbatis:"<-:update"`
+	Name6 string `gbatis:"<-:create,update"`
+	Name7 string `gbatis:"->:false;<-:create,update"`
+	Name8 string `gbatis:"->;-:migration"`
 }
 
 func TestParseFieldWithPermission(t *testing.T) {
@@ -247,14 +247,14 @@ func TestParseFieldWithPermission(t *testing.T) {
 
 	fields := []*schema.Field{
 		{Name: "ID", DBName: "id", BindNames: []string{"ID"}, DataType: schema.Uint, PrimaryKey: true, Size: 64, Creatable: true, Updatable: true, Readable: true, HasDefaultValue: true, AutoIncrement: true},
-		{Name: "Name", DBName: "", BindNames: []string{"Name"}, DataType: "", Tag: `gobatis:"-"`, Creatable: false, Updatable: false, Readable: false},
-		{Name: "Name2", DBName: "name2", BindNames: []string{"Name2"}, DataType: schema.String, Tag: `gobatis:"->"`, Creatable: false, Updatable: false, Readable: true},
-		{Name: "Name3", DBName: "name3", BindNames: []string{"Name3"}, DataType: schema.String, Tag: `gobatis:"<-"`, Creatable: true, Updatable: true, Readable: true},
-		{Name: "Name4", DBName: "name4", BindNames: []string{"Name4"}, DataType: schema.String, Tag: `gobatis:"<-:create"`, Creatable: true, Updatable: false, Readable: true},
-		{Name: "Name5", DBName: "name5", BindNames: []string{"Name5"}, DataType: schema.String, Tag: `gobatis:"<-:update"`, Creatable: false, Updatable: true, Readable: true},
-		{Name: "Name6", DBName: "name6", BindNames: []string{"Name6"}, DataType: schema.String, Tag: `gobatis:"<-:create,update"`, Creatable: true, Updatable: true, Readable: true},
-		{Name: "Name7", DBName: "name7", BindNames: []string{"Name7"}, DataType: schema.String, Tag: `gobatis:"->:false;<-:create,update"`, Creatable: true, Updatable: true, Readable: false},
-		{Name: "Name8", DBName: "name8", BindNames: []string{"Name8"}, DataType: schema.String, Tag: `gobatis:"->;-:migration"`, Creatable: false, Updatable: false, Readable: true, IgnoreMigration: true},
+		{Name: "Name", DBName: "", BindNames: []string{"Name"}, DataType: "", Tag: `gbatis:"-"`, Creatable: false, Updatable: false, Readable: false},
+		{Name: "Name2", DBName: "name2", BindNames: []string{"Name2"}, DataType: schema.String, Tag: `gbatis:"->"`, Creatable: false, Updatable: false, Readable: true},
+		{Name: "Name3", DBName: "name3", BindNames: []string{"Name3"}, DataType: schema.String, Tag: `gbatis:"<-"`, Creatable: true, Updatable: true, Readable: true},
+		{Name: "Name4", DBName: "name4", BindNames: []string{"Name4"}, DataType: schema.String, Tag: `gbatis:"<-:create"`, Creatable: true, Updatable: false, Readable: true},
+		{Name: "Name5", DBName: "name5", BindNames: []string{"Name5"}, DataType: schema.String, Tag: `gbatis:"<-:update"`, Creatable: false, Updatable: true, Readable: true},
+		{Name: "Name6", DBName: "name6", BindNames: []string{"Name6"}, DataType: schema.String, Tag: `gbatis:"<-:create,update"`, Creatable: true, Updatable: true, Readable: true},
+		{Name: "Name7", DBName: "name7", BindNames: []string{"Name7"}, DataType: schema.String, Tag: `gbatis:"->:false;<-:create,update"`, Creatable: true, Updatable: true, Readable: false},
+		{Name: "Name8", DBName: "name8", BindNames: []string{"Name8"}, DataType: schema.String, Tag: `gbatis:"->;-:migration"`, Creatable: false, Updatable: false, Readable: true, IgnoreMigration: true},
 	}
 
 	for _, f := range fields {
@@ -283,22 +283,22 @@ type (
 
 	TypeAlias struct {
 		ID
-		INT     `gobatis:"column:fint"`
-		INT8    `gobatis:"column:fint8"`
-		INT16   `gobatis:"column:fint16"`
-		INT32   `gobatis:"column:fint32"`
-		INT64   `gobatis:"column:fint64"`
-		UINT    `gobatis:"column:fuint"`
-		UINT8   `gobatis:"column:fuint8"`
-		UINT16  `gobatis:"column:fuint16"`
-		UINT32  `gobatis:"column:fuint32"`
-		UINT64  `gobatis:"column:fuint64"`
-		FLOAT32 `gobatis:"column:ffloat32"`
-		FLOAT64 `gobatis:"column:ffloat64"`
-		BOOL    `gobatis:"column:fbool"`
-		STRING  `gobatis:"column:fstring"`
-		TIME    `gobatis:"column:ftime"`
-		BYTES   `gobatis:"column:fbytes"`
+		INT     `gbatis:"column:fint"`
+		INT8    `gbatis:"column:fint8"`
+		INT16   `gbatis:"column:fint16"`
+		INT32   `gbatis:"column:fint32"`
+		INT64   `gbatis:"column:fint64"`
+		UINT    `gbatis:"column:fuint"`
+		UINT8   `gbatis:"column:fuint8"`
+		UINT16  `gbatis:"column:fuint16"`
+		UINT32  `gbatis:"column:fuint32"`
+		UINT64  `gbatis:"column:fuint64"`
+		FLOAT32 `gbatis:"column:ffloat32"`
+		FLOAT64 `gbatis:"column:ffloat64"`
+		BOOL    `gbatis:"column:fbool"`
+		STRING  `gbatis:"column:fstring"`
+		TIME    `gbatis:"column:ftime"`
+		BYTES   `gbatis:"column:fbytes"`
 	}
 )
 
@@ -310,22 +310,22 @@ func TestTypeAliasField(t *testing.T) {
 
 	fields := []*schema.Field{
 		{Name: "ID", DBName: "id", BindNames: []string{"ID"}, DataType: schema.Int, Creatable: true, Updatable: true, Readable: true, Size: 64, PrimaryKey: true, HasDefaultValue: true, AutoIncrement: true},
-		{Name: "INT", DBName: "fint", BindNames: []string{"INT"}, DataType: schema.Int, Creatable: true, Updatable: true, Readable: true, Size: 64, Tag: `gobatis:"column:fint"`},
-		{Name: "INT8", DBName: "fint8", BindNames: []string{"INT8"}, DataType: schema.Int, Creatable: true, Updatable: true, Readable: true, Size: 8, Tag: `gobatis:"column:fint8"`},
-		{Name: "INT16", DBName: "fint16", BindNames: []string{"INT16"}, DataType: schema.Int, Creatable: true, Updatable: true, Readable: true, Size: 16, Tag: `gobatis:"column:fint16"`},
-		{Name: "INT32", DBName: "fint32", BindNames: []string{"INT32"}, DataType: schema.Int, Creatable: true, Updatable: true, Readable: true, Size: 32, Tag: `gobatis:"column:fint32"`},
-		{Name: "INT64", DBName: "fint64", BindNames: []string{"INT64"}, DataType: schema.Int, Creatable: true, Updatable: true, Readable: true, Size: 64, Tag: `gobatis:"column:fint64"`},
-		{Name: "UINT", DBName: "fuint", BindNames: []string{"UINT"}, DataType: schema.Uint, Creatable: true, Updatable: true, Readable: true, Size: 64, Tag: `gobatis:"column:fuint"`},
-		{Name: "UINT8", DBName: "fuint8", BindNames: []string{"UINT8"}, DataType: schema.Uint, Creatable: true, Updatable: true, Readable: true, Size: 8, Tag: `gobatis:"column:fuint8"`},
-		{Name: "UINT16", DBName: "fuint16", BindNames: []string{"UINT16"}, DataType: schema.Uint, Creatable: true, Updatable: true, Readable: true, Size: 16, Tag: `gobatis:"column:fuint16"`},
-		{Name: "UINT32", DBName: "fuint32", BindNames: []string{"UINT32"}, DataType: schema.Uint, Creatable: true, Updatable: true, Readable: true, Size: 32, Tag: `gobatis:"column:fuint32"`},
-		{Name: "UINT64", DBName: "fuint64", BindNames: []string{"UINT64"}, DataType: schema.Uint, Creatable: true, Updatable: true, Readable: true, Size: 64, Tag: `gobatis:"column:fuint64"`},
-		{Name: "FLOAT32", DBName: "ffloat32", BindNames: []string{"FLOAT32"}, DataType: schema.Float, Creatable: true, Updatable: true, Readable: true, Size: 32, Tag: `gobatis:"column:ffloat32"`},
-		{Name: "FLOAT64", DBName: "ffloat64", BindNames: []string{"FLOAT64"}, DataType: schema.Float, Creatable: true, Updatable: true, Readable: true, Size: 64, Tag: `gobatis:"column:ffloat64"`},
-		{Name: "BOOL", DBName: "fbool", BindNames: []string{"BOOL"}, DataType: schema.Bool, Creatable: true, Updatable: true, Readable: true, Tag: `gobatis:"column:fbool"`},
-		{Name: "STRING", DBName: "fstring", BindNames: []string{"STRING"}, DataType: schema.String, Creatable: true, Updatable: true, Readable: true, Tag: `gobatis:"column:fstring"`},
-		{Name: "TIME", DBName: "ftime", BindNames: []string{"TIME"}, DataType: schema.Time, Creatable: true, Updatable: true, Readable: true, Tag: `gobatis:"column:ftime"`},
-		{Name: "BYTES", DBName: "fbytes", BindNames: []string{"BYTES"}, DataType: schema.Bytes, Creatable: true, Updatable: true, Readable: true, Tag: `gobatis:"column:fbytes"`},
+		{Name: "INT", DBName: "fint", BindNames: []string{"INT"}, DataType: schema.Int, Creatable: true, Updatable: true, Readable: true, Size: 64, Tag: `gbatis:"column:fint"`},
+		{Name: "INT8", DBName: "fint8", BindNames: []string{"INT8"}, DataType: schema.Int, Creatable: true, Updatable: true, Readable: true, Size: 8, Tag: `gbatis:"column:fint8"`},
+		{Name: "INT16", DBName: "fint16", BindNames: []string{"INT16"}, DataType: schema.Int, Creatable: true, Updatable: true, Readable: true, Size: 16, Tag: `gbatis:"column:fint16"`},
+		{Name: "INT32", DBName: "fint32", BindNames: []string{"INT32"}, DataType: schema.Int, Creatable: true, Updatable: true, Readable: true, Size: 32, Tag: `gbatis:"column:fint32"`},
+		{Name: "INT64", DBName: "fint64", BindNames: []string{"INT64"}, DataType: schema.Int, Creatable: true, Updatable: true, Readable: true, Size: 64, Tag: `gbatis:"column:fint64"`},
+		{Name: "UINT", DBName: "fuint", BindNames: []string{"UINT"}, DataType: schema.Uint, Creatable: true, Updatable: true, Readable: true, Size: 64, Tag: `gbatis:"column:fuint"`},
+		{Name: "UINT8", DBName: "fuint8", BindNames: []string{"UINT8"}, DataType: schema.Uint, Creatable: true, Updatable: true, Readable: true, Size: 8, Tag: `gbatis:"column:fuint8"`},
+		{Name: "UINT16", DBName: "fuint16", BindNames: []string{"UINT16"}, DataType: schema.Uint, Creatable: true, Updatable: true, Readable: true, Size: 16, Tag: `gbatis:"column:fuint16"`},
+		{Name: "UINT32", DBName: "fuint32", BindNames: []string{"UINT32"}, DataType: schema.Uint, Creatable: true, Updatable: true, Readable: true, Size: 32, Tag: `gbatis:"column:fuint32"`},
+		{Name: "UINT64", DBName: "fuint64", BindNames: []string{"UINT64"}, DataType: schema.Uint, Creatable: true, Updatable: true, Readable: true, Size: 64, Tag: `gbatis:"column:fuint64"`},
+		{Name: "FLOAT32", DBName: "ffloat32", BindNames: []string{"FLOAT32"}, DataType: schema.Float, Creatable: true, Updatable: true, Readable: true, Size: 32, Tag: `gbatis:"column:ffloat32"`},
+		{Name: "FLOAT64", DBName: "ffloat64", BindNames: []string{"FLOAT64"}, DataType: schema.Float, Creatable: true, Updatable: true, Readable: true, Size: 64, Tag: `gbatis:"column:ffloat64"`},
+		{Name: "BOOL", DBName: "fbool", BindNames: []string{"BOOL"}, DataType: schema.Bool, Creatable: true, Updatable: true, Readable: true, Tag: `gbatis:"column:fbool"`},
+		{Name: "STRING", DBName: "fstring", BindNames: []string{"STRING"}, DataType: schema.String, Creatable: true, Updatable: true, Readable: true, Tag: `gbatis:"column:fstring"`},
+		{Name: "TIME", DBName: "ftime", BindNames: []string{"TIME"}, DataType: schema.Time, Creatable: true, Updatable: true, Readable: true, Tag: `gbatis:"column:ftime"`},
+		{Name: "BYTES", DBName: "fbytes", BindNames: []string{"BYTES"}, DataType: schema.Bytes, Creatable: true, Updatable: true, Readable: true, Tag: `gbatis:"column:fbytes"`},
 	}
 
 	for _, f := range fields {

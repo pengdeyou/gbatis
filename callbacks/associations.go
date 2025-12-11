@@ -4,14 +4,14 @@ import (
 	"reflect"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
-func SaveBeforeAssociations(create bool) func(db *gobatis.DB) {
-	return func(db *gobatis.DB) {
+func SaveBeforeAssociations(create bool) func(db *gbatis.DB) {
+	return func(db *gbatis.DB) {
 		if db.Error == nil && db.Statement.Schema != nil {
 			selectColumns, restricted := db.Statement.SelectAndOmitColumns(create, !create)
 
@@ -107,8 +107,8 @@ func SaveBeforeAssociations(create bool) func(db *gobatis.DB) {
 	}
 }
 
-func SaveAfterAssociations(create bool) func(db *gobatis.DB) {
-	return func(db *gobatis.DB) {
+func SaveAfterAssociations(create bool) func(db *gbatis.DB) {
+	return func(db *gbatis.DB) {
 		if db.Error == nil && db.Statement.Schema != nil {
 			selectColumns, restricted := db.Statement.SelectAndOmitColumns(create, !create)
 
@@ -347,7 +347,7 @@ func SaveAfterAssociations(create bool) func(db *gobatis.DB) {
 				}
 
 				if joins.Len() > 0 {
-					db.AddError(db.Session(&gobatis.Session{NewDB: true}).Clauses(clause.OnConflict{DoNothing: true}).Session(&gobatis.Session{
+					db.AddError(db.Session(&gbatis.Session{NewDB: true}).Clauses(clause.OnConflict{DoNothing: true}).Session(&gbatis.Session{
 						SkipHooks:                db.Statement.SkipHooks,
 						DisableNestedTransaction: true,
 					}).Create(joins.Interface()).Error)
@@ -357,7 +357,7 @@ func SaveAfterAssociations(create bool) func(db *gobatis.DB) {
 	}
 }
 
-func onConflictOption(stmt *gobatis.Statement, s *schema.Schema, defaultUpdatingColumns []string) (onConflict clause.OnConflict) {
+func onConflictOption(stmt *gbatis.Statement, s *schema.Schema, defaultUpdatingColumns []string) (onConflict clause.OnConflict) {
 	if len(defaultUpdatingColumns) > 0 || stmt.DB.FullSaveAssociations {
 		onConflict.Columns = make([]clause.Column, 0, len(s.PrimaryFieldDBNames))
 		for _, dbName := range s.PrimaryFieldDBNames {
@@ -375,7 +375,7 @@ func onConflictOption(stmt *gobatis.Statement, s *schema.Schema, defaultUpdating
 	return
 }
 
-func saveAssociations(db *gobatis.DB, rel *schema.Relationship, rValues reflect.Value, selectColumns map[string]bool, restricted bool, defaultUpdatingColumns []string) error {
+func saveAssociations(db *gbatis.DB, rel *schema.Relationship, rValues reflect.Value, selectColumns map[string]bool, restricted bool, defaultUpdatingColumns []string) error {
 	// stop save association loop
 	if checkAssociationsSaved(db, rValues) {
 		return nil
@@ -403,7 +403,7 @@ func saveAssociations(db *gobatis.DB, rel *schema.Relationship, rValues reflect.
 		}
 	}
 
-	tx := db.Session(&gobatis.Session{NewDB: true}).Clauses(onConflict).Session(&gobatis.Session{
+	tx := db.Session(&gbatis.Session{NewDB: true}).Clauses(onConflict).Session(&gbatis.Session{
 		FullSaveAssociations:     db.FullSaveAssociations,
 		SkipHooks:                db.Statement.SkipHooks,
 		DisableNestedTransaction: true,
@@ -415,7 +415,7 @@ func saveAssociations(db *gobatis.DB, rel *schema.Relationship, rValues reflect.
 	})
 
 	if tx.Statement.FullSaveAssociations {
-		tx = tx.Set("gobatis:update_track_time", true)
+		tx = tx.Set("gbatis:update_track_time", true)
 	}
 
 	if len(selects) > 0 {
@@ -434,9 +434,9 @@ func saveAssociations(db *gobatis.DB, rel *schema.Relationship, rValues reflect.
 // check association values has been saved
 // if values kind is Struct, check it has been saved
 // if values kind is Slice/Array, check all items have been saved
-var visitMapStoreKey = "gobatis:saved_association_map"
+var visitMapStoreKey = "gbatis:saved_association_map"
 
-func checkAssociationsSaved(db *gobatis.DB, values reflect.Value) bool {
+func checkAssociationsSaved(db *gbatis.DB, values reflect.Value) bool {
 	if visit, ok := db.Get(visitMapStoreKey); ok {
 		if v, ok := visit.(*visitMap); ok {
 			if loadOrStoreVisitMap(v, values) {

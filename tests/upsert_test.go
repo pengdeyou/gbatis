@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestUpsert(t *testing.T) {
@@ -56,12 +56,12 @@ func TestUpsert(t *testing.T) {
 
 	if name := DB.Dialector.Name(); name != "sqlserver" {
 		type RestrictedLanguage struct {
-			Code string `gobatis:"primarykey"`
+			Code string `gbatis:"primarykey"`
 			Name string
-			Lang string `gobatis:"<-:create"`
+			Lang string `gbatis:"<-:create"`
 		}
 
-		r := DB.Session(&gobatis.Session{DryRun: true}).Clauses(clause.OnConflict{UpdateAll: true}).Create(&RestrictedLanguage{Code: "upsert_code", Name: "upsert_name", Lang: "upsert_lang"})
+		r := DB.Session(&gbatis.Session{DryRun: true}).Clauses(clause.OnConflict{UpdateAll: true}).Create(&RestrictedLanguage{Code: "upsert_code", Name: "upsert_name", Lang: "upsert_lang"})
 		if !regexp.MustCompile(`INTO .restricted_languages. .*\(.code.,.name.,.lang.\) .* (SET|UPDATE) .name.=.*.name.\W*$`).MatchString(r.Statement.SQL.String()) {
 			t.Errorf("Table with escape character, got %v", r.Statement.SQL.String())
 		}
@@ -312,11 +312,11 @@ func TestFindOrCreate(t *testing.T) {
 
 func TestUpdateWithMissWhere(t *testing.T) {
 	type User struct {
-		ID   uint   `gobatis:"column:id;<-:create"`
-		Name string `gobatis:"column:name"`
+		ID   uint   `gbatis:"column:id;<-:create"`
+		Name string `gbatis:"column:name"`
 	}
 	user := User{ID: 1, Name: "king"}
-	tx := DB.Session(&gobatis.Session{DryRun: true}).Save(&user)
+	tx := DB.Session(&gbatis.Session{DryRun: true}).Save(&user)
 
 	if err := tx.Error; err != nil {
 		t.Fatalf("failed to update user,missing where condition,err=%+v", err)

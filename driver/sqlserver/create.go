@@ -3,12 +3,12 @@ package sqlserver
 import (
 	"reflect"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/callbacks"
-	"gitee.com/gobatis/gobatis/clause"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/callbacks"
+	"gitee.com/gbatis/gbatis/clause"
 )
 
-func Create(db *gobatis.DB) {
+func Create(db *gbatis.DB) {
 	if db.Error != nil {
 		return
 	}
@@ -122,7 +122,7 @@ func Create(db *gobatis.DB) {
 			rows, err := db.Statement.ConnPool.QueryContext(db.Statement.Context, db.Statement.SQL.String(), db.Statement.Vars...)
 			if db.AddError(err) == nil {
 				defer rows.Close()
-				gobatis.Scan(rows, db, gobatis.ScanUpdate|gobatis.ScanOnConflictDoNothing)
+				gbatis.Scan(rows, db, gbatis.ScanUpdate|gbatis.ScanOnConflictDoNothing)
 			}
 		} else {
 			result, err := db.Statement.ConnPool.ExecContext(db.Statement.Context, db.Statement.SQL.String(), db.Statement.Vars...)
@@ -133,7 +133,7 @@ func Create(db *gobatis.DB) {
 	}
 }
 
-func MergeCreate(db *gobatis.DB, onConflict clause.OnConflict, values clause.Values) {
+func MergeCreate(db *gbatis.DB, onConflict clause.OnConflict, values clause.Values) {
 	db.Statement.WriteString("MERGE INTO ")
 	db.Statement.WriteQuoted(db.Statement.Table)
 	db.Statement.WriteString(" USING (VALUES")
@@ -204,7 +204,7 @@ func MergeCreate(db *gobatis.DB, onConflict clause.OnConflict, values clause.Val
 	db.Statement.WriteString(";")
 }
 
-func outputInserted(db *gobatis.DB) {
+func outputInserted(db *gbatis.DB) {
 	if db.Statement.Schema != nil && len(db.Statement.Schema.FieldsWithDefaultDBValue) > 0 {
 		db.Statement.WriteString(" OUTPUT")
 		for idx, field := range db.Statement.Schema.FieldsWithDefaultDBValue {

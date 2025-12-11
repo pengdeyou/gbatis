@@ -2,7 +2,7 @@
 
 dialects=("sqlite" "mysql" "postgres" "sqlserver" "tidb")
 
-if [[ $(pwd) == *"gobatis/tests"* ]]; then
+if [[ $(pwd) == *"gbatis/tests"* ]]; then
   cd ..
 fi
 
@@ -23,9 +23,9 @@ if [[ -z $GITHUB_ACTION ]]; then
     if [[ $(uname -a) == *" arm64" ]]; then
       MSSQL_IMAGE=mcr.microsoft.com/azure-sql-edge docker-compose start || true
       go install github.com/microsoft/go-sqlcmd/cmd/sqlcmd@latest || true
-      SQLCMDPASSWORD=LoremIpsum86 sqlcmd -U sa -S localhost:9930 -Q "IF DB_ID('gobatis') IS NULL CREATE DATABASE gobatis" > /dev/null || true
-      SQLCMDPASSWORD=LoremIpsum86 sqlcmd -U sa -S localhost:9930 -Q "IF SUSER_ID (N'gobatis') IS NULL CREATE LOGIN gobatis WITH PASSWORD = 'LoremIpsum86';" > /dev/null || true
-      SQLCMDPASSWORD=LoremIpsum86 sqlcmd -U sa -S localhost:9930 -Q "IF USER_ID (N'gobatis') IS NULL CREATE USER gobatis FROM LOGIN gobatis; ALTER SERVER ROLE sysadmin ADD MEMBER [gobatis];" > /dev/null || true
+      SQLCMDPASSWORD=LoremIpsum86 sqlcmd -U sa -S localhost:9930 -Q "IF DB_ID('gbatis') IS NULL CREATE DATABASE gbatis" > /dev/null || true
+      SQLCMDPASSWORD=LoremIpsum86 sqlcmd -U sa -S localhost:9930 -Q "IF SUSER_ID (N'gbatis') IS NULL CREATE LOGIN gbatis WITH PASSWORD = 'LoremIpsum86';" > /dev/null || true
+      SQLCMDPASSWORD=LoremIpsum86 sqlcmd -U sa -S localhost:9930 -Q "IF USER_ID (N'gbatis') IS NULL CREATE USER gbatis FROM LOGIN gbatis; ALTER SERVER ROLE sysadmin ADD MEMBER [gbatis];" > /dev/null || true
     else
       docker-compose start
     fi

@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestFind(t *testing.T) {
@@ -282,7 +282,7 @@ func TestFindInBatches(t *testing.T) {
 		totalBatch int
 	)
 
-	if result := DB.Table("users as u").Where("name = ?", users[0].Name).FindInBatches(&results, 2, func(tx *gobatis.DB, batch int) error {
+	if result := DB.Table("users as u").Where("name = ?", users[0].Name).FindInBatches(&results, 2, func(tx *gbatis.DB, batch int) error {
 		totalBatch += batch
 
 		if tx.RowsAffected != 2 {
@@ -339,7 +339,7 @@ func TestFindInBatchesWithOffsetLimit(t *testing.T) {
 	)
 
 	// offset limit
-	if result := DB.Offset(3).Limit(5).Where("name = ?", users[0].Name).FindInBatches(&sub, 2, func(tx *gobatis.DB, batch int) error {
+	if result := DB.Offset(3).Limit(5).Where("name = ?", users[0].Name).FindInBatches(&sub, 2, func(tx *gbatis.DB, batch int) error {
 		results = append(results, sub...)
 		lastBatch = batch
 		return nil
@@ -357,7 +357,7 @@ func TestFindInBatchesWithOffsetLimit(t *testing.T) {
 
 	var sub1 []User
 	// limit < batchSize
-	if result := DB.Limit(5).Where("name = ?", users[0].Name).FindInBatches(&sub1, 10, func(tx *gobatis.DB, batch int) error {
+	if result := DB.Limit(5).Where("name = ?", users[0].Name).FindInBatches(&sub1, 10, func(tx *gbatis.DB, batch int) error {
 		return nil
 	}); result.Error != nil || result.RowsAffected != 5 {
 		t.Errorf("Failed to batch find, got error %v, rows affected: %v", result.Error, result.RowsAffected)
@@ -365,14 +365,14 @@ func TestFindInBatchesWithOffsetLimit(t *testing.T) {
 
 	var sub2 []User
 	// only offset
-	if result := DB.Offset(3).Where("name = ?", users[0].Name).FindInBatches(&sub2, 2, func(tx *gobatis.DB, batch int) error {
+	if result := DB.Offset(3).Where("name = ?", users[0].Name).FindInBatches(&sub2, 2, func(tx *gbatis.DB, batch int) error {
 		return nil
 	}); result.Error != nil || result.RowsAffected != 7 {
 		t.Errorf("Failed to batch find, got error %v, rows affected: %v", result.Error, result.RowsAffected)
 	}
 
 	var sub3 []User
-	if result := DB.Limit(4).Where("name = ?", users[0].Name).FindInBatches(&sub3, 2, func(tx *gobatis.DB, batch int) error {
+	if result := DB.Limit(4).Where("name = ?", users[0].Name).FindInBatches(&sub3, 2, func(tx *gbatis.DB, batch int) error {
 		return nil
 	}); result.Error != nil || result.RowsAffected != 4 {
 		t.Errorf("Failed to batch find, got error %v, rows affected: %v", result.Error, result.RowsAffected)
@@ -400,7 +400,7 @@ func TestFindInBatchesWithError(t *testing.T) {
 		totalBatch int
 	)
 
-	if result := DB.Table("wrong_table").Where("name = ?", users[0].Name).FindInBatches(&results, 2, func(tx *gobatis.DB, batch int) error {
+	if result := DB.Table("wrong_table").Where("name = ?", users[0].Name).FindInBatches(&results, 2, func(tx *gbatis.DB, batch int) error {
 		totalBatch += batch
 		return nil
 	}); result.Error == nil || result.RowsAffected > 0 {
@@ -410,10 +410,10 @@ func TestFindInBatchesWithError(t *testing.T) {
 		t.Fatalf("incorrect total batch, expected: %v, got: %v", 0, totalBatch)
 	}
 
-	if result := DB.Omit("id").Where("name = ?", users[0].Name).FindInBatches(&results, 2, func(tx *gobatis.DB, batch int) error {
+	if result := DB.Omit("id").Where("name = ?", users[0].Name).FindInBatches(&results, 2, func(tx *gbatis.DB, batch int) error {
 		totalBatch += batch
 		return nil
-	}); result.Error != gobatis.ErrPrimaryKeyRequired {
+	}); result.Error != gbatis.ErrPrimaryKeyRequired {
 		t.Fatal("expected errors to have occurred, but nothing happened")
 	}
 }
@@ -449,25 +449,25 @@ func TestFillSmallerStruct(t *testing.T) {
 
 	AssertObjEqual(t, user, simpleUsers[0], "ID")
 
-	result := DB.Session(&gobatis.Session{DryRun: true}).Model(&User{}).Find(&simpleUsers, user.ID)
+	result := DB.Session(&gbatis.Session{DryRun: true}).Model(&User{}).Find(&simpleUsers, user.ID)
 
 	if !regexp.MustCompile("SELECT .*id.*name.*updated_at.*created_at.* FROM .*users").MatchString(result.Statement.SQL.String()) {
 		t.Fatalf("SQL should include selected names, but got %v", result.Statement.SQL.String())
 	}
 
-	result = DB.Session(&gobatis.Session{DryRun: true}).Model(&User{}).Find(&User{}, user.ID)
+	result = DB.Session(&gbatis.Session{DryRun: true}).Model(&User{}).Find(&User{}, user.ID)
 
 	if regexp.MustCompile("SELECT .*name.* FROM .*users").MatchString(result.Statement.SQL.String()) {
 		t.Fatalf("SQL should not include selected names, but got %v", result.Statement.SQL.String())
 	}
 
-	result = DB.Session(&gobatis.Session{DryRun: true}).Model(&User{}).Find(&[]User{}, user.ID)
+	result = DB.Session(&gbatis.Session{DryRun: true}).Model(&User{}).Find(&[]User{}, user.ID)
 
 	if regexp.MustCompile("SELECT .*name.* FROM .*users").MatchString(result.Statement.SQL.String()) {
 		t.Fatalf("SQL should not include selected names, but got %v", result.Statement.SQL.String())
 	}
 
-	result = DB.Session(&gobatis.Session{DryRun: true}).Model(&User{}).Find(&[]*User{}, user.ID)
+	result = DB.Session(&gbatis.Session{DryRun: true}).Model(&User{}).Find(&[]*User{}, user.ID)
 
 	if regexp.MustCompile("SELECT .*name.* FROM .*users").MatchString(result.Statement.SQL.String()) {
 		t.Fatalf("SQL should not include selected names, but got %v", result.Statement.SQL.String())
@@ -484,7 +484,7 @@ func TestFillSmallerStructWithAllFields(t *testing.T) {
 		CreatedAt time.Time
 	}
 	var simpleUsers []SimpleUser
-	dryDB := DB.Session(&gobatis.Session{DryRun: true, QueryFields: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true, QueryFields: true})
 
 	result := dryDB.Model(&User{}).Find(&simpleUsers, user.ID)
 	if !regexp.MustCompile("SELECT .users.*id.*users.*name.*users.*updated_at.*users.*created_at.* FROM .*users").MatchString(result.Statement.SQL.String()) {
@@ -508,7 +508,7 @@ func TestFillSmallerStructWithAllFields(t *testing.T) {
 }
 
 func TestNot(t *testing.T) {
-	dryDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true})
 
 	result := dryDB.Not(map[string]interface{}{"name": "jinzhu"}).Find(&User{})
 	if !regexp.MustCompile("SELECT \\* FROM .*users.* WHERE .*name.* <> .+").MatchString(result.Statement.SQL.String()) {
@@ -567,7 +567,7 @@ func TestNot(t *testing.T) {
 }
 
 func TestNotWithAllFields(t *testing.T) {
-	dryDB := DB.Session(&gobatis.Session{DryRun: true, QueryFields: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true, QueryFields: true})
 	userQuery := "SELECT .*users.*id.*users.*created_at.*users.*updated_at.*users.*deleted_at.*users.*name" +
 		".*users.*age.*users.*birthday.*users.*company_id.*users.*manager_id.*users.*active.* FROM .*users.* "
 
@@ -614,7 +614,7 @@ func TestNotWithAllFields(t *testing.T) {
 }
 
 func TestOr(t *testing.T) {
-	dryDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true})
 
 	var count int64
 	result := dryDB.Model(&User{}).Or("role = ?", "admin").Count(&count)
@@ -649,7 +649,7 @@ func TestOr(t *testing.T) {
 }
 
 func TestOrWithAllFields(t *testing.T) {
-	dryDB := DB.Session(&gobatis.Session{DryRun: true, QueryFields: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true, QueryFields: true})
 	userQuery := "SELECT .*users.*id.*users.*created_at.*users.*updated_at.*users.*deleted_at.*users.*name" +
 		".*users.*age.*users.*birthday.*users.*company_id.*users.*manager_id.*users.*active.* FROM .*users.* "
 
@@ -783,7 +783,7 @@ func TestSelect(t *testing.T) {
 		t.Errorf("Should have user Name when selected it")
 	}
 
-	dryDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true})
 	r := dryDB.Select("name", "age").Find(&User{})
 	if !regexp.MustCompile("SELECT .*name.*,.*age.* FROM .*users.*").MatchString(r.Statement.SQL.String()) {
 		t.Fatalf("Build Select with strings, but got %v", r.Statement.SQL.String())
@@ -841,7 +841,7 @@ func TestOmitWithAllFields(t *testing.T) {
 	DB.Save(&user)
 
 	var userResult User
-	DB.Session(&gobatis.Session{QueryFields: true}).Where("users.name = ?", user.Name).Omit("name").Find(&userResult)
+	DB.Session(&gbatis.Session{QueryFields: true}).Where("users.name = ?", user.Name).Omit("name").Find(&userResult)
 	if userResult.ID == 0 {
 		t.Errorf("Should not have ID because only selected name, %+v", userResult.ID)
 	}
@@ -850,7 +850,7 @@ func TestOmitWithAllFields(t *testing.T) {
 		t.Errorf("User Name should be omitted, got %v, Age should be ok, got %v", userResult.Name, userResult.Age)
 	}
 
-	dryDB := DB.Session(&gobatis.Session{DryRun: true, QueryFields: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true, QueryFields: true})
 	userQuery := "SELECT .*users.*id.*users.*created_at.*users.*updated_at.*users.*deleted_at.*users.*birthday" +
 		".*users.*company_id.*users.*manager_id.*users.*active.* FROM .*users.* "
 
@@ -882,7 +882,7 @@ func TestPluckWithSelect(t *testing.T) {
 func TestSelectWithVariables(t *testing.T) {
 	DB.Save(&User{Name: "select_with_variables"})
 
-	rows, _ := DB.Table("users").Where("name = ?", "select_with_variables").Select("? as fake", gobatis.Expr("name")).Rows()
+	rows, _ := DB.Table("users").Where("name = ?", "select_with_variables").Select("? as fake", gbatis.Expr("name")).Rows()
 
 	if !rows.Next() {
 		t.Errorf("Should have returned at least one row")
@@ -941,7 +941,7 @@ func TestCustomizedTypePrimaryKey(t *testing.T) {
 
 func TestStringPrimaryKeyForNumericValueStartingWithZero(t *testing.T) {
 	type AddressByZipCode struct {
-		ZipCode string `gobatis:"primary_key"`
+		ZipCode string `gbatis:"primary_key"`
 		Address string
 	}
 
@@ -980,7 +980,7 @@ func TestSearchWithEmptyChain(t *testing.T) {
 }
 
 func TestOrder(t *testing.T) {
-	dryDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true})
 
 	result := dryDB.Order("").Find(&User{})
 	if !regexp.MustCompile("SELECT \\* FROM .*users.* IS NULL$").MatchString(result.Statement.SQL.String()) {
@@ -1013,7 +1013,7 @@ func TestOrder(t *testing.T) {
 }
 
 func TestOrderWithAllFields(t *testing.T) {
-	dryDB := DB.Session(&gobatis.Session{DryRun: true, QueryFields: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true, QueryFields: true})
 	userQuery := "SELECT .*users.*id.*users.*created_at.*users.*updated_at.*users.*deleted_at.*users.*name.*users.*age" +
 		".*users.*birthday.*users.*company_id.*users.*manager_id.*users.*active.* FROM .*users.* "
 
@@ -1120,7 +1120,7 @@ func TestSearchWithMap(t *testing.T) {
 }
 
 func TestSearchWithStruct(t *testing.T) {
-	dryRunDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryRunDB := DB.Session(&gbatis.Session{DryRun: true})
 
 	result := dryRunDB.Where(User{Name: "jinzhu"}).Find(&User{})
 	if !regexp.MustCompile(`WHERE .users.\..name. = .{1,3} AND .users.\..deleted_at. IS NULL`).MatchString(result.Statement.SQL.String()) {
@@ -1271,7 +1271,7 @@ func TestScanNullValue(t *testing.T) {
 }
 
 func TestQueryWithTableAndConditions(t *testing.T) {
-	result := DB.Session(&gobatis.Session{DryRun: true}).Table("user").Find(&User{}, User{Name: "jinzhu"})
+	result := DB.Session(&gbatis.Session{DryRun: true}).Table("user").Find(&User{}, User{Name: "jinzhu"})
 
 	if !regexp.MustCompile(`SELECT \* FROM .user. WHERE .user.\..name. = .+ AND .user.\..deleted_at. IS NULL`).MatchString(result.Statement.SQL.String()) {
 		t.Errorf("invalid query SQL, got %v", result.Statement.SQL.String())
@@ -1279,7 +1279,7 @@ func TestQueryWithTableAndConditions(t *testing.T) {
 }
 
 func TestQueryWithTableAndConditionsAndAllFields(t *testing.T) {
-	result := DB.Session(&gobatis.Session{DryRun: true, QueryFields: true}).Table("user").Find(&User{}, User{Name: "jinzhu"})
+	result := DB.Session(&gbatis.Session{DryRun: true, QueryFields: true}).Table("user").Find(&User{}, User{Name: "jinzhu"})
 	userQuery := "SELECT .*user.*id.*user.*created_at.*user.*updated_at.*user.*deleted_at.*user.*name.*user.*age" +
 		".*user.*birthday.*user.*company_id.*user.*manager_id.*user.*active.* FROM .user. "
 
@@ -1302,7 +1302,7 @@ func (t *DoubleInt64) Scan(val interface{}) error {
 	}
 }
 
-// https://github.com/go-gobatis/gobatis/issues/5091
+// https://github.com/go-gbatis/gbatis/issues/5091
 func TestQueryScannerWithSingleColumn(t *testing.T) {
 	user := User{Name: "scanner_raw_1", Age: 10}
 	DB.Create(&user)
@@ -1326,22 +1326,22 @@ func TestQueryScannerWithSingleColumn(t *testing.T) {
 
 func TestQueryResetNullValue(t *testing.T) {
 	type QueryResetItem struct {
-		ID   string `gobatis:"type:varchar(5)"`
+		ID   string `gbatis:"type:varchar(5)"`
 		Name string
 	}
 
 	type QueryResetNullValue struct {
 		ID      int
-		Name    string     `gobatis:"default:NULL"`
-		Flag    bool       `gobatis:"default:NULL"`
-		Number1 int64      `gobatis:"default:NULL"`
-		Number2 uint64     `gobatis:"default:NULL"`
-		Number3 float64    `gobatis:"default:NULL"`
-		Now     *time.Time `gobatis:"default:NULL"`
+		Name    string     `gbatis:"default:NULL"`
+		Flag    bool       `gbatis:"default:NULL"`
+		Number1 int64      `gbatis:"default:NULL"`
+		Number2 uint64     `gbatis:"default:NULL"`
+		Number3 float64    `gbatis:"default:NULL"`
+		Now     *time.Time `gbatis:"default:NULL"`
 		Item1Id string
-		Item1   *QueryResetItem `gobatis:"references:ID"`
+		Item1   *QueryResetItem `gbatis:"references:ID"`
 		Item2Id string
-		Item2   *QueryResetItem `gobatis:"references:ID"`
+		Item2   *QueryResetItem `gbatis:"references:ID"`
 	}
 
 	DB.Migrator().DropTable(&QueryResetNullValue{}, &QueryResetItem{})
@@ -1405,14 +1405,14 @@ func TestQueryError(t *testing.T) {
 	type P struct{}
 	var p1 P
 	err := DB.Take(&p1, 1).Error
-	AssertEqual(t, err, gobatis.ErrModelAccessibleFieldsRequired)
+	AssertEqual(t, err, gbatis.ErrModelAccessibleFieldsRequired)
 
 	var p2 interface{}
 
 	err = DB.Table("ps").Clauses(clause.Eq{Column: clause.Column{
 		Table: clause.CurrentTable, Name: clause.PrimaryKey,
 	}, Value: 1}).Scan(&p2).Error
-	AssertEqual(t, err, gobatis.ErrModelValueRequired)
+	AssertEqual(t, err, gbatis.ErrModelValueRequired)
 }
 
 func TestQueryScanToArray(t *testing.T) {

@@ -1,12 +1,12 @@
 package clickhouse
 
 import (
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/callbacks"
-	"gitee.com/gobatis/gobatis/clause"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/callbacks"
+	"gitee.com/gbatis/gbatis/clause"
 )
 
-func (dialector *Dialector) Create(db *gobatis.DB) {
+func (dialector *Dialector) Create(db *gbatis.DB) {
 	if db.Error == nil {
 		if db.Statement.Schema != nil && !db.Statement.Unscoped {
 			for _, c := range db.Statement.Schema.CreateClauses {

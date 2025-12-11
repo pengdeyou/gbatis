@@ -1,10 +1,10 @@
-package gobatis
+package gbatis
 
 import (
 	"reflect"
 
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 // Migrator returns migrator

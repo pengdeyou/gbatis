@@ -11,10 +11,10 @@ import (
 	"strings"
 	"sync"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/driver/mysql"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/driver/mysql"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 // JSON defined JSON data type, need to implements driver.Valuer, sql.Scanner interface
@@ -69,13 +69,13 @@ func (j JSON) String() string {
 	return string(j)
 }
 
-// GoBatisDataType gobatis common data type
+// GoBatisDataType gbatis common data type
 func (JSON) GoBatisDataType() string {
 	return "json"
 }
 
-// GoBatisDBDataType gobatis db data type
-func (JSON) GoBatisDBDataType(db *gobatis.DB, field *schema.Field) string {
+// GoBatisDBDataType gbatis db data type
+func (JSON) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	switch db.Dialector.Name() {
 	case "sqlite":
 		return "JSON"
@@ -87,9 +87,9 @@ func (JSON) GoBatisDBDataType(db *gobatis.DB, field *schema.Field) string {
 	return ""
 }
 
-func (js JSON) GoBatisValue(ctx context.Context, db *gobatis.DB) clause.Expr {
+func (js JSON) GoBatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
 	if len(js) == 0 {
-		return gobatis.Expr("NULL")
+		return gbatis.Expr("NULL")
 	}
 
 	data, _ := js.MarshalJSON()
@@ -97,11 +97,11 @@ func (js JSON) GoBatisValue(ctx context.Context, db *gobatis.DB) clause.Expr {
 	switch db.Dialector.Name() {
 	case "mysql":
 		if v, ok := db.Dialector.(*mysql.Dialector); ok && !strings.Contains(v.ServerVersion, "MariaDB") {
-			return gobatis.Expr("CAST(? AS JSON)", string(data))
+			return gbatis.Expr("CAST(? AS JSON)", string(data))
 		}
 	}
 
-	return gobatis.Expr("?", string(data))
+	return gbatis.Expr("?", string(data))
 }
 
 // JSONQueryExpression json query expression, implements clause.Expression interface to use as querier
@@ -153,7 +153,7 @@ func (jsonQuery *JSONQueryExpression) Likes(value interface{}, keys ...string) *
 
 // Build implements clause.Expression
 func (jsonQuery *JSONQueryExpression) Build(builder clause.Builder) {
-	if stmt, ok := builder.(*gobatis.Statement); ok {
+	if stmt, ok := builder.(*gbatis.Statement); ok {
 		switch stmt.Dialector.Name() {
 		case "mysql", "sqlite":
 			switch {
@@ -274,7 +274,7 @@ func JSONOverlaps(column clause.Expression, value string) *JSONOverlapsExpressio
 // Build implements clause.Expression
 // only mysql support JSON_OVERLAPS
 func (json *JSONOverlapsExpression) Build(builder clause.Builder) {
-	if stmt, ok := builder.(*gobatis.Statement); ok {
+	if stmt, ok := builder.(*gbatis.Statement); ok {
 		switch stmt.Dialector.Name() {
 		case "mysql":
 			builder.WriteString("JSON_OVERLAPS(")
@@ -293,7 +293,7 @@ func Column(col string) columnExpression {
 }
 
 func (col columnExpression) Build(builder clause.Builder) {
-	if stmt, ok := builder.(*gobatis.Statement); ok {
+	if stmt, ok := builder.(*gbatis.Statement); ok {
 		switch stmt.Dialector.Name() {
 		case "mysql", "sqlite", "postgres":
 			builder.WriteString(stmt.Quote(string(col)))
@@ -361,7 +361,7 @@ func (jsonSet *JSONSetExpression) Set(path string, value interface{}) *JSONSetEx
 // Build implements clause.Expression
 // support mysql, sqlite and postgres
 func (jsonSet *JSONSetExpression) Build(builder clause.Builder) {
-	if stmt, ok := builder.(*gobatis.Statement); ok {
+	if stmt, ok := builder.(*gbatis.Statement); ok {
 		switch stmt.Dialector.Name() {
 		case "mysql":
 
@@ -393,7 +393,7 @@ func (jsonSet *JSONSetExpression) Build(builder clause.Builder) {
 						stmt.AddVar(builder, string(b))
 						break
 					}
-					stmt.AddVar(builder, gobatis.Expr("CAST(? AS JSON)", string(b)))
+					stmt.AddVar(builder, gbatis.Expr("CAST(? AS JSON)", string(b)))
 				default:
 					stmt.AddVar(builder, value)
 				}
@@ -420,7 +420,7 @@ func (jsonSet *JSONSetExpression) Build(builder clause.Builder) {
 				switch rv.Kind() {
 				case reflect.Slice, reflect.Array, reflect.Struct, reflect.Map:
 					b, _ := json.Marshal(value)
-					stmt.AddVar(builder, gobatis.Expr("JSON(?)", string(b)))
+					stmt.AddVar(builder, gbatis.Expr("JSON(?)", string(b)))
 				default:
 					stmt.AddVar(builder, value)
 				}
@@ -431,11 +431,11 @@ func (jsonSet *JSONSetExpression) Build(builder clause.Builder) {
 			var expr clause.Expression = columnExpression(jsonSet.column)
 			for path, value := range jsonSet.path2value {
 				if _, ok = value.(clause.Expression); ok {
-					expr = gobatis.Expr("JSONB_SET(?,?,?)", expr, path, value)
+					expr = gbatis.Expr("JSONB_SET(?,?,?)", expr, path, value)
 					continue
 				} else {
 					b, _ := json.Marshal(value)
-					expr = gobatis.Expr("JSONB_SET(?,?,?)", expr, path, string(b))
+					expr = gbatis.Expr("JSONB_SET(?,?,?)", expr, path, string(b))
 				}
 			}
 			stmt.AddVar(builder, expr)
@@ -461,7 +461,7 @@ func (json *JSONArrayExpression) Contains(value interface{}) *JSONArrayExpressio
 
 // Build implements clause.Expression
 func (json *JSONArrayExpression) Build(builder clause.Builder) {
-	if stmt, ok := builder.(*gobatis.Statement); ok {
+	if stmt, ok := builder.(*gbatis.Statement); ok {
 		switch stmt.Dialector.Name() {
 		case "mysql":
 			builder.WriteString("JSON_CONTAINS (" + stmt.Quote(json.column) + ", JSON_ARRAY(")

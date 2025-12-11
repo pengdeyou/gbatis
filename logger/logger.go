@@ -9,7 +9,7 @@ import (
 	"os"
 	"time"
 
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
 // ErrRecordNotFound record not found error

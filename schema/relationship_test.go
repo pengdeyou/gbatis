@@ -4,8 +4,8 @@ import (
 	"sync"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 func checkStructRelation(t *testing.T, data interface{}, relations ...Relation) {
@@ -20,13 +20,13 @@ func checkStructRelation(t *testing.T, data interface{}, relations ...Relation) 
 
 func TestBelongsToOverrideForeignKey(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name string
 	}
 
 	type User struct {
-		gobatis.Model
-		Profile      Profile `gobatis:"ForeignKey:ProfileRefer"`
+		gbatis.Model
+		Profile      Profile `gbatis:"ForeignKey:ProfileRefer"`
 		ProfileRefer int
 	}
 
@@ -38,14 +38,14 @@ func TestBelongsToOverrideForeignKey(t *testing.T) {
 
 func TestBelongsToOverrideReferences(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Refer string
 		Name  string
 	}
 
 	type User struct {
-		gobatis.Model
-		Profile   Profile `gobatis:"ForeignKey:ProfileID;References:Refer"`
+		gbatis.Model
+		Profile   Profile `gbatis:"ForeignKey:ProfileID;References:Refer"`
 		ProfileID int
 	}
 
@@ -57,14 +57,14 @@ func TestBelongsToOverrideReferences(t *testing.T) {
 
 func TestBelongsToWithOnlyReferences(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Refer string
 		Name  string
 	}
 
 	type User struct {
-		gobatis.Model
-		Profile      Profile `gobatis:"References:Refer"`
+		gbatis.Model
+		Profile      Profile `gbatis:"References:Refer"`
 		ProfileRefer int
 	}
 
@@ -76,14 +76,14 @@ func TestBelongsToWithOnlyReferences(t *testing.T) {
 
 func TestBelongsToWithOnlyReferences2(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Refer string
 		Name  string
 	}
 
 	type User struct {
-		gobatis.Model
-		Profile   Profile `gobatis:"References:Refer"`
+		gbatis.Model
+		Profile   Profile `gbatis:"References:Refer"`
 		ProfileID int
 	}
 
@@ -95,7 +95,7 @@ func TestBelongsToWithOnlyReferences2(t *testing.T) {
 
 func TestSelfReferentialBelongsTo(t *testing.T) {
 	type User struct {
-		ID        int32 `gobatis:"primaryKey"`
+		ID        int32 `gbatis:"primaryKey"`
 		Name      string
 		CreatorID *int32
 		Creator   *User
@@ -109,10 +109,10 @@ func TestSelfReferentialBelongsTo(t *testing.T) {
 
 func TestSelfReferentialBelongsToOverrideReferences(t *testing.T) {
 	type User struct {
-		ID        int32 `gobatis:"primaryKey"`
+		ID        int32 `gbatis:"primaryKey"`
 		Name      string
 		CreatedBy *int32
-		Creator   *User `gobatis:"foreignKey:CreatedBy;references:ID"`
+		Creator   *User `gbatis:"foreignKey:CreatedBy;references:ID"`
 	}
 
 	checkStructRelation(t, &User{}, Relation{
@@ -123,18 +123,18 @@ func TestSelfReferentialBelongsToOverrideReferences(t *testing.T) {
 
 func TestBelongsToWithMixin(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Refer string
 		Name  string
 	}
 
 	type ProfileMixin struct {
-		Profile      Profile `gobatis:"References:Refer"`
+		Profile      Profile `gbatis:"References:Refer"`
 		ProfileRefer int
 	}
 
 	type User struct {
-		gobatis.Model
+		gbatis.Model
 		ProfileMixin
 	}
 
@@ -146,14 +146,14 @@ func TestBelongsToWithMixin(t *testing.T) {
 
 func TestHasOneOverrideForeignKey(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gobatis.Model
-		Profile Profile `gobatis:"ForeignKey:UserRefer"`
+		gbatis.Model
+		Profile Profile `gbatis:"ForeignKey:UserRefer"`
 	}
 
 	checkStructRelation(t, &User{}, Relation{
@@ -164,15 +164,15 @@ func TestHasOneOverrideForeignKey(t *testing.T) {
 
 func TestHasOneOverrideReferences(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name   string
 		UserID uint
 	}
 
 	type User struct {
-		gobatis.Model
+		gbatis.Model
 		Refer   string
-		Profile Profile `gobatis:"ForeignKey:UserID;References:Refer"`
+		Profile Profile `gbatis:"ForeignKey:UserID;References:Refer"`
 	}
 
 	checkStructRelation(t, &User{}, Relation{
@@ -183,14 +183,14 @@ func TestHasOneOverrideReferences(t *testing.T) {
 
 func TestHasOneOverrideReferences2(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name string
 	}
 
 	type User struct {
-		gobatis.Model
-		ProfileID uint     `gobatis:"column:profile_id"`
-		Profile   *Profile `gobatis:"foreignKey:ID;references:ProfileID"`
+		gbatis.Model
+		ProfileID uint     `gbatis:"column:profile_id"`
+		Profile   *Profile `gbatis:"foreignKey:ID;references:ProfileID"`
 	}
 
 	checkStructRelation(t, &User{}, Relation{
@@ -201,15 +201,15 @@ func TestHasOneOverrideReferences2(t *testing.T) {
 
 func TestHasOneWithOnlyReferences(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gobatis.Model
+		gbatis.Model
 		Refer   string
-		Profile Profile `gobatis:"References:Refer"`
+		Profile Profile `gbatis:"References:Refer"`
 	}
 
 	checkStructRelation(t, &User{}, Relation{
@@ -220,15 +220,15 @@ func TestHasOneWithOnlyReferences(t *testing.T) {
 
 func TestHasOneWithOnlyReferences2(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name   string
 		UserID uint
 	}
 
 	type User struct {
-		gobatis.Model
+		gbatis.Model
 		Refer   string
-		Profile Profile `gobatis:"References:Refer"`
+		Profile Profile `gbatis:"References:Refer"`
 	}
 
 	checkStructRelation(t, &User{}, Relation{
@@ -239,14 +239,14 @@ func TestHasOneWithOnlyReferences2(t *testing.T) {
 
 func TestHasManyOverrideForeignKey(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gobatis.Model
-		Profile []Profile `gobatis:"ForeignKey:UserRefer"`
+		gbatis.Model
+		Profile []Profile `gbatis:"ForeignKey:UserRefer"`
 	}
 
 	checkStructRelation(t, &User{}, Relation{
@@ -257,15 +257,15 @@ func TestHasManyOverrideForeignKey(t *testing.T) {
 
 func TestHasManyOverrideReferences(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name   string
 		UserID uint
 	}
 
 	type User struct {
-		gobatis.Model
+		gbatis.Model
 		Refer   string
-		Profile []Profile `gobatis:"ForeignKey:UserID;References:Refer"`
+		Profile []Profile `gbatis:"ForeignKey:UserID;References:Refer"`
 	}
 
 	checkStructRelation(t, &User{}, Relation{
@@ -276,15 +276,15 @@ func TestHasManyOverrideReferences(t *testing.T) {
 
 func TestMany2ManyOverrideForeignKeyAndReferences(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gobatis.Model
-		Profiles  []Profile `gobatis:"many2many:user_profiles;ForeignKey:Refer;JoinForeignKey:UserReferID;References:UserRefer;JoinReferences:ProfileRefer"`
-		Profiles2 []Profile `gobatis:"many2many:user_profiles2;ForeignKey:refer;JoinForeignKey:user_refer_id;References:user_refer;JoinReferences:profile_refer"`
+		gbatis.Model
+		Profiles  []Profile `gbatis:"many2many:user_profiles;ForeignKey:Refer;JoinForeignKey:UserReferID;References:UserRefer;JoinReferences:ProfileRefer"`
+		Profiles2 []Profile `gbatis:"many2many:user_profiles2;ForeignKey:refer;JoinForeignKey:user_refer_id;References:user_refer;JoinReferences:profile_refer"`
 		Refer     uint
 	}
 
@@ -307,14 +307,14 @@ func TestMany2ManyOverrideForeignKeyAndReferences(t *testing.T) {
 
 func TestMany2ManyOverrideForeignKey(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gobatis.Model
-		Profiles []Profile `gobatis:"many2many:user_profiles;ForeignKey:Refer;References:UserRefer"`
+		gbatis.Model
+		Profiles []Profile `gbatis:"many2many:user_profiles;ForeignKey:Refer;References:UserRefer"`
 		Refer    uint
 	}
 
@@ -330,15 +330,15 @@ func TestMany2ManyOverrideForeignKey(t *testing.T) {
 
 func TestMany2ManySharedForeignKey(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name         string
 		Kind         string
 		ProfileRefer uint
 	}
 
 	type User struct {
-		gobatis.Model
-		Profiles []Profile `gobatis:"many2many:user_profiles;foreignKey:Refer,Kind;joinForeignKey:UserRefer,Kind;References:ProfileRefer,Kind;joinReferences:ProfileR,Kind"`
+		gbatis.Model
+		Profiles []Profile `gbatis:"many2many:user_profiles;foreignKey:Refer,Kind;joinForeignKey:UserRefer,Kind;References:ProfileRefer,Kind;joinReferences:ProfileR,Kind"`
 		Kind     string
 		Refer    uint
 	}
@@ -357,14 +357,14 @@ func TestMany2ManySharedForeignKey(t *testing.T) {
 
 func TestMany2ManyOverrideJoinForeignKey(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gobatis.Model
-		Profiles []Profile `gobatis:"many2many:user_profile;JoinForeignKey:UserReferID;JoinReferences:ProfileRefer"`
+		gbatis.Model
+		Profiles []Profile `gbatis:"many2many:user_profile;JoinForeignKey:UserReferID;JoinReferences:ProfileRefer"`
 		Refer    uint
 	}
 
@@ -380,14 +380,14 @@ func TestMany2ManyOverrideJoinForeignKey(t *testing.T) {
 
 func TestBuildReadonlyMany2ManyRelation(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gobatis.Model
-		Profiles []Profile `gobatis:"->;many2many:user_profile;JoinForeignKey:UserReferID;JoinReferences:ProfileRefer"`
+		gbatis.Model
+		Profiles []Profile `gbatis:"->;many2many:user_profile;JoinForeignKey:UserReferID;JoinReferences:ProfileRefer"`
 		Refer    uint
 	}
 
@@ -403,19 +403,19 @@ func TestBuildReadonlyMany2ManyRelation(t *testing.T) {
 
 func TestMany2ManyWithMultiPrimaryKeys(t *testing.T) {
 	type Tag struct {
-		ID     uint   `gobatis:"primary_key"`
-		Locale string `gobatis:"primary_key"`
+		ID     uint   `gbatis:"primary_key"`
+		Locale string `gbatis:"primary_key"`
 		Value  string
 	}
 
 	type Blog struct {
-		ID         uint   `gobatis:"primary_key"`
-		Locale     string `gobatis:"primary_key"`
+		ID         uint   `gbatis:"primary_key"`
+		Locale     string `gbatis:"primary_key"`
 		Subject    string
 		Body       string
-		Tags       []Tag `gobatis:"many2many:blog_tags;"`
-		SharedTags []Tag `gobatis:"many2many:shared_blog_tags;ForeignKey:id;References:id"`
-		LocaleTags []Tag `gobatis:"many2many:locale_blog_tags;ForeignKey:id,locale;References:id"`
+		Tags       []Tag `gbatis:"many2many:blog_tags;"`
+		SharedTags []Tag `gbatis:"many2many:shared_blog_tags;ForeignKey:id;References:id"`
+		LocaleTags []Tag `gbatis:"many2many:locale_blog_tags;ForeignKey:id,locale;References:id"`
 	}
 
 	checkStructRelation(t, &Blog{},
@@ -456,8 +456,8 @@ func TestMultipleMany2Many(t *testing.T) {
 
 	type Person struct {
 		ID       int
-		Likes    []Thing `gobatis:"many2many:likes"`
-		Dislikes []Thing `gobatis:"many2many:dislikes"`
+		Likes    []Thing `gbatis:"many2many:likes"`
+		Dislikes []Thing `gbatis:"many2many:dislikes"`
 	}
 
 	checkStructRelation(t, &Person{},
@@ -482,11 +482,11 @@ func TestMultipleMany2Many(t *testing.T) {
 
 func TestSelfReferentialMany2Many(t *testing.T) {
 	type User struct {
-		ID         int32 `gobatis:"primaryKey"`
+		ID         int32 `gbatis:"primaryKey"`
 		Name       string
 		CreatedBy  int32
-		Creators   []User      `gobatis:"foreignKey:CreatedBy"`
-		AnotherPro interface{} `gobatis:"-"`
+		Creators   []User      `gbatis:"foreignKey:CreatedBy"`
+		AnotherPro interface{} `gbatis:"-"`
 	}
 
 	checkStructRelation(t, &User{}, Relation{
@@ -511,7 +511,7 @@ type CreatedByModel struct {
 }
 
 type CreatedUser struct {
-	gobatis.Model
+	gbatis.Model
 	CreatedByModel
 }
 
@@ -552,17 +552,17 @@ func TestEmbeddedHas(t *testing.T) {
 		ID  int
 		Cat struct {
 			Name string
-			Toy  Toy   `gobatis:"polymorphic:Owner;"`
-			Toys []Toy `gobatis:"polymorphic:Owner;"`
-		} `gobatis:"embedded;embeddedPrefix:cat_"`
+			Toy  Toy   `gbatis:"polymorphic:Owner;"`
+			Toys []Toy `gbatis:"polymorphic:Owner;"`
+		} `gbatis:"embedded;embeddedPrefix:cat_"`
 		Dog struct {
 			ID     int
 			Name   string
 			UserID int
-			Toy    Toy   `gobatis:"polymorphic:Owner;"`
-			Toys   []Toy `gobatis:"polymorphic:Owner;"`
+			Toy    Toy   `gbatis:"polymorphic:Owner;"`
+			Toys   []Toy `gbatis:"polymorphic:Owner;"`
 		}
-		Toys []Toy `gobatis:"polymorphic:Owner;"`
+		Toys []Toy `gbatis:"polymorphic:Owner;"`
 	}
 
 	s, err := schema.Parse(&User{}, &sync.Map{}, schema.NamingStrategy{})
@@ -612,7 +612,7 @@ func TestPolymorphic(t *testing.T) {
 		type Cat struct {
 			ID   int
 			Name string
-			Toy  Toy `gobatis:"polymorphic:Owner;"`
+			Toy  Toy `gbatis:"polymorphic:Owner;"`
 		}
 
 		s, err := schema.Parse(&Cat{}, &sync.Map{}, schema.NamingStrategy{})
@@ -649,7 +649,7 @@ func TestPolymorphic(t *testing.T) {
 		type Cat struct {
 			ID   int
 			Name string
-			Toy  Toy `gobatis:"polymorphic:Owner;polymorphicType:Type;polymorphicId:RefId"`
+			Toy  Toy `gbatis:"polymorphic:Owner;polymorphicType:Type;polymorphicId:RefId"`
 		}
 
 		s, err := schema.Parse(&Cat{}, &sync.Map{}, schema.NamingStrategy{})
@@ -686,7 +686,7 @@ func TestPolymorphic(t *testing.T) {
 		type Cat struct {
 			ID   int
 			Name string
-			Toy  Toy `gobatis:"polymorphic:Owner;polymorphicType:Type"`
+			Toy  Toy `gbatis:"polymorphic:Owner;polymorphicType:Type"`
 		}
 
 		s, err := schema.Parse(&Cat{}, &sync.Map{}, schema.NamingStrategy{})
@@ -723,7 +723,7 @@ func TestPolymorphic(t *testing.T) {
 		type Cat struct {
 			ID   int
 			Name string
-			Toys []Toy `gobatis:"polymorphic:Owner;"`
+			Toys []Toy `gbatis:"polymorphic:Owner;"`
 		}
 
 		s, err := schema.Parse(&Cat{}, &sync.Map{}, schema.NamingStrategy{})
@@ -760,7 +760,7 @@ func TestPolymorphic(t *testing.T) {
 		type Cat struct {
 			ID   int
 			Name string
-			Toys []Toy `gobatis:"polymorphicType:Type;polymorphicId:RefId"`
+			Toys []Toy `gbatis:"polymorphicType:Type;polymorphicId:RefId"`
 		}
 
 		s, err := schema.Parse(&Cat{}, &sync.Map{}, schema.NamingStrategy{})
@@ -789,7 +789,7 @@ func TestPolymorphic(t *testing.T) {
 
 func TestEmbeddedBelongsTo(t *testing.T) {
 	type Country struct {
-		ID   int `gobatis:"primaryKey"`
+		ID   int `gbatis:"primaryKey"`
 		Name string
 	}
 	type Address struct {
@@ -805,14 +805,14 @@ func TestEmbeddedBelongsTo(t *testing.T) {
 	}
 	type Org struct {
 		ID              int
-		PostalAddress   Address `gobatis:"embedded;embeddedPrefix:postal_address_"`
-		VisitingAddress Address `gobatis:"embedded;embeddedPrefix:visiting_address_"`
+		PostalAddress   Address `gbatis:"embedded;embeddedPrefix:postal_address_"`
+		VisitingAddress Address `gbatis:"embedded;embeddedPrefix:visiting_address_"`
 		AddressID       int
 		Address         struct {
 			ID int
 			Address
 		}
-		NestedAddress *NestedAddress `gobatis:"embedded;embeddedPrefix:nested_address_"`
+		NestedAddress *NestedAddress `gbatis:"embedded;embeddedPrefix:nested_address_"`
 		CountryMixin
 	}
 
@@ -877,16 +877,16 @@ func TestVariableRelation(t *testing.T) {
 
 func TestSameForeignKey(t *testing.T) {
 	type UserAux struct {
-		gobatis.Model
+		gbatis.Model
 		Aux  string
 		UUID string
 	}
 
 	type User struct {
-		gobatis.Model
+		gbatis.Model
 		Name string
 		UUID string
-		Aux  *UserAux `gobatis:"foreignkey:UUID;references:UUID"`
+		Aux  *UserAux `gbatis:"foreignkey:UUID;references:UUID"`
 	}
 
 	checkStructRelation(t, &User{},
@@ -901,16 +901,16 @@ func TestSameForeignKey(t *testing.T) {
 
 func TestBelongsToSameForeignKey(t *testing.T) {
 	type User struct {
-		gobatis.Model
+		gbatis.Model
 		Name string
 		UUID string
 	}
 
 	type UserAux struct {
-		gobatis.Model
+		gbatis.Model
 		Aux  string
 		UUID string
-		User User `gobatis:"ForeignKey:UUID;references:UUID;belongsTo"`
+		User User `gbatis:"ForeignKey:UUID;references:UUID;belongsTo"`
 	}
 
 	checkStructRelation(t, &UserAux{},
@@ -925,14 +925,14 @@ func TestBelongsToSameForeignKey(t *testing.T) {
 
 func TestHasOneWithSameForeignKey(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name         string
 		ProfileRefer int // not used in relationship
 	}
 
 	type User struct {
-		gobatis.Model
-		Profile      Profile `gobatis:"ForeignKey:ID;references:ProfileRefer"`
+		gbatis.Model
+		Profile      Profile `gbatis:"ForeignKey:ID;references:ProfileRefer"`
 		ProfileRefer int
 	}
 
@@ -944,15 +944,15 @@ func TestHasOneWithSameForeignKey(t *testing.T) {
 
 func TestHasManySameForeignKey(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gobatis.Model
+		gbatis.Model
 		UserRefer uint
-		Profile   []Profile `gobatis:"ForeignKey:UserRefer"`
+		Profile   []Profile `gbatis:"ForeignKey:UserRefer"`
 	}
 
 	checkStructRelation(t, &User{}, Relation{
@@ -962,11 +962,11 @@ func TestHasManySameForeignKey(t *testing.T) {
 }
 
 type Author struct {
-	gobatis.Model
+	gbatis.Model
 }
 
 type Book struct {
-	gobatis.Model
+	gbatis.Model
 	Author   Author
 	AuthorID uint
 }

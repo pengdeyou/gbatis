@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/utils"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/utils"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestUpdate(t *testing.T) {
@@ -174,9 +174,9 @@ func TestUpdates(t *testing.T) {
 		t.Errorf("User's updated at should be changed, old %v, new %v", user2.UpdatedAt.Format(time.RFC1123Z), user3.UpdatedAt.Format(time.RFC1123Z))
 	}
 
-	// update with gobatis exprs
-	if err := DB.Model(&user3).Updates(map[string]interface{}{"age": gobatis.Expr("age + ?", 100)}).Error; err != nil {
-		t.Errorf("Not error should happen when updating with gobatis expr, but got %v", err)
+	// update with gbatis exprs
+	if err := DB.Model(&user3).Updates(map[string]interface{}{"age": gbatis.Expr("age + ?", 100)}).Error; err != nil {
+		t.Errorf("Not error should happen when updating with gbatis expr, but got %v", err)
 	}
 	var user4 User
 	DB.First(&user4, user3.ID)
@@ -219,7 +219,7 @@ func TestUpdateColumn(t *testing.T) {
 		t.Errorf("user 2's name should be updated, but got %v", users[1].Age)
 	}
 
-	DB.Model(users[1]).UpdateColumn("age", gobatis.Expr("age + 100 - 50"))
+	DB.Model(users[1]).UpdateColumn("age", gbatis.Expr("age + 100 - 50"))
 	var user3 User
 	DB.First(&user3, users[1].ID)
 
@@ -242,11 +242,11 @@ func TestUpdateColumn(t *testing.T) {
 }
 
 func TestBlockGlobalUpdate(t *testing.T) {
-	if err := DB.Model(&User{}).Update("name", "jinzhu").Error; err == nil || !errors.Is(err, gobatis.ErrMissingWhereClause) {
+	if err := DB.Model(&User{}).Update("name", "jinzhu").Error; err == nil || !errors.Is(err, gbatis.ErrMissingWhereClause) {
 		t.Errorf("should returns missing WHERE clause while updating error, got err %v", err)
 	}
 
-	if err := DB.Session(&gobatis.Session{AllowGlobalUpdate: true}).Model(&User{}).Update("name", "jinzhu").Error; err != nil {
+	if err := DB.Session(&gbatis.Session{AllowGlobalUpdate: true}).Model(&User{}).Update("name", "jinzhu").Error; err != nil {
 		t.Errorf("should returns no error while enable global update, but got err %v", err)
 	}
 }
@@ -367,7 +367,7 @@ func TestWithUpdateWithInvalidMap(t *testing.T) {
 	user := *GetUser("update_with_invalid_map", Config{})
 	DB.Create(&user)
 
-	if err := DB.Model(&user).Updates(map[string]string{"name": "jinzhu"}).Error; !errors.Is(err, gobatis.ErrInvalidData) {
+	if err := DB.Model(&user).Updates(map[string]string{"name": "jinzhu"}).Error; !errors.Is(err, gbatis.ErrInvalidData) {
 		t.Errorf("should returns error for unsupported updating data")
 	}
 }
@@ -564,7 +564,7 @@ func TestUpdatesTableWithIgnoredValues(t *testing.T) {
 	type ElementWithIgnoredField struct {
 		Id           int64
 		Value        string
-		IgnoredField int64 `gobatis:"-"`
+		IgnoredField int64 `gbatis:"-"`
 	}
 	DB.Migrator().DropTable(&ElementWithIgnoredField{})
 	DB.AutoMigrate(&ElementWithIgnoredField{})
@@ -676,13 +676,13 @@ func TestSave(t *testing.T) {
 		t.Fatalf("user2's updated at should be changed after reload, expects: %+v, got: %+v", user2UpdatedAt, user2.UpdatedAt)
 	}
 
-	dryDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true})
 	stmt := dryDB.Save(&user).Statement
 	if !regexp.MustCompile(`.users.\..deleted_at. IS NULL`).MatchString(stmt.SQL.String()) {
 		t.Fatalf("invalid updating SQL, got %v", stmt.SQL.String())
 	}
 
-	dryDB = DB.Session(&gobatis.Session{DryRun: true})
+	dryDB = DB.Session(&gbatis.Session{DryRun: true})
 	stmt = dryDB.Unscoped().Save(&user).Statement
 	if !regexp.MustCompile(`WHERE .id. = [^ ]+$`).MatchString(stmt.SQL.String()) {
 		t.Fatalf("invalid updating SQL, got %v", stmt.SQL.String())
@@ -706,7 +706,7 @@ func TestSave(t *testing.T) {
 	}
 
 	if err := DB.Model(User{Model: user3.Model}).Save(&struct {
-		gobatis.Model
+		gbatis.Model
 		Placeholder string
 		Name        string
 	}{
@@ -784,12 +784,12 @@ func TestUpdateReturning(t *testing.T) {
 		t.Errorf("failed to return updated data, got %v", results)
 	}
 
-	if err := DB.Model(&results[0]).Updates(map[string]interface{}{"age": gobatis.Expr("age + ?", 100)}).Error; err != nil {
-		t.Errorf("Not error should happen when updating with gobatis expr, but got %v", err)
+	if err := DB.Model(&results[0]).Updates(map[string]interface{}{"age": gbatis.Expr("age + ?", 100)}).Error; err != nil {
+		t.Errorf("Not error should happen when updating with gbatis expr, but got %v", err)
 	}
 
-	if err := DB.Model(&results[1]).Clauses(clause.Returning{Columns: []clause.Column{{Name: "age"}}}).Updates(map[string]interface{}{"age": gobatis.Expr("age + ?", 100)}).Error; err != nil {
-		t.Errorf("Not error should happen when updating with gobatis expr, but got %v", err)
+	if err := DB.Model(&results[1]).Clauses(clause.Returning{Columns: []clause.Column{{Name: "age"}}}).Updates(map[string]interface{}{"age": gbatis.Expr("age + ?", 100)}).Error; err != nil {
+		t.Errorf("Not error should happen when updating with gbatis expr, but got %v", err)
 	}
 
 	if results[1].Age-results[0].Age != 100 {
@@ -813,20 +813,20 @@ func TestUpdateWithDiffSchema(t *testing.T) {
 type TokenOwner struct {
 	ID    int
 	Name  string
-	Token Token `gobatis:"foreignKey:UserID"`
+	Token Token `gbatis:"foreignKey:UserID"`
 }
 
-func (t *TokenOwner) BeforeSave(tx *gobatis.DB) error {
+func (t *TokenOwner) BeforeSave(tx *gbatis.DB) error {
 	t.Name += "_name"
 	return nil
 }
 
 type Token struct {
-	UserID  int    `gobatis:"primary_key"`
-	Content string `gobatis:"type:varchar(100)"`
+	UserID  int    `gbatis:"primary_key"`
+	Content string `gbatis:"type:varchar(100)"`
 }
 
-func (t *Token) BeforeSave(tx *gobatis.DB) error {
+func (t *Token) BeforeSave(tx *gbatis.DB) error {
 	t.Content += "_encrypted"
 	return nil
 }
@@ -837,8 +837,8 @@ func TestSaveWithHooks(t *testing.T) {
 
 	saveTokenOwner := func(owner *TokenOwner) (*TokenOwner, error) {
 		var newOwner TokenOwner
-		if err := DB.Transaction(func(tx *gobatis.DB) error {
-			if err := tx.Session(&gobatis.Session{FullSaveAssociations: true}).Save(owner).Error; err != nil {
+		if err := DB.Transaction(func(tx *gbatis.DB) error {
+			if err := tx.Session(&gbatis.Session{FullSaveAssociations: true}).Save(owner).Error; err != nil {
 				return err
 			}
 			if err := tx.Preload("Token").First(&newOwner, owner.ID).Error; err != nil {
@@ -916,7 +916,7 @@ func TestUpdateFrom(t *testing.T) {
 		t.Errorf("user's name should be updated")
 	}
 
-	if rowsAffected := DB.Model(&User{}).Clauses(clause.From{Tables: []clause.Table{{Name: "accounts"}}}).Where("accounts.user_id = users.id AND accounts.number IN ? AND accounts.deleted_at IS NULL", []string{users[0].Account.Number, users[1].Account.Number}).Update("name", gobatis.Expr("accounts.number")).RowsAffected; rowsAffected != 2 {
+	if rowsAffected := DB.Model(&User{}).Clauses(clause.From{Tables: []clause.Table{{Name: "accounts"}}}).Where("accounts.user_id = users.id AND accounts.number IN ? AND accounts.deleted_at IS NULL", []string{users[0].Account.Number, users[1].Account.Number}).Update("name", gbatis.Expr("accounts.number")).RowsAffected; rowsAffected != 2 {
 		t.Errorf("should update two records, but got %v", rowsAffected)
 	}
 

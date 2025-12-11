@@ -5,17 +5,17 @@ import (
 	"sync"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 type UserWithCallback struct{}
 
-func (UserWithCallback) BeforeSave(*gobatis.DB) error {
+func (UserWithCallback) BeforeSave(*gbatis.DB) error {
 	return nil
 }
 
-func (UserWithCallback) AfterCreate(*gobatis.DB) error {
+func (UserWithCallback) AfterCreate(*gbatis.DB) error {
 	return nil
 }
 

@@ -3,14 +3,14 @@ package tests_test
 import (
 	"testing"
 
-	"gitee.com/gobatis/gobatis/driver/mysql"
+	"gitee.com/gbatis/gbatis/driver/mysql"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
 func TestOpen(t *testing.T) {
-	dsn := "gobatis:gobatis@tcp(localhost:9910)/gobatis?loc=Asia%2FHongKong" // invalid loc
-	_, err := gobatis.Open(mysql.Open(dsn), &gobatis.Config{})
+	dsn := "gbatis:gbatis@tcp(localhost:9910)/gbatis?loc=Asia%2FHongKong" // invalid loc
+	_, err := gbatis.Open(mysql.Open(dsn), &gbatis.Config{})
 	if err == nil {
 		t.Fatalf("should returns error but got nil")
 	}
@@ -26,8 +26,8 @@ func TestReturningWithNullToZeroValues(t *testing.T) {
 		// This user struct will leverage the existing users table, but override
 		// the Name field to default to null.
 		type user struct {
-			gobatis.Model
-			Name string `gobatis:"default:null"`
+			gbatis.Model
+			Name string `gbatis:"default:null"`
 		}
 		u1 := user{}
 
@@ -67,7 +67,7 @@ func TestReturningWithNullToZeroValues(t *testing.T) {
 
 		u1 = user{} // important to reinitialize this before creating it again
 		u2 := user{}
-		db := DB.Session(&gobatis.Session{CreateBatchSize: 10})
+		db := DB.Session(&gbatis.Session{CreateBatchSize: 10})
 
 		if results := db.Create([]*user{&u1, &u2}); results.Error != nil {
 			t.Fatalf("errors happened on create: %v", results.Error)

@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/datatypes"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/datatypes"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 var _ driver.Valuer = &datatypes.JSON{}
@@ -16,7 +16,7 @@ var _ driver.Valuer = &datatypes.JSON{}
 func TestJSONMap(t *testing.T) {
 	if SupportedDriver("sqlite", "mysql", "postgres") {
 		type UserWithJSONMap struct {
-			gobatis.Model
+			gbatis.Model
 			Name       string
 			Attributes datatypes.JSONMap
 		}
@@ -126,7 +126,7 @@ func TestJSONMap(t *testing.T) {
 		AssertEqual(t, result6.Attributes, datatypes.JSONMap{})
 
 		type UserWithJSONMapPtr struct {
-			gobatis.Model
+			gbatis.Model
 			Name       string
 			Attributes *datatypes.JSONMap
 		}

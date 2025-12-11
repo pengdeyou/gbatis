@@ -5,13 +5,13 @@ import (
 	"errors"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestNamedArg(t *testing.T) {
 	type NamedUser struct {
-		gobatis.Model
+		gbatis.Model
 		Name1 string
 		Name2 string
 		Name3 string
@@ -69,14 +69,14 @@ func TestNamedArg(t *testing.T) {
 	AssertEqual(t, result6, namedUser)
 
 	var result7 NamedUser
-	if err := DB.Where("name1 = @name OR name2 = @name", sql.Named("name", "jinzhu-new")).Where("name3 = 'jinzhu-new3'").First(&result7).Error; err == nil || !errors.Is(err, gobatis.ErrRecordNotFound) {
+	if err := DB.Where("name1 = @name OR name2 = @name", sql.Named("name", "jinzhu-new")).Where("name3 = 'jinzhu-new3'").First(&result7).Error; err == nil || !errors.Is(err, gbatis.ErrRecordNotFound) {
 		t.Errorf("should return record not found error, but got %v", err)
 	}
 
 	DB.Delete(&namedUser)
 
 	var result8 NamedUser
-	if err := DB.Where("name1 = @name OR name2 = @name", map[string]interface{}{"name": "jinzhu-new"}).First(&result8).Error; err == nil || !errors.Is(err, gobatis.ErrRecordNotFound) {
+	if err := DB.Where("name1 = @name OR name2 = @name", map[string]interface{}{"name": "jinzhu-new"}).First(&result8).Error; err == nil || !errors.Is(err, gbatis.ErrRecordNotFound) {
 		t.Errorf("should return record not found error, but got %v", err)
 	}
 }

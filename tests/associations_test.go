@@ -3,10 +3,10 @@ package tests_test
 import (
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/schema"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func AssertAssociationCount(t *testing.T, data interface{}, name string, result int64, reason string) {
@@ -37,13 +37,13 @@ func TestInvalidAssociation(t *testing.T) {
 
 func TestAssociationNotNullClear(t *testing.T) {
 	type Profile struct {
-		gobatis.Model
+		gbatis.Model
 		Number   string
-		MemberID uint `gobatis:"not null"`
+		MemberID uint `gbatis:"not null"`
 	}
 
 	type Member struct {
-		gobatis.Model
+		gbatis.Model
 		Profiles []Profile
 	}
 
@@ -81,9 +81,9 @@ func TestForeignKeyConstraints(t *testing.T) {
 
 	type Member struct {
 		ID      uint
-		Refer   uint `gobatis:"uniqueIndex"`
+		Refer   uint `gbatis:"uniqueIndex"`
 		Name    string
-		Profile Profile `gobatis:"Constraint:OnUpdate:CASCADE,OnDelete:CASCADE;FOREIGNKEY:MemberID;References:Refer"`
+		Profile Profile `gbatis:"Constraint:OnUpdate:CASCADE,OnDelete:CASCADE;FOREIGNKEY:MemberID;References:Refer"`
 	}
 
 	DB.Migrator().DropTable(&Profile{}, &Member{})
@@ -133,14 +133,14 @@ func TestForeignKeyConstraintsBelongsTo(t *testing.T) {
 	type Profile struct {
 		ID    uint
 		Name  string
-		Refer uint `gobatis:"uniqueIndex"`
+		Refer uint `gbatis:"uniqueIndex"`
 	}
 
 	type Member struct {
 		ID        uint
 		Name      string
 		ProfileID uint
-		Profile   Profile `gobatis:"Constraint:OnUpdate:CASCADE,OnDelete:CASCADE;FOREIGNKEY:ProfileID;References:Refer"`
+		Profile   Profile `gbatis:"Constraint:OnUpdate:CASCADE,OnDelete:CASCADE;FOREIGNKEY:ProfileID;References:Refer"`
 	}
 
 	DB.Migrator().DropTable(&Profile{}, &Member{})
@@ -193,7 +193,7 @@ func TestFullSaveAssociations(t *testing.T) {
 	}
 
 	err := DB.
-		Session(&gobatis.Session{FullSaveAssociations: true}).
+		Session(&gbatis.Session{FullSaveAssociations: true}).
 		Create(coupon).Error
 	if err != nil {
 		t.Errorf("Failed, got error: %v", err)
@@ -216,7 +216,7 @@ func TestFullSaveAssociations(t *testing.T) {
 		AppliesToProduct: []*CouponProduct{{Desc: "coupon-description"}},
 	}
 
-	DB.Session(&gobatis.Session{FullSaveAssociations: true}).Create(&coupon2)
+	DB.Session(&gbatis.Session{FullSaveAssociations: true}).Create(&coupon2)
 	var result Coupon
 	if err := DB.Preload("AppliesToProduct").First(&result, "id = ?", coupon2.ID).Error; err != nil {
 		t.Errorf("Failed to create coupon w/o name, got error: %v", err)
@@ -279,16 +279,16 @@ func TestAssociationError(t *testing.T) {
 	var err error
 	// belongs to
 	err = DB.Model(&emptyUser).Association("Company").Delete(&user1.Company)
-	AssertEqual(t, err, gobatis.ErrPrimaryKeyRequired)
+	AssertEqual(t, err, gbatis.ErrPrimaryKeyRequired)
 	// has many
 	err = DB.Model(&emptyUser).Association("Pets").Delete(&user1.Pets)
-	AssertEqual(t, err, gobatis.ErrPrimaryKeyRequired)
+	AssertEqual(t, err, gbatis.ErrPrimaryKeyRequired)
 	// has one
 	err = DB.Model(&emptyUser).Association("Account").Delete(&user1.Account)
-	AssertEqual(t, err, gobatis.ErrPrimaryKeyRequired)
+	AssertEqual(t, err, gbatis.ErrPrimaryKeyRequired)
 	// many to many
 	err = DB.Model(&emptyUser).Association("Languages").Delete(&user1.Languages)
-	AssertEqual(t, err, gobatis.ErrPrimaryKeyRequired)
+	AssertEqual(t, err, gbatis.ErrPrimaryKeyRequired)
 }
 
 type (
@@ -312,19 +312,19 @@ func (sd emptyQueryClause) Build(clause.Builder) {
 func (sd emptyQueryClause) MergeClause(*clause.Clause) {
 }
 
-func (sd emptyQueryClause) ModifyStatement(stmt *gobatis.Statement) {
+func (sd emptyQueryClause) ModifyStatement(stmt *gbatis.Statement) {
 	// do nothing
 }
 
 func TestAssociationEmptyQueryClause(t *testing.T) {
 	type Organization struct {
-		gobatis.Model
+		gbatis.Model
 		Name string
 	}
 	type Region struct {
-		gobatis.Model
+		gbatis.Model
 		Name          string
-		Organizations []Organization `gobatis:"many2many:region_orgs;"`
+		Organizations []Organization `gbatis:"many2many:region_orgs;"`
 	}
 	type RegionOrg struct {
 		RegionId       uint
@@ -360,8 +360,8 @@ type AssociationEmptyUser struct {
 }
 
 type AssociationEmptyPet struct {
-	AssociationEmptyUserID *uint  `gobatis:"uniqueIndex:uniq_user_id_name"`
-	Name                   string `gobatis:"uniqueIndex:uniq_user_id_name;size:256"`
+	AssociationEmptyUserID *uint  `gbatis:"uniqueIndex:uniq_user_id_name"`
+	Name                   string `gbatis:"uniqueIndex:uniq_user_id_name;size:256"`
 }
 
 func TestAssociationEmptyPrimaryKey(t *testing.T) {
@@ -381,7 +381,7 @@ func TestAssociationEmptyPrimaryKey(t *testing.T) {
 		},
 	}
 
-	err := DB.Session(&gobatis.Session{FullSaveAssociations: true}).Create(&user).Error
+	err := DB.Session(&gbatis.Session{FullSaveAssociations: true}).Create(&user).Error
 	if err != nil {
 		t.Fatalf("Failed to create, got error: %v", err)
 	}

@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
 // User has one `Account` (has one), many `Pets` (has many) and `Toys` (has many - polymorphic)
@@ -13,47 +13,47 @@ import (
 // His pet also has one Toy (has one - polymorphic)
 // NamedPet is a reference to a named `Pet` (has one)
 type User struct {
-	gobatis.Model
+	gbatis.Model
 	Name      string
 	Age       uint
 	Birthday  *time.Time
 	Account   Account
 	Pets      []*Pet
 	NamedPet  *Pet
-	Toys      []Toy   `gobatis:"polymorphic:Owner"`
-	Tools     []Tools `gobatis:"polymorphicType:Type;polymorphicId:CustomID"`
+	Toys      []Toy   `gbatis:"polymorphic:Owner"`
+	Tools     []Tools `gbatis:"polymorphicType:Type;polymorphicId:CustomID"`
 	CompanyID *int
 	Company   Company
 	ManagerID *uint
 	Manager   *User
-	Team      []User     `gobatis:"foreignkey:ManagerID"`
-	Languages []Language `gobatis:"many2many:UserSpeak;"`
-	Friends   []*User    `gobatis:"many2many:user_friends;"`
+	Team      []User     `gbatis:"foreignkey:ManagerID"`
+	Languages []Language `gbatis:"many2many:UserSpeak;"`
+	Friends   []*User    `gbatis:"many2many:user_friends;"`
 	Active    bool
 }
 
 type Account struct {
-	gobatis.Model
+	gbatis.Model
 	UserID sql.NullInt64
 	Number string
 }
 
 type Pet struct {
-	gobatis.Model
+	gbatis.Model
 	UserID *uint
 	Name   string
-	Toy    Toy `gobatis:"polymorphic:Owner;"`
+	Toy    Toy `gbatis:"polymorphic:Owner;"`
 }
 
 type Toy struct {
-	gobatis.Model
+	gbatis.Model
 	Name      string
 	OwnerID   string
 	OwnerType string
 }
 
 type Tools struct {
-	gobatis.Model
+	gbatis.Model
 	Name     string
 	CustomID string
 	Type     string
@@ -65,39 +65,39 @@ type Company struct {
 }
 
 type Language struct {
-	Code string `gobatis:"primarykey"`
+	Code string `gbatis:"primarykey"`
 	Name string
 }
 
 type Coupon struct {
-	ID               int              `gobatis:"primarykey; size:255"`
-	AppliesToProduct []*CouponProduct `gobatis:"foreignKey:CouponId;constraint:OnDelete:CASCADE"`
-	AmountOff        uint32           `gobatis:"column:amount_off"`
-	PercentOff       float32          `gobatis:"column:percent_off"`
+	ID               int              `gbatis:"primarykey; size:255"`
+	AppliesToProduct []*CouponProduct `gbatis:"foreignKey:CouponId;constraint:OnDelete:CASCADE"`
+	AmountOff        uint32           `gbatis:"column:amount_off"`
+	PercentOff       float32          `gbatis:"column:percent_off"`
 }
 
 type CouponProduct struct {
-	CouponId  int    `gobatis:"primarykey;size:255"`
-	ProductId string `gobatis:"primarykey;size:255"`
+	CouponId  int    `gbatis:"primarykey;size:255"`
+	ProductId string `gbatis:"primarykey;size:255"`
 	Desc      string
 }
 
 type Order struct {
-	gobatis.Model
+	gbatis.Model
 	Num      string
 	Coupon   *Coupon
 	CouponID string
 }
 
 type Parent struct {
-	gobatis.Model
+	gbatis.Model
 	FavChildID uint
 	FavChild   *Child
 	Children   []*Child
 }
 
 type Child struct {
-	gobatis.Model
+	gbatis.Model
 	Name     string
 	ParentID *uint
 	Parent   *Parent

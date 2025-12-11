@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestUpdateHasOne(t *testing.T) {
@@ -38,7 +38,7 @@ func TestUpdateHasOne(t *testing.T) {
 	lastUpdatedAt := user2.Account.UpdatedAt
 	time.Sleep(time.Second)
 
-	if err := DB.Session(&gobatis.Session{FullSaveAssociations: true}).Save(&user).Error; err != nil {
+	if err := DB.Session(&gbatis.Session{FullSaveAssociations: true}).Save(&user).Error; err != nil {
 		t.Fatalf("errors happened when update: %v", err)
 	}
 
@@ -78,7 +78,7 @@ func TestUpdateHasOne(t *testing.T) {
 		DB.Preload("Toy").Find(&pet3, "id = ?", pet.ID)
 		CheckPet(t, pet2, pet3)
 
-		if err := DB.Session(&gobatis.Session{FullSaveAssociations: true}).Save(&pet).Error; err != nil {
+		if err := DB.Session(&gbatis.Session{FullSaveAssociations: true}).Save(&pet).Error; err != nil {
 			t.Fatalf("errors happened when update: %v", err)
 		}
 
@@ -89,16 +89,16 @@ func TestUpdateHasOne(t *testing.T) {
 
 	t.Run("Restriction", func(t *testing.T) {
 		type CustomizeAccount struct {
-			gobatis.Model
+			gbatis.Model
 			UserID  sql.NullInt64
-			Number  string `gobatis:"<-:create"`
+			Number  string `gbatis:"<-:create"`
 			Number2 string
 		}
 
 		type CustomizeUser struct {
-			gobatis.Model
+			gbatis.Model
 			Name    string
-			Account CustomizeAccount `gobatis:"foreignkey:UserID"`
+			Account CustomizeAccount `gbatis:"foreignkey:UserID"`
 		}
 
 		DB.Migrator().DropTable(&CustomizeUser{})
@@ -125,7 +125,7 @@ func TestUpdateHasOne(t *testing.T) {
 		}
 		cusUser.Account.Number += "-update"
 		cusUser.Account.Number2 += "-update"
-		if err := DB.Session(&gobatis.Session{FullSaveAssociations: true}).Updates(&cusUser).Error; err != nil {
+		if err := DB.Session(&gbatis.Session{FullSaveAssociations: true}).Updates(&cusUser).Error; err != nil {
 			t.Fatalf("errors happened when create: %v", err)
 		}
 

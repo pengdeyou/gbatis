@@ -4,11 +4,11 @@ import (
 	"context"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
 func (dr *sharding) SetConnMaxIdleTime(d time.Duration) *sharding {
-	dr.Call(func(connPool gobatis.ConnPool) error {
+	dr.Call(func(connPool gbatis.ConnPool) error {
 		if conn, ok := connPool.(interface{ SetConnMaxIdleTime(time.Duration) }); ok {
 			conn.SetConnMaxIdleTime(d)
 		} else {
@@ -21,7 +21,7 @@ func (dr *sharding) SetConnMaxIdleTime(d time.Duration) *sharding {
 }
 
 func (dr *sharding) SetConnMaxLifetime(d time.Duration) *sharding {
-	dr.Call(func(connPool gobatis.ConnPool) error {
+	dr.Call(func(connPool gbatis.ConnPool) error {
 		if conn, ok := connPool.(interface{ SetConnMaxLifetime(time.Duration) }); ok {
 			conn.SetConnMaxLifetime(d)
 		} else {
@@ -34,7 +34,7 @@ func (dr *sharding) SetConnMaxLifetime(d time.Duration) *sharding {
 }
 
 func (dr *sharding) SetMaxIdleConns(n int) *sharding {
-	dr.Call(func(connPool gobatis.ConnPool) error {
+	dr.Call(func(connPool gbatis.ConnPool) error {
 		if conn, ok := connPool.(interface{ SetMaxIdleConns(int) }); ok {
 			conn.SetMaxIdleConns(n)
 		} else {
@@ -47,7 +47,7 @@ func (dr *sharding) SetMaxIdleConns(n int) *sharding {
 }
 
 func (dr *sharding) SetMaxOpenConns(n int) *sharding {
-	dr.Call(func(connPool gobatis.ConnPool) error {
+	dr.Call(func(connPool gbatis.ConnPool) error {
 
 		if conn, ok := connPool.(interface{ SetMaxOpenConns(int) }); ok {
 			conn.SetMaxOpenConns(n)
@@ -60,7 +60,7 @@ func (dr *sharding) SetMaxOpenConns(n int) *sharding {
 	return dr
 }
 
-func (dr *sharding) Call(fc func(connPool gobatis.ConnPool) error) error {
+func (dr *sharding) Call(fc func(connPool gbatis.ConnPool) error) error {
 	if dr.DB != nil {
 		for _, r := range dr.resolvers {
 			if err := r.call(fc); err != nil {

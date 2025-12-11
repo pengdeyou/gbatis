@@ -3,14 +3,14 @@ package sqlite
 import (
 	"encoding/json"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
-// The error codes to map sqlite errors to gobatis errors, here is a reference about error codes for sqlite https://www.sqlite.org/rescode.html.
+// The error codes to map sqlite errors to gbatis errors, here is a reference about error codes for sqlite https://www.sqlite.org/rescode.html.
 var errCodes = map[int]error{
-	1555: gobatis.ErrDuplicatedKey,
-	2067: gobatis.ErrDuplicatedKey,
-	787:  gobatis.ErrForeignKeyViolated,
+	1555: gbatis.ErrDuplicatedKey,
+	2067: gbatis.ErrDuplicatedKey,
+	787:  gbatis.ErrForeignKeyViolated,
 }
 
 type ErrMessage struct {
@@ -19,7 +19,7 @@ type ErrMessage struct {
 	SystemErrno  int `json:"SystemErrno"`
 }
 
-// Translate it will translate the error to native gobatis errors.
+// Translate it will translate the error to native gbatis errors.
 // We are not using go-sqlite3 error type intentionally here because it will need the CGO_ENABLED=1 and cross-C-compiler.
 func (dialector Dialector) Translate(err error) error {
 	parsedErr, marshalErr := json.Marshal(err)

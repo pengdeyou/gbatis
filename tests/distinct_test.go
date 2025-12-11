@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestDistinct(t *testing.T) {
@@ -32,7 +32,7 @@ func TestDistinct(t *testing.T) {
 	AssertEqual(t, names1, []string{"distinct", "distinct-2", "distinct-3"})
 
 	var names2 []string
-	DB.Scopes(func(db *gobatis.DB) *gobatis.DB {
+	DB.Scopes(func(db *gbatis.DB) *gbatis.DB {
 		return db.Table("users")
 	}).Where("name like ?", "distinct%").Order("name").Pluck("name", &names2)
 	AssertEqual(t, names2, []string{"distinct", "distinct", "distinct", "distinct-2", "distinct-3"})
@@ -66,7 +66,7 @@ func TestDistinct(t *testing.T) {
 		t.Errorf("failed to query users count, got error: %v, count %v", err, count)
 	}
 
-	dryDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true})
 	r := dryDB.Distinct("u.id, u.*").Table("user_speaks as s").Joins("inner join users as u on u.id = s.user_id").Where("s.language_code ='US' or s.language_code ='ES'").Find(&User{})
 	if !regexp.MustCompile(`SELECT DISTINCT u\.id, u\.\* FROM user_speaks as s inner join users as u`).MatchString(r.Statement.SQL.String()) {
 		t.Fatalf("Build Distinct with u.*, but got %v", r.Statement.SQL.String())

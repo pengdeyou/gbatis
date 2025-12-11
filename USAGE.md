@@ -18,7 +18,7 @@
 
 ### 安装
 ```bash
-go get gitee.com/gobatis/gobatis
+go get gitee.com/gbatis/gbatis
 ```
 
 ## 连接数据库
@@ -29,13 +29,13 @@ package main
 
 import (
     "fmt"
-    "gitee.com/gobatis/gobatis"
-    "gitee.com/gobatis/gobatis/driver/mysql"
+    "gitee.com/gbatis/gbatis"
+    "gitee.com/gbatis/gbatis/driver/mysql"
 )
 
 func main() {
     // 连接 MySQL
-    db, err := gobatis.Open(mysql.Open("user:password@tcp(localhost:3306)/dbname?charset=utf8&parseTime=True&loc=Local"), &gobatis.Config{})
+    db, err := gbatis.Open(mysql.Open("user:password@tcp(localhost:3306)/dbname?charset=utf8&parseTime=True&loc=Local"), &gbatis.Config{})
     if err != nil {
         panic("failed to connect database")
     }
@@ -59,12 +59,12 @@ func main() {
 ### 2. PostgreSQL 数据库
 ```go
 import (
-    "gitee.com/gobatis/gobatis"
-    "gitee.com/gobatis/gobatis/driver/postgres"
+    "gitee.com/gbatis/gbatis"
+    "gitee.com/gbatis/gbatis/driver/postgres"
 )
 
 func connectPostgreSQL() {
-    db, err := gobatis.Open(postgres.Open("host=localhost user=gobatis password=gobatis dbname=gobatis port=9920 sslmode=disable TimeZone=Asia/Shanghai"), &gobatis.Config{})
+    db, err := gbatis.Open(postgres.Open("host=localhost user=gbatis password=gbatis dbname=gbatis port=9920 sslmode=disable TimeZone=Asia/Shanghai"), &gbatis.Config{})
     if err != nil {
         panic("failed to connect database")
     }
@@ -77,12 +77,12 @@ func connectPostgreSQL() {
 ### 3. SQLite 数据库
 ```go
 import (
-    "gitee.com/gobatis/gobatis"
-    "gitee.com/gobatis/gobatis/driver/sqlite"
+    "gitee.com/gbatis/gbatis"
+    "gitee.com/gbatis/gbatis/driver/sqlite"
 )
 
 func connectSQLite() {
-    db, err := gobatis.Open(sqlite.Open("test.db"), &gobatis.Config{})
+    db, err := gbatis.Open(sqlite.Open("test.db"), &gbatis.Config{})
     if err != nil {
         panic("failed to connect database")
     }
@@ -97,35 +97,35 @@ func connectSQLite() {
 ### 基础模型
 ```go
 type User struct {
-    ID       uint   `gobatis:"primaryKey;column:id"`
-    Name     string `gobatis:"column:name;size:100"`
-    Email    string `gobatis:"column:email;size:100;uniqueIndex"`
-    Age      int    `gobatis:"column:age"`
-    Status   int    `gobatis:"column:status;default:1"`
+    ID       uint   `gbatis:"primaryKey;column:id"`
+    Name     string `gbatis:"column:name;size:100"`
+    Email    string `gbatis:"column:email;size:100;uniqueIndex"`
+    Age      int    `gbatis:"column:age"`
+    Status   int    `gbatis:"column:status;default:1"`
     
     // 时间戳
-    CreatedAt time.Time `gobatis:"column:created_at;autoCreateTime"`
-    UpdatedAt time.Time `gobatis:"column:updated_at;autoUpdateTime"`
+    CreatedAt time.Time `gbatis:"column:created_at;autoCreateTime"`
+    UpdatedAt time.Time `gbatis:"column:updated_at;autoUpdateTime"`
     
     // 关联关系
-    Orders   []Order `gobatis:"foreignKey:UserID"`
-    Profile  *Profile `gobatis:"foreignKey:UserID"`
+    Orders   []Order `gbatis:"foreignKey:UserID"`
+    Profile  *Profile `gbatis:"foreignKey:UserID"`
 }
 
 type Order struct {
-    ID     uint   `gobatis:"primaryKey;column:id"`
-    UserID uint   `gobatis:"column:user_id"`
-    Amount float64 `gobatis:"column:amount"`
+    ID     uint   `gbatis:"primaryKey;column:id"`
+    UserID uint   `gbatis:"column:user_id"`
+    Amount float64 `gbatis:"column:amount"`
     
     // 关联用户
-    User *User `gobatis:"foreignKey:UserID"`
+    User *User `gbatis:"foreignKey:UserID"`
 }
 
 type Profile struct {
-    ID       uint   `gobatis:"primaryKey;column:id"`
-    UserID   uint   `gobatis:"column:user_id;uniqueIndex"`
-    Phone    string `gobatis:"column:phone"`
-    Address  string `gobatis:"column:address"`
+    ID       uint   `gbatis:"primaryKey;column:id"`
+    UserID   uint   `gbatis:"column:user_id;uniqueIndex"`
+    Phone    string `gbatis:"column:phone"`
+    Address  string `gbatis:"column:address"`
 }
 ```
 
@@ -180,7 +180,7 @@ fmt.Printf("Created %d users\n", result.RowsAffected)
 var user User
 result := db.First(&user, 1) // 查询ID为1的用户
 if result.Error != nil {
-    if errors.Is(result.Error, gobatis.ErrRecordNotFound) {
+    if errors.Is(result.Error, gbatis.ErrRecordNotFound) {
         fmt.Println("User not found")
     } else {
         panic("failed to get user")
@@ -384,7 +384,7 @@ fmt.Printf("Page %d of %d, total %d records\n",
 ### 基础事务
 ```go
 // 开始事务
-err := db.Transaction(func(tx *gobatis.DB) error {
+err := db.Transaction(func(tx *gbatis.DB) error {
     // 在事务中执行操作
     user := User{Name: "张三", Email: "zhangsan@example.com"}
     if err := tx.Create(&user).Error; err != nil {
@@ -435,7 +435,7 @@ fmt.Println("Transaction committed successfully")
 
 ### 初始化 BaseMapper
 ```go
-import "gitee.com/gobatis/gobatis/baseMapper"
+import "gitee.com/gbatis/gbatis/baseMapper"
 
 // 初始化 BaseMapper
 baseMapper.Init(db)
@@ -576,7 +576,7 @@ resultPage, _ := baseMapper.SelectPage(page, query)
 ```go
 result := db.Create(&user)
 if result.Error != nil {
-    if errors.Is(result.Error, gobatis.ErrRecordNotFound) {
+    if errors.Is(result.Error, gbatis.ErrRecordNotFound) {
         fmt.Println("记录不存在")
     } else if strings.Contains(result.Error.Error(), "duplicate key") {
         fmt.Println("主键冲突")
@@ -588,7 +588,7 @@ if result.Error != nil {
 
 ## 日志配置
 ```go
-import "gitee.com/gobatis/gobatis/logger"
+import "gitee.com/gbatis/gbatis/logger"
 
 // 配置日志级别
 db.Logger = db.Logger.LogMode(logger.Info) // 显示 SQL 日志
@@ -625,26 +625,26 @@ import (
     "log"
     "time"
 
-    "gitee.com/gobatis/gobatis"
-    "gitee.com/gobatis/gobatis/baseMapper"
-    "gitee.com/gobatis/gobatis/driver/sqlite"
-    "gitee.com/gobatis/gobatis/metadata"
+    "gitee.com/gbatis/gbatis"
+    "gitee.com/gbatis/gbatis/baseMapper"
+    "gitee.com/gbatis/gbatis/driver/sqlite"
+    "gitee.com/gbatis/gbatis/metadata"
 )
 
 // User 用户模型
 type User struct {
-    ID        uint      `gobatis:"primaryKey;column:id"`
-    Name      string    `gobatis:"column:name;size:100"`
-    Email     string    `gobatis:"column:email;size:100;uniqueIndex"`
-    Age       int       `gobatis:"column:age"`
-    Status    int       `gobatis:"column:status;default:1"`
-    CreatedAt time.Time `gobatis:"column:created_at;autoCreateTime"`
-    UpdatedAt time.Time `gobatis:"column:updated_at;autoUpdateTime"`
+    ID        uint      `gbatis:"primaryKey;column:id"`
+    Name      string    `gbatis:"column:name;size:100"`
+    Email     string    `gbatis:"column:email;size:100;uniqueIndex"`
+    Age       int       `gbatis:"column:age"`
+    Status    int       `gbatis:"column:status;default:1"`
+    CreatedAt time.Time `gbatis:"column:created_at;autoCreateTime"`
+    UpdatedAt time.Time `gbatis:"column:updated_at;autoUpdateTime"`
 }
 
 func main() {
     // 1. 连接数据库（使用内存SQLite作为示例）
-    db, err := gobatis.Open(sqlite.Open("file::memory:?cache=shared"), &gobatis.Config{})
+    db, err := gbatis.Open(sqlite.Open("file::memory:?cache=shared"), &gbatis.Config{})
     if err != nil {
         log.Fatal("Failed to connect database:", err)
     }
@@ -792,7 +792,7 @@ func main() {
 
     // 10. 事务示例
     fmt.Println("\n=== 事务示例 ===")
-    err = userMapper.Tx(func(tx *gobatis.DB) error {
+    err = userMapper.Tx(func(tx *gbatis.DB) error {
         // 在事务中操作
         newUser := User{Name: "事务用户", Email: "tx@example.com", Age: 40}
         if err := tx.Create(&newUser).Error; err != nil {
@@ -850,6 +850,6 @@ GoBatis 提供了强大而灵活的 ORM 功能，支持：
 通过合理使用这些功能，可以大大简化 Go 项目的数据库操作，提高开发效率。
 
 更多详细信息请参考：
-- 项目主仓库：https://gitee.com/gobatis/gobatis
-- API 文档：https://pkg.go.dev/gitee.com/gobatis/gobatis
+- 项目主仓库：https://gitee.com/gbatis/gbatis
+- API 文档：https://pkg.go.dev/gitee.com/gbatis/gbatis
 - 测试用例：查看 `tests/` 目录中的各种使用示例

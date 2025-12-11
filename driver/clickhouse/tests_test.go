@@ -6,20 +6,20 @@ import (
 	"os"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/driver/clickhouse"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/driver/clickhouse"
 )
 
-var DB *gobatis.DB
+var DB *gbatis.DB
 
-const dbDSN = "clickhouse://gobatis:gobatis@127.0.0.1:9942/gobatis?dial_timeout=10s&read_timeout=20s"
+const dbDSN = "clickhouse://gbatis:gbatis@127.0.0.1:9942/gbatis?dial_timeout=10s&read_timeout=20s"
 
 func init() {
 	var (
 		err error
 	)
 
-	if DB, err = gobatis.Open(clickhouse.Open(dbDSN), &gobatis.Config{}); err != nil {
+	if DB, err = gbatis.Open(clickhouse.Open(dbDSN), &gbatis.Config{}); err != nil {
 		log.Printf("failed to connect database, got error %v", err)
 		os.Exit(1)
 	}

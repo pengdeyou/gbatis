@@ -7,13 +7,13 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 type PersonAddressInfo struct {
-	Person  *Person  `gobatis:"embedded"`
-	Address *Address `gobatis:"embedded"`
+	Person  *Person  `gbatis:"embedded"`
+	Address *Address `gbatis:"embedded"`
 }
 
 func TestScan(t *testing.T) {
@@ -46,7 +46,7 @@ func TestScan(t *testing.T) {
 		t.Fatalf("Scan into struct should work, got %#v, should %#v", res, user2)
 	}
 
-	DB.Model(&User{Model: gobatis.Model{ID: user3.ID}}).Select("id, name, age").Scan(&res)
+	DB.Model(&User{Model: gbatis.Model{ID: user3.ID}}).Select("id, name, age").Scan(&res)
 	if res.ID != user3.ID || res.Name != user3.Name || res.Age != int(user3.Age) {
 		t.Fatalf("Scan into struct should work, got %#v, should %#v", res, user3)
 	}
@@ -194,17 +194,17 @@ func TestScanRowsNullValuesScanToFieldDefault(t *testing.T) {
 
 	type NestedEmbeddedStruct struct {
 		NestedEmbeddedIntField            int
-		NestedEmbeddedIntFieldWithDefault int `gobatis:"default:2"`
+		NestedEmbeddedIntFieldWithDefault int `gbatis:"default:2"`
 	}
 
 	type EmbeddedStruct struct {
 		EmbeddedIntField     int
-		NestedEmbeddedStruct `gobatis:"embedded"`
+		NestedEmbeddedStruct `gbatis:"embedded"`
 	}
 
 	type EmbeddedPtrStruct struct {
 		EmbeddedPtrIntField   int
-		*NestedEmbeddedStruct `gobatis:"embedded"`
+		*NestedEmbeddedStruct `gbatis:"embedded"`
 	}
 
 	type Result struct {
@@ -224,8 +224,8 @@ func TestScanRowsNullValuesScanToFieldDefault(t *testing.T) {
 		StringField        string
 		TimeField          time.Time
 		TimePtrField       *time.Time
-		EmbeddedStruct     `gobatis:"embedded"`
-		*EmbeddedPtrStruct `gobatis:"embedded"`
+		EmbeddedStruct     `gbatis:"embedded"`
+		*EmbeddedPtrStruct `gbatis:"embedded"`
 	}
 
 	currTime := time.Now()

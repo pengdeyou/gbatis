@@ -6,30 +6,30 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/baseMapper"
-	"gitee.com/gobatis/gobatis/driver/sqlite"
-	"gitee.com/gobatis/gobatis/metadata"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/baseMapper"
+	"gitee.com/gbatis/gbatis/driver/sqlite"
+	"gitee.com/gbatis/gbatis/metadata"
 )
 
 // User 测试用户模型
 type User struct {
-	ID        uint      `gobatis:"primaryKey;column:id"`
-	Name      string    `gobatis:"column:name;size:100"`
-	Email     string    `gobatis:"column:email;size:100;uniqueIndex"`
-	Age       int       `gobatis:"column:age"`
-	Status    int       `gobatis:"column:status;default:1"`
-	City      string    `gobatis:"column:city;size:50"`
-	CreatedAt time.Time `gobatis:"column:created_at;autoCreateTime"`
-	UpdatedAt time.Time `gobatis:"column:updated_at;autoUpdateTime"`
+	ID        uint      `gbatis:"primaryKey;column:id"`
+	Name      string    `gbatis:"column:name;size:100"`
+	Email     string    `gbatis:"column:email;size:100;uniqueIndex"`
+	Age       int       `gbatis:"column:age"`
+	Status    int       `gbatis:"column:status;default:1"`
+	City      string    `gbatis:"column:city;size:50"`
+	CreatedAt time.Time `gbatis:"column:created_at;autoCreateTime"`
+	UpdatedAt time.Time `gbatis:"column:updated_at;autoUpdateTime"`
 }
 
-var testDB *gobatis.DB
+var testDB *gbatis.DB
 var userMapper baseMapper.Mapper[User]
 
 func init() {
 	// 创建内存数据库用于测试
-	db, err := gobatis.Open(sqlite.Open("file::memory:?cache=shared"), &gobatis.Config{})
+	db, err := gbatis.Open(sqlite.Open("file::memory:?cache=shared"), &gbatis.Config{})
 	if err != nil {
 		log.Fatal("Failed to connect database:", err)
 	}
@@ -47,7 +47,7 @@ func init() {
 	userMapper = baseMapper.Mapper[User]{}
 }
 
-func initTestData(db *gobatis.DB) {
+func initTestData(db *gbatis.DB) {
 	users := []*User{
 		{Name: "张三", Email: "zhangsan@example.com", Age: 25, City: "北京"},
 		{Name: "李四", Email: "lisi@example.com", Age: 30, City: "上海"},

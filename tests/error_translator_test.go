@@ -4,15 +4,15 @@ import (
 	"errors"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestDialectorWithErrorTranslatorSupport(t *testing.T) {
 	// it shouldn't translate error when the TranslateError flag is false
 	translatedErr := errors.New("translated error")
 	untranslatedErr := errors.New("some random error")
-	db, _ := gobatis.Open(tests.DummyDialector{TranslatedErr: translatedErr})
+	db, _ := gbatis.Open(tests.DummyDialector{TranslatedErr: translatedErr})
 
 	err := db.AddError(untranslatedErr)
 	if !errors.Is(err, untranslatedErr) {
@@ -20,7 +20,7 @@ func TestDialectorWithErrorTranslatorSupport(t *testing.T) {
 	}
 
 	// it should translate error when the TranslateError flag is true
-	db, _ = gobatis.Open(tests.DummyDialector{TranslatedErr: translatedErr}, &gobatis.Config{TranslateError: true})
+	db, _ = gbatis.Open(tests.DummyDialector{TranslatedErr: translatedErr}, &gbatis.Config{TranslateError: true})
 
 	err = db.AddError(untranslatedErr)
 	if !errors.Is(err, translatedErr) {
@@ -30,11 +30,11 @@ func TestDialectorWithErrorTranslatorSupport(t *testing.T) {
 
 func TestSupportedDialectorWithErrDuplicatedKey(t *testing.T) {
 	type City struct {
-		gobatis.Model
-		Name string `gobatis:"unique"`
+		gbatis.Model
+		Name string `gbatis:"unique"`
 	}
 
-	db, err := OpenTestConnection(&gobatis.Config{TranslateError: true})
+	db, err := OpenTestConnection(&gbatis.Config{TranslateError: true})
 	if err != nil {
 		t.Fatalf("failed to connect database, got error %v", err)
 	}
@@ -56,8 +56,8 @@ func TestSupportedDialectorWithErrDuplicatedKey(t *testing.T) {
 	}
 
 	err = db.Create(&City{Name: "Kabul"}).Error
-	if !errors.Is(err, gobatis.ErrDuplicatedKey) {
-		t.Fatalf("expected err: %v got err: %v", gobatis.ErrDuplicatedKey, err)
+	if !errors.Is(err, gbatis.ErrDuplicatedKey) {
+		t.Fatalf("expected err: %v got err: %v", gbatis.ErrDuplicatedKey, err)
 	}
 }
 
@@ -65,18 +65,18 @@ func TestSupportedDialectorWithErrForeignKeyViolated(t *testing.T) {
 	tidbSkip(t, "not support the foreign key feature")
 
 	type City struct {
-		gobatis.Model
-		Name string `gobatis:"unique"`
+		gbatis.Model
+		Name string `gbatis:"unique"`
 	}
 
 	type Museum struct {
-		gobatis.Model
-		Name   string `gobatis:"unique"`
+		gbatis.Model
+		Name   string `gbatis:"unique"`
 		CityID uint
-		City   City `gobatis:"Constraint:OnUpdate:CASCADE,OnDelete:CASCADE;FOREIGNKEY:CityID;References:ID"`
+		City   City `gbatis:"Constraint:OnUpdate:CASCADE,OnDelete:CASCADE;FOREIGNKEY:CityID;References:ID"`
 	}
 
-	db, err := OpenTestConnection(&gobatis.Config{TranslateError: true})
+	db, err := OpenTestConnection(&gbatis.Config{TranslateError: true})
 	if err != nil {
 		t.Fatalf("failed to connect database, got error %v", err)
 	}
@@ -105,7 +105,7 @@ func TestSupportedDialectorWithErrForeignKeyViolated(t *testing.T) {
 	}
 
 	err = db.Create(&Museum{Name: "Dungeon", CityID: 123}).Error
-	if !errors.Is(err, gobatis.ErrForeignKeyViolated) {
-		t.Fatalf("expected err: %v got err: %v", gobatis.ErrForeignKeyViolated, err)
+	if !errors.Is(err, gbatis.ErrForeignKeyViolated) {
+		t.Fatalf("expected err: %v got err: %v", gbatis.ErrForeignKeyViolated, err)
 	}
 }

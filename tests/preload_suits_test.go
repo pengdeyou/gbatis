@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
 func toJSONString(v interface{}) []byte {
@@ -53,7 +53,7 @@ func TestNestedPreload1(t *testing.T) {
 		t.Errorf("got %s; want %s", toJSONString(got), toJSONString(want))
 	}
 
-	if err := DB.Preload("Level2").Preload("Level2.Level1").First(&got, "name = ?", "not_found").Error; err != gobatis.ErrRecordNotFound {
+	if err := DB.Preload("Level2").Preload("Level2.Level1").First(&got, "name = ?", "not_found").Error; err != gbatis.ErrRecordNotFound {
 		t.Error(err)
 	}
 }
@@ -597,7 +597,7 @@ type LevelB3 struct {
 	Value     string
 	LevelB1ID sql.NullInt64
 	LevelB1   *LevelB1
-	LevelB2s  []*LevelB2 `gobatis:"many2many:levelb1_levelb3_levelb2s" json:",omitempty"`
+	LevelB2s  []*LevelB2 `gbatis:"many2many:levelb1_levelb3_levelb2s" json:",omitempty"`
 }
 
 func TestNestedPreload11(t *testing.T) {
@@ -698,15 +698,15 @@ func TestManyToManyPreloadWithMultiPrimaryKeys(t *testing.T) {
 
 	type (
 		Level1 struct {
-			ID           uint   `gobatis:"primary_key;"`
-			LanguageCode string `gobatis:"primary_key"`
+			ID           uint   `gbatis:"primary_key;"`
+			LanguageCode string `gbatis:"primary_key"`
 			Value        string
 		}
 		Level2 struct {
-			ID           uint   `gobatis:"primary_key;"`
-			LanguageCode string `gobatis:"primary_key"`
+			ID           uint   `gbatis:"primary_key;"`
+			LanguageCode string `gbatis:"primary_key"`
 			Value        string
-			Level1s      []Level1 `gobatis:"many2many:levels;"`
+			Level1s      []Level1 `gbatis:"many2many:levels;"`
 		}
 	)
 
@@ -790,7 +790,7 @@ func TestManyToManyPreloadForNestedPointer(t *testing.T) {
 		Level2 struct {
 			ID      uint
 			Value   string
-			Level1s []*Level1 `gobatis:"many2many:levels;"`
+			Level1s []*Level1 `gbatis:"many2many:levels;"`
 		}
 		Level3 struct {
 			ID       uint
@@ -891,12 +891,12 @@ func TestNestedManyToManyPreload(t *testing.T) {
 		Level2 struct {
 			ID      uint
 			Value   string
-			Level1s []*Level1 `gobatis:"many2many:level1_level2;"`
+			Level1s []*Level1 `gbatis:"many2many:level1_level2;"`
 		}
 		Level3 struct {
 			ID      uint
 			Value   string
-			Level2s []Level2 `gobatis:"many2many:level2_level3;"`
+			Level2s []Level2 `gbatis:"many2many:level2_level3;"`
 		}
 	)
 
@@ -938,7 +938,7 @@ func TestNestedManyToManyPreload(t *testing.T) {
 		t.Errorf("got %s; want %s", toJSONString(got), toJSONString(want))
 	}
 
-	if err := DB.Preload("Level2s.Level1s").First(&got, "value = ?", "not_found").Error; err != gobatis.ErrRecordNotFound {
+	if err := DB.Preload("Level2s.Level1s").First(&got, "value = ?", "not_found").Error; err != gbatis.ErrRecordNotFound {
 		t.Error(err)
 	}
 }
@@ -952,7 +952,7 @@ func TestNestedManyToManyPreload2(t *testing.T) {
 		Level2 struct {
 			ID      uint
 			Value   string
-			Level1s []*Level1 `gobatis:"many2many:level1_level2;"`
+			Level1s []*Level1 `gbatis:"many2many:level1_level2;"`
 		}
 		Level3 struct {
 			ID       uint
@@ -993,7 +993,7 @@ func TestNestedManyToManyPreload2(t *testing.T) {
 		t.Errorf("got %s; want %s", toJSONString(got), toJSONString(want))
 	}
 
-	if err := DB.Preload("Level2.Level1s").First(&got, "value = ?", "not_found").Error; err != gobatis.ErrRecordNotFound {
+	if err := DB.Preload("Level2.Level1s").First(&got, "value = ?", "not_found").Error; err != gbatis.ErrRecordNotFound {
 		t.Error(err)
 	}
 }
@@ -1007,7 +1007,7 @@ func TestNestedManyToManyPreload3(t *testing.T) {
 		Level2 struct {
 			ID      uint
 			Value   string
-			Level1s []*Level1 `gobatis:"many2many:level1_level2;"`
+			Level1s []*Level1 `gbatis:"many2many:level1_level2;"`
 		}
 		Level3 struct {
 			ID       uint
@@ -1059,7 +1059,7 @@ func TestNestedManyToManyPreload3(t *testing.T) {
 	}
 
 	var gots []*Level3
-	if err := DB.Preload("Level2.Level1s", func(db *gobatis.DB) *gobatis.DB {
+	if err := DB.Preload("Level2.Level1s", func(db *gbatis.DB) *gbatis.DB {
 		return db.Order("level1.id ASC")
 	}).Find(&gots).Error; err != nil {
 		t.Error(err)
@@ -1079,7 +1079,7 @@ func TestNestedManyToManyPreload3ForStruct(t *testing.T) {
 		Level2 struct {
 			ID      uint
 			Value   string
-			Level1s []Level1 `gobatis:"many2many:level1_level2;"`
+			Level1s []Level1 `gbatis:"many2many:level1_level2;"`
 		}
 		Level3 struct {
 			ID       uint
@@ -1132,7 +1132,7 @@ func TestNestedManyToManyPreload3ForStruct(t *testing.T) {
 	}
 
 	var gots []*Level3
-	if err := DB.Preload("Level2.Level1s", func(db *gobatis.DB) *gobatis.DB {
+	if err := DB.Preload("Level2.Level1s", func(db *gbatis.DB) *gbatis.DB {
 		return db.Order("level1.id ASC")
 	}).Find(&gots).Error; err != nil {
 		t.Error(err)
@@ -1158,12 +1158,12 @@ func TestNestedManyToManyPreload4(t *testing.T) {
 		Level2 struct {
 			ID      uint
 			Value   string
-			Level3s []*Level3 `gobatis:"many2many:level2_level3;"`
+			Level3s []*Level3 `gbatis:"many2many:level2_level3;"`
 		}
 		Level1 struct {
 			ID      uint
 			Value   string
-			Level2s []*Level2 `gobatis:"many2many:level1_level2;"`
+			Level2s []*Level2 `gbatis:"many2many:level1_level2;"`
 		}
 	)
 
@@ -1206,7 +1206,7 @@ func TestManyToManyPreloadForPointer(t *testing.T) {
 		Level2 struct {
 			ID      uint
 			Value   string
-			Level1s []*Level1 `gobatis:"many2many:levels;"`
+			Level1s []*Level1 `gbatis:"many2many:levels;"`
 		}
 	)
 
@@ -1355,7 +1355,7 @@ func TestNilPointerSlice2(t *testing.T) {
 		}
 		Level2 struct {
 			ID      uint
-			Level3s []*Level3 `gobatis:"many2many:level2_level3s"`
+			Level3s []*Level3 `gbatis:"many2many:level2_level3s"`
 		}
 		Level1 struct {
 			ID       uint
@@ -1480,7 +1480,7 @@ func TestPreloadManyToManyCallbacks(t *testing.T) {
 		Level1 struct {
 			ID      uint
 			Name    string
-			Level2s []Level2 `gobatis:"many2many:level1_level2s"`
+			Level2s []Level2 `gbatis:"many2many:level1_level2s"`
 		}
 	)
 
@@ -1499,7 +1499,7 @@ func TestPreloadManyToManyCallbacks(t *testing.T) {
 	DB.Save(&lvl)
 
 	var called int64
-	DB.Callback().Query().After("gobatis:query").Register("TestPreloadManyToManyCallbacks", func(_ *gobatis.DB) {
+	DB.Callback().Query().After("gbatis:query").Register("TestPreloadManyToManyCallbacks", func(_ *gbatis.DB) {
 		atomic.AddInt64(&called, 1)
 	})
 

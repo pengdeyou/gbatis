@@ -9,10 +9,10 @@ import (
 	"fmt"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/driver/mysql"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/driver/mysql"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 // JSONMap defined JSON data type, need to implements driver.Valuer, sql.Scanner interface
@@ -68,13 +68,13 @@ func (m *JSONMap) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// GoBatisDataType gobatis common data type
+// GoBatisDataType gbatis common data type
 func (m JSONMap) GoBatisDataType() string {
 	return "jsonmap"
 }
 
-// GoBatisDBDataType gobatis db data type
-func (JSONMap) GoBatisDBDataType(db *gobatis.DB, field *schema.Field) string {
+// GoBatisDBDataType gbatis db data type
+func (JSONMap) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	switch db.Dialector.Name() {
 	case "sqlite":
 		return "JSON"
@@ -88,13 +88,13 @@ func (JSONMap) GoBatisDBDataType(db *gobatis.DB, field *schema.Field) string {
 	return ""
 }
 
-func (jm JSONMap) GoBatisValue(ctx context.Context, db *gobatis.DB) clause.Expr {
+func (jm JSONMap) GoBatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
 	data, _ := jm.MarshalJSON()
 	switch db.Dialector.Name() {
 	case "mysql":
 		if v, ok := db.Dialector.(*mysql.Dialector); ok && !strings.Contains(v.ServerVersion, "MariaDB") {
-			return gobatis.Expr("CAST(? AS JSON)", string(data))
+			return gbatis.Expr("CAST(? AS JSON)", string(data))
 		}
 	}
-	return gobatis.Expr("?", string(data))
+	return gbatis.Expr("?", string(data))
 }

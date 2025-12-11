@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"gitee.com/gobatis/gobatis/clause"
+	"gitee.com/gbatis/gbatis/clause"
 )
 
 // reg match english letters and midline

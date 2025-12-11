@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestDelete(t *testing.T) {

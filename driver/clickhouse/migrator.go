@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/migrator"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/migrator"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 // Errors enumeration
@@ -44,7 +44,7 @@ func (m Migrator) FullDataTypeOf(field *schema.Field) (expr clause.Expr) {
 	// Build DEFAULT clause after DataTypeOf() expression optionally
 	if field.HasDefaultValue && (field.DefaultValueInterface != nil || field.DefaultValue != "") {
 		if field.DefaultValueInterface != nil {
-			defaultStmt := &gobatis.Statement{Vars: []interface{}{field.DefaultValueInterface}}
+			defaultStmt := &gbatis.Statement{Vars: []interface{}{field.DefaultValueInterface}}
 			m.Dialector.BindVarTo(defaultStmt, defaultStmt, field.DefaultValueInterface)
 			expr.SQL += " DEFAULT " + m.Dialector.Explain(defaultStmt.SQL.String(), field.DefaultValueInterface)
 		} else if field.DefaultValue != "(-)" {
@@ -82,8 +82,8 @@ func (m Migrator) FullDataTypeOf(field *schema.Field) (expr clause.Expr) {
 
 func (m Migrator) CreateTable(models ...interface{}) error {
 	for _, model := range m.ReorderModels(models, false) {
-		tx := m.DB.Session(new(gobatis.Session))
-		if err := m.RunWithValue(model, func(stmt *gobatis.Statement) (err error) {
+		tx := m.DB.Session(new(gbatis.Session))
+		if err := m.RunWithValue(model, func(stmt *gbatis.Statement) (err error) {
 			var (
 				createTableSQL = "CREATE TABLE ?%s(%s %s %s) %s"
 				args           = []interface{}{clause.Table{Name: stmt.Table}}
@@ -131,7 +131,7 @@ func (m Migrator) CreateTable(models ...interface{}) error {
 				// as MergeTree(...) parameters. But somehow it complained.
 				// Note that primary key doesn't ensure uniqueness
 
-				// Get indexing type `gobatis:"index,type:minmax"`
+				// Get indexing type `gbatis:"index,type:minmax"`
 				// Choice: minmax | set(n) | ngrambf_v1(n, size, hash, seed) | bloomfilter()
 				indexType := m.Dialector.DefaultIndexType
 				if index.Type != "" {
@@ -156,12 +156,12 @@ func (m Migrator) CreateTable(models ...interface{}) error {
 
 			// Step 4. Finally assemble CREATE TABLE ... SQL string
 			engineOpts := m.Dialector.DefaultTableEngineOpts
-			if tableOption, ok := m.DB.Get("gobatis:table_options"); ok {
+			if tableOption, ok := m.DB.Get("gbatis:table_options"); ok {
 				engineOpts = fmt.Sprint(tableOption)
 			}
 
 			clusterOpts := ""
-			if clusterOption, ok := m.DB.Get("gobatis:table_cluster_options"); ok {
+			if clusterOption, ok := m.DB.Get("gbatis:table_cluster_options"); ok {
 				clusterOpts = " " + fmt.Sprint(clusterOption) + " "
 			}
 
@@ -179,7 +179,7 @@ func (m Migrator) CreateTable(models ...interface{}) error {
 
 func (m Migrator) HasTable(value interface{}) bool {
 	var count int64
-	m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		currentDatabase := m.DB.Migrator().CurrentDatabase()
 		return m.DB.Raw(
 			"SELECT count(*) FROM system.tables WHERE database = ? AND name = ? AND is_temporary = ?",
@@ -199,10 +199,10 @@ func (m Migrator) GetTables() (tableList []string, err error) {
 // Columns
 
 func (m Migrator) AddColumn(value interface{}, field string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if field := stmt.Schema.LookUpField(field); field != nil {
 			clusterOpts := ""
-			if clusterOption, ok := m.DB.Get("gobatis:table_cluster_options"); ok {
+			if clusterOption, ok := m.DB.Get("gbatis:table_cluster_options"); ok {
 				clusterOpts = " " + fmt.Sprint(clusterOption) + " "
 			}
 			sQL := fmt.Sprintf("ALTER TABLE ? %s ADD COLUMN ? ?", clusterOpts)
@@ -217,12 +217,12 @@ func (m Migrator) AddColumn(value interface{}, field string) error {
 }
 
 func (m Migrator) DropColumn(value interface{}, name string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if field := stmt.Schema.LookUpField(name); field != nil {
 			name = field.DBName
 		}
 		clusterOpts := ""
-		if clusterOption, ok := m.DB.Get("gobatis:table_cluster_options"); ok {
+		if clusterOption, ok := m.DB.Get("gbatis:table_cluster_options"); ok {
 			clusterOpts = " " + fmt.Sprint(clusterOption) + " "
 		}
 		sQL := fmt.Sprintf("ALTER TABLE ? %s DROP COLUMN ?", clusterOpts)
@@ -234,10 +234,10 @@ func (m Migrator) DropColumn(value interface{}, name string) error {
 }
 
 func (m Migrator) AlterColumn(value interface{}, field string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if field := stmt.Schema.LookUpField(field); field != nil {
 			clusterOpts := ""
-			if clusterOption, ok := m.DB.Get("gobatis:table_cluster_options"); ok {
+			if clusterOption, ok := m.DB.Get("gbatis:table_cluster_options"); ok {
 				clusterOpts = " " + fmt.Sprint(clusterOption) + " "
 			}
 			sQL := fmt.Sprintf("ALTER TABLE ? %s MODIFY COLUMN ? ?", clusterOpts)
@@ -255,7 +255,7 @@ func (m Migrator) AlterColumn(value interface{}, field string) error {
 // NOTE: Only supported after ClickHouse 20.4 and above.
 // See: https://github.com/ClickHouse/ClickHouse/issues/146
 func (m Migrator) RenameColumn(value interface{}, oldName, newName string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if !m.Dialector.DontSupportRenameColumn {
 			var field *schema.Field
 			if f := stmt.Schema.LookUpField(oldName); f != nil {
@@ -268,7 +268,7 @@ func (m Migrator) RenameColumn(value interface{}, oldName, newName string) error
 			}
 			if field != nil {
 				clusterOpts := ""
-				if clusterOption, ok := m.DB.Get("gobatis:table_cluster_options"); ok {
+				if clusterOption, ok := m.DB.Get("gbatis:table_cluster_options"); ok {
 					clusterOpts = " " + fmt.Sprint(clusterOption) + " "
 				}
 				sQL := fmt.Sprintf("ALTER TABLE ? %s RENAME COLUMN ? TO ?", clusterOpts)
@@ -287,7 +287,7 @@ func (m Migrator) RenameColumn(value interface{}, oldName, newName string) error
 
 func (m Migrator) HasColumn(value interface{}, field string) bool {
 	var count int64
-	m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		currentDatabase := m.DB.Migrator().CurrentDatabase()
 		name := field
 
@@ -306,11 +306,11 @@ func (m Migrator) HasColumn(value interface{}, field string) bool {
 	return count > 0
 }
 
-// ColumnTypes return columnTypes []gobatis.ColumnType and execErr error
-func (m Migrator) ColumnTypes(value interface{}) ([]gobatis.ColumnType, error) {
-	columnTypes := make([]gobatis.ColumnType, 0)
-	execErr := m.RunWithValue(value, func(stmt *gobatis.Statement) (err error) {
-		rows, err := m.DB.Session(&gobatis.Session{}).Table(stmt.Table).Limit(1).Rows()
+// ColumnTypes return columnTypes []gbatis.ColumnType and execErr error
+func (m Migrator) ColumnTypes(value interface{}) ([]gbatis.ColumnType, error) {
+	columnTypes := make([]gbatis.ColumnType, 0)
+	execErr := m.RunWithValue(value, func(stmt *gbatis.Statement) (err error) {
+		rows, err := m.DB.Session(&gbatis.Session{}).Table(stmt.Table).Limit(1).Rows()
 		if err != nil {
 			return err
 		}
@@ -402,7 +402,7 @@ func (m Migrator) ColumnTypes(value interface{}) ([]gobatis.ColumnType, error) {
 
 // Indexes
 
-func (m Migrator) BuildIndexOptions(opts []schema.IndexOption, stmt *gobatis.Statement) (results []interface{}) {
+func (m Migrator) BuildIndexOptions(opts []schema.IndexOption, stmt *gbatis.Statement) (results []interface{}) {
 	for _, indexOpt := range opts {
 		str := stmt.Quote(indexOpt.DBName)
 		if indexOpt.Expression != "" {
@@ -414,7 +414,7 @@ func (m Migrator) BuildIndexOptions(opts []schema.IndexOption, stmt *gobatis.Sta
 }
 
 func (m Migrator) CreateIndex(value interface{}, name string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if index := stmt.Schema.LookIndex(name); index != nil {
 			opts := m.BuildIndexOptions(index.Fields, stmt)
 			values := []interface{}{
@@ -423,7 +423,7 @@ func (m Migrator) CreateIndex(value interface{}, name string) error {
 				opts,
 			}
 
-			// Get indexing type `gobatis:"index,type:minmax"`
+			// Get indexing type `gbatis:"index,type:minmax"`
 			// Choice: minmax | set(n) | ngrambf_v1(n, size, hash, seed) | bloomfilter()
 			indexType := m.Dialector.DefaultIndexType
 			if index.Type != "" {
@@ -448,7 +448,7 @@ func (m Migrator) RenameIndex(value interface{}, oldName, newName string) error 
 }
 
 func (m Migrator) DropIndex(value interface{}, name string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if stmt.Schema != nil {
 			if idx := stmt.Schema.LookIndex(name); idx != nil {
 				name = idx.Name
@@ -463,7 +463,7 @@ func (m Migrator) DropIndex(value interface{}, name string) error {
 
 func (m Migrator) HasIndex(value interface{}, name string) bool {
 	var count int
-	m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		currentDatabase := m.DB.Migrator().CurrentDatabase()
 
 		if idx := stmt.Schema.LookIndex(name); idx != nil {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/gobatis/gobatis/logger"
+	"gitee.com/gbatis/gbatis/logger"
 	"github.com/jinzhu/now"
 )
 

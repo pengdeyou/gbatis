@@ -1,14 +1,14 @@
 # GoBatis
 
 <p align="center">
-  <a href="https://gitee.com/gobatis/gobatis">
+  <a href="https://gitee.com/gbatis/gbatis">
     <img src="https://img.shields.io/badge/GoBatis-ORM%20Library-blue?style=for-the-badge&logo=go" alt="GoBatis">
   </a>
-  <a href="https://gitee.com/gobatis/gobatis">
+  <a href="https://gitee.com/gbatis/gbatis">
     <img src="https://img.shields.io/badge/Version-1.0.0-green?style=for-the-badge" alt="Version">
   </a>
-  <a href="https://github.com/go-gobatis/gobatis/actions">
-    <img src="https://img.shields.io/github/workflow/status/go-gobatis/gobatis/tests?branch=master&style=for-the-badge" alt="CI Status">
+  <a href="https://github.com/go-gbatis/gbatis/actions">
+    <img src="https://img.shields.io/github/workflow/status/go-gbatis/gbatis/tests?branch=master&style=for-the-badge" alt="CI Status">
   </a>
 </p>
 
@@ -54,7 +54,7 @@
 ## 📦 安装
 
 ```bash
-go get gitee.com/gobatis/gobatis
+go get gitee.com/gbatis/gbatis
 ```
 
 ## 🚀 快速开始
@@ -68,13 +68,13 @@ import (
     "fmt"
     "log"
 
-    "gitee.com/gobatis/gobatis"
-    "gitee.com/gobatis/gobatis/driver/mysql"
+    "gitee.com/gbatis/gbatis"
+    "gitee.com/gbatis/gbatis/driver/mysql"
 )
 
 func main() {
     // 连接 MySQL 数据库
-    db, err := gobatis.Open(mysql.Open("user:password@tcp(localhost:3306)/dbname?charset=utf8&parseTime=True&loc=Local"), &gobatis.Config{})
+    db, err := gbatis.Open(mysql.Open("user:password@tcp(localhost:3306)/dbname?charset=utf8&parseTime=True&loc=Local"), &gbatis.Config{})
     if err != nil {
         log.Fatal("Failed to connect database:", err)
     }
@@ -98,30 +98,30 @@ func main() {
 
 ```go
 type User struct {
-    ID        uint      `gobatis:"primaryKey;column:id"`
-    Name      string    `gobatis:"column:name;size:100"`
-    Email     string    `gobatis:"column:email;size:100;uniqueIndex"`
-    Age       int       `gobatis:"column:age"`
-    Status    int       `gobatis:"column:status;default:1"`
-    CreatedAt time.Time `gobatis:"column:created_at;autoCreateTime"`
-    UpdatedAt time.Time `gobatis:"column:updated_at;autoUpdateTime"`
+    ID        uint      `gbatis:"primaryKey;column:id"`
+    Name      string    `gbatis:"column:name;size:100"`
+    Email     string    `gbatis:"column:email;size:100;uniqueIndex"`
+    Age       int       `gbatis:"column:age"`
+    Status    int       `gbatis:"column:status;default:1"`
+    CreatedAt time.Time `gbatis:"column:created_at;autoCreateTime"`
+    UpdatedAt time.Time `gbatis:"column:updated_at;autoUpdateTime"`
 
     // 关联关系
-    Orders   []Order   `gobatis:"foreignKey:UserID"`
-    Profile  *Profile  `gobatis:"foreignKey:UserID"`
+    Orders   []Order   `gbatis:"foreignKey:UserID"`
+    Profile  *Profile  `gbatis:"foreignKey:UserID"`
 }
 
 type Order struct {
-    ID     uint    `gobatis:"primaryKey;column:id"`
-    UserID uint    `gobatis:"column:user_id"`
-    Amount float64 `gobatis:"column:amount"`
+    ID     uint    `gbatis:"primaryKey;column:id"`
+    UserID uint    `gbatis:"column:user_id"`
+    Amount float64 `gbatis:"column:amount"`
 }
 
 type Profile struct {
-    ID      uint   `gobatis:"primaryKey;column:id"`
-    UserID  uint   `gobatis:"column:user_id;uniqueIndex"`
-    Phone   string `gobatis:"column:phone"`
-    Address string `gobatis:"column:address"`
+    ID      uint   `gbatis:"primaryKey;column:id"`
+    UserID  uint   `gbatis:"column:user_id;uniqueIndex"`
+    Phone   string `gbatis:"column:phone"`
+    Address string `gbatis:"column:address"`
 }
 ```
 
@@ -159,7 +159,7 @@ db.Delete(&foundUser)
 ### 5. QueryWrapper 使用
 
 ```go
-import "gitee.com/gobatis/gobatis/baseMapper"
+import "gitee.com/gbatis/gbatis/baseMapper"
 
 // 初始化 BaseMapper
 baseMapper.Init(db)
@@ -220,7 +220,7 @@ users, _ := userMapper.SelectList(q)
 ### 分页查询
 
 ```go
-import "gitee.com/gobatis/gobatis/metadata"
+import "gitee.com/gbatis/gbatis/metadata"
 
 // 标准分页
 page := &metadata.Page[User]{
@@ -238,11 +238,11 @@ result, _ := userMapper.SelectStreamingPage(streamingPage, q)
 
 | 数据库 | 驱动包 | 状态 |
 |--------|--------|------|
-| MySQL | `gitee.com/gobatis/gobatis/driver/mysql` | ✅ 完全支持 |
-| PostgreSQL | `gitee.com/gobatis/gobatis/driver/postgres` | ✅ 完全支持 |
-| SQLite | `gitee.com/gobatis/gobatis/driver/sqlite` | ✅ 完全支持 |
-| SQL Server | `gitee.com/gobatis/gobatis/driver/sqlserver` | ✅ 完全支持 |
-| ClickHouse | `gitee.com/gobatis/gobatis/driver/clickhouse` | ✅ 完全支持 |
+| MySQL | `gitee.com/gbatis/gbatis/driver/mysql` | ✅ 完全支持 |
+| PostgreSQL | `gitee.com/gbatis/gbatis/driver/postgres` | ✅ 完全支持 |
+| SQLite | `gitee.com/gbatis/gbatis/driver/sqlite` | ✅ 完全支持 |
+| SQL Server | `gitee.com/gbatis/gbatis/driver/sqlserver` | ✅ 完全支持 |
+| ClickHouse | `gitee.com/gbatis/gbatis/driver/clickhouse` | ✅ 完全支持 |
 
 ## 📚 文档
 
@@ -252,8 +252,8 @@ result, _ := userMapper.SelectStreamingPage(streamingPage, q)
 - **[功能总结](QUERY_WRAPPER_SUMMARY.md)** - QueryWrapper 与 MyBatis Plus 对比总结
 
 ### 🔧 **API 文档**
-- **[Go.Dev API 参考](https://pkg.go.dev/gitee.com/gobatis/gobatis)** - 完整的 API 文档
-- **[官方文档](https://gobatis.io)** - 官方文档网站
+- **[Go.Dev API 参考](https://pkg.go.dev/gitee.com/gbatis/gbatis)** - 完整的 API 文档
+- **[官方文档](https://gbatis.io)** - 官方文档网站
 
 ### 🧪 **测试示例**
 - 查看 `tests/` 目录中的测试用例，了解各种使用场景
@@ -264,26 +264,26 @@ result, _ := userMapper.SelectStreamingPage(streamingPage, q)
 ### 代码生成器
 ```bash
 # 安装代码生成工具
-go install gitee.com/gobatis/gobatis/cmd/gobatis@latest
+go install gitee.com/gbatis/gbatis/cmd/gbatis@latest
 
 # 生成模型代码
-gobatis generate -t user -d mysql://user:pass@localhost/db
+gbatis generate -t user -d mysql://user:pass@localhost/db
 ```
 
 ### 数据库工具
 ```bash
 # 数据库迁移
-gobatis migrate up
-gobatis migrate down
+gbatis migrate up
+gbatis migrate down
 
 # 数据库种子数据
-gobatis seed run
+gbatis seed run
 ```
 
 ## 🎨 项目结构
 
 ```
-gobatis/
+gbatis/
 ├── baseMapper/          # BaseMapper 实现，类似 MyBatis Plus
 ├── callback/            # 回调钩子机制
 ├── clause/              # SQL 子句构建
@@ -314,7 +314,7 @@ db.Preload("Orders", "amount > ?", 100).Find(&users)
 ### 事务处理
 ```go
 // 自动事务
-err := db.Transaction(func(tx *gobatis.DB) error {
+err := db.Transaction(func(tx *gbatis.DB) error {
     if err := tx.Create(&user).Error; err != nil {
         return err // 自动回滚
     }
@@ -398,8 +398,8 @@ result := db.Exec("UPDATE users SET age = age + 1 WHERE status = ?", 1)
 
 感谢所有为 GoBatis 做出贡献的开发者！
 
-<a href="https://github.com/go-gobatis/gobatis/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=go-gobatis/gobatis" />
+<a href="https://github.com/go-gbatis/gbatis/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=go-gbatis/gbatis" />
 </a>
 
 ## 📄 许可证
@@ -415,9 +415,9 @@ result := db.Exec("UPDATE users SET age = age + 1 WHERE status = ?", 1)
 ## 📞 联系我们
 
 - 📧 **邮箱**: peng.deyou@gmail.com
-- 🐛 **Issues**: [GitHub Issues](https://github.com/go-gobatis/gobatis/issues)
-- 💬 **讨论**: [GitHub Discussions](https://github.com/go-gobatis/gobatis/discussions)
-- 📖 **文档**: [官方文档](https://gobatis.io)
+- 🐛 **Issues**: [GitHub Issues](https://github.com/go-gbatis/gbatis/issues)
+- 💬 **讨论**: [GitHub Discussions](https://github.com/go-gbatis/gbatis/discussions)
+- 📖 **文档**: [官方文档](https://gbatis.io)
 
 ---
 

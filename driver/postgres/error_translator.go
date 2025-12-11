@@ -3,17 +3,17 @@ package postgres
 import (
 	"encoding/json"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// The error codes to map PostgreSQL errors to gobatis errors, here is the PostgreSQL error codes reference https://www.postgresql.org/docs/current/errcodes-appendix.html.
+// The error codes to map PostgreSQL errors to gbatis errors, here is the PostgreSQL error codes reference https://www.postgresql.org/docs/current/errcodes-appendix.html.
 var errCodes = map[string]error{
-	"23505": gobatis.ErrDuplicatedKey,
-	"23503": gobatis.ErrForeignKeyViolated,
-	"42703": gobatis.ErrInvalidField,
-	"23514": gobatis.ErrCheckConstraintViolated,
+	"23505": gbatis.ErrDuplicatedKey,
+	"23503": gbatis.ErrForeignKeyViolated,
+	"42703": gbatis.ErrInvalidField,
+	"23514": gbatis.ErrCheckConstraintViolated,
 }
 
 type ErrMessage struct {
@@ -22,8 +22,8 @@ type ErrMessage struct {
 	Message  string
 }
 
-// Translate it will translate the error to native gobatis errors.
-// Since currently gobatis supporting both pgx and pg drivers, only checking for pgx PgError types is not enough for translating errors, so we have additional error json marshal fallback.
+// Translate it will translate the error to native gbatis errors.
+// Since currently gbatis supporting both pgx and pg drivers, only checking for pgx PgError types is not enough for translating errors, so we have additional error json marshal fallback.
 func (dialector Dialector) Translate(err error) error {
 	if pgErr, ok := err.(*pgconn.PgError); ok {
 		if translatedErr, found := errCodes[pgErr.Code]; found {

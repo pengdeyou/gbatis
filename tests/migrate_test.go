@@ -12,16 +12,16 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis/driver/postgres"
+	"gitee.com/gbatis/gbatis/driver/postgres"
 	"github.com/stretchr/testify/assert"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/logger"
-	"gitee.com/gobatis/gobatis/migrator"
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/logger"
+	"gitee.com/gbatis/gbatis/migrator"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestMigrate(t *testing.T) {
@@ -61,7 +61,7 @@ func TestMigrate(t *testing.T) {
 		}
 	}
 
-	DB.Scopes(func(db *gobatis.DB) *gobatis.DB {
+	DB.Scopes(func(db *gbatis.DB) *gbatis.DB {
 		return db.Table("ccc")
 	}).Migrator().CreateTable(&Company{})
 
@@ -114,7 +114,7 @@ func TestAutoMigrateInt8PG(t *testing.T) {
 	}
 
 	// make new session to set custom logger tracer
-	session := DB.Session(&gobatis.Session{Logger: tracer})
+	session := DB.Session(&gbatis.Session{Logger: tracer})
 
 	// The second AutoMigrate to catch an error
 	if err := session.AutoMigrate(&MigrateInt{}); err != nil {
@@ -148,7 +148,7 @@ func TestSmartMigrateColumn(t *testing.T) {
 		ID       uint
 		Name     string
 		Salary   float64
-		Birthday time.Time `gobatis:"precision:4"`
+		Birthday time.Time `gbatis:"precision:4"`
 	}
 
 	DB.Migrator().DropTable(&UserMigrateColumn{})
@@ -157,10 +157,10 @@ func TestSmartMigrateColumn(t *testing.T) {
 
 	type UserMigrateColumn2 struct {
 		ID                  uint
-		Name                string    `gobatis:"size:128"`
-		Salary              float64   `gobatis:"precision:2"`
-		Birthday            time.Time `gobatis:"precision:2"`
-		NameIgnoreMigration string    `gobatis:"size:100"`
+		Name                string    `gbatis:"size:128"`
+		Salary              float64   `gbatis:"precision:2"`
+		Birthday            time.Time `gbatis:"precision:2"`
+		NameIgnoreMigration string    `gbatis:"size:100"`
 	}
 
 	if err := DB.Table("user_migrate_columns").AutoMigrate(&UserMigrateColumn2{}); err != nil {
@@ -191,10 +191,10 @@ func TestSmartMigrateColumn(t *testing.T) {
 
 	type UserMigrateColumn3 struct {
 		ID                  uint
-		Name                string    `gobatis:"size:256"`
-		Salary              float64   `gobatis:"precision:3"`
-		Birthday            time.Time `gobatis:"precision:3"`
-		NameIgnoreMigration string    `gobatis:"size:128;-:migration"`
+		Name                string    `gbatis:"size:256"`
+		Salary              float64   `gbatis:"precision:3"`
+		Birthday            time.Time `gbatis:"precision:3"`
+		NameIgnoreMigration string    `gbatis:"size:128;-:migration"`
 	}
 
 	if err := DB.Table("user_migrate_columns").AutoMigrate(&UserMigrateColumn3{}); err != nil {
@@ -230,8 +230,8 @@ func TestSmartMigrateColumn(t *testing.T) {
 
 func TestMigrateWithColumnComment(t *testing.T) {
 	type UserWithColumnComment struct {
-		gobatis.Model
-		Name string `gobatis:"size:111;comment:this is a 字段"`
+		gbatis.Model
+		Name string `gbatis:"size:111;comment:this is a 字段"`
 	}
 
 	if err := DB.Migrator().DropTable(&UserWithColumnComment{}); err != nil {
@@ -249,8 +249,8 @@ func TestMigrateWithIndexComment(t *testing.T) {
 	}
 
 	type UserWithIndexComment struct {
-		gobatis.Model
-		Name string `gobatis:"size:111;index:,comment:这是一个index"`
+		gbatis.Model
+		Name string `gbatis:"size:111;index:,comment:这是一个index"`
 	}
 
 	if err := DB.Migrator().DropTable(&UserWithIndexComment{}); err != nil {
@@ -265,9 +265,9 @@ func TestMigrateWithIndexComment(t *testing.T) {
 func TestMigrateWithUniqueIndex(t *testing.T) {
 	type UserWithUniqueIndex struct {
 		ID    int
-		Name  string    `gobatis:"size:20;index:idx_name,unique"`
-		Date  time.Time `gobatis:"index:idx_name,unique"`
-		UName string    `gobatis:"uniqueIndex;size:255"`
+		Name  string    `gbatis:"size:20;index:idx_name,unique"`
+		Date  time.Time `gbatis:"index:idx_name,unique"`
+		UName string    `gbatis:"uniqueIndex;size:255"`
 	}
 
 	DB.Migrator().DropTable(&UserWithUniqueIndex{})
@@ -294,7 +294,7 @@ func TestMigrateWithUniqueIndex(t *testing.T) {
 
 func TestMigrateTable(t *testing.T) {
 	type TableStruct struct {
-		gobatis.Model
+		gbatis.Model
 		Name string
 	}
 
@@ -306,7 +306,7 @@ func TestMigrateTable(t *testing.T) {
 	}
 
 	type NewTableStruct struct {
-		gobatis.Model
+		gbatis.Model
 		Name string
 	}
 
@@ -331,8 +331,8 @@ func TestMigrateWithQuotedIndex(t *testing.T) {
 	}
 
 	type QuotedIndexStruct struct {
-		gobatis.Model
-		Name string `gobatis:"size:255;index:AS"` // AS is one of MySQL reserved words
+		gbatis.Model
+		Name string `gbatis:"size:255;index:AS"` // AS is one of MySQL reserved words
 	}
 
 	if err := DB.Migrator().DropTable(&QuotedIndexStruct{}); err != nil {
@@ -346,8 +346,8 @@ func TestMigrateWithQuotedIndex(t *testing.T) {
 
 func TestMigrateIndexes(t *testing.T) {
 	type IndexStruct struct {
-		gobatis.Model
-		Name string `gobatis:"size:255;index"`
+		gbatis.Model
+		Name string `gbatis:"size:255;index"`
 	}
 
 	DB.Migrator().DropTable(&IndexStruct{})
@@ -401,12 +401,12 @@ func TestTiDBMigrateColumns(t *testing.T) {
 
 	// TiDB can't change column constraint and has auto_random feature
 	type ColumnStruct struct {
-		ID    int `gobatis:"primarykey;default:auto_random()"`
+		ID    int `gbatis:"primarykey;default:auto_random()"`
 		Name  string
-		Age   int    `gobatis:"default:18;comment:my age"`
-		Code  string `gobatis:"unique;comment:my code;"`
+		Age   int    `gbatis:"default:18;comment:my age"`
+		Code  string `gbatis:"unique;comment:my code;"`
 		Code2 string
-		Code3 string `gobatis:"unique"`
+		Code3 string `gbatis:"unique"`
 	}
 
 	DB.Migrator().DropTable(&ColumnStruct{})
@@ -416,10 +416,10 @@ func TestTiDBMigrateColumns(t *testing.T) {
 	}
 
 	type ColumnStruct2 struct {
-		ID    int    `gobatis:"primarykey;default:auto_random()"`
-		Name  string `gobatis:"size:100"`
-		Code  string `gobatis:"unique;comment:my code2;default:hello"`
-		Code2 string `gobatis:"comment:my code2;default:hello"`
+		ID    int    `gbatis:"primarykey;default:auto_random()"`
+		Name  string `gbatis:"size:100"`
+		Code  string `gbatis:"unique;comment:my code2;default:hello"`
+		Code2 string `gbatis:"comment:my code2;default:hello"`
 	}
 
 	if err := DB.Table("column_structs").Migrator().AlterColumn(&ColumnStruct{}, "Name"); err != nil {
@@ -433,7 +433,7 @@ func TestTiDBMigrateColumns(t *testing.T) {
 	if columnTypes, err := DB.Migrator().ColumnTypes(&ColumnStruct{}); err != nil {
 		t.Fatalf("no error should returns for ColumnTypes")
 	} else {
-		stmt := &gobatis.Statement{DB: DB}
+		stmt := &gbatis.Statement{DB: DB}
 		stmt.Parse(&ColumnStruct2{})
 
 		for _, columnType := range columnTypes {
@@ -476,7 +476,7 @@ func TestTiDBMigrateColumns(t *testing.T) {
 						columnType)
 				}
 			case "code2":
-				// Code2 string `gobatis:"comment:my code2;default:hello"`
+				// Code2 string `gbatis:"comment:my code2;default:hello"`
 				if v, ok := columnType.DefaultValue(); !ok || v != "hello" {
 					t.Fatalf("column code default value should be correct, name: %v, column: %#v, default value: %v",
 						columnType.Name(), columnType, v)
@@ -490,7 +490,7 @@ func TestTiDBMigrateColumns(t *testing.T) {
 	}
 
 	type NewColumnStruct struct {
-		gobatis.Model
+		gbatis.Model
 		Name    string
 		NewName string
 	}
@@ -540,12 +540,12 @@ func TestMigrateColumns(t *testing.T) {
 	sqlserver := DB.Dialector.Name() == "sqlserver"
 
 	type ColumnStruct struct {
-		gobatis.Model
+		gbatis.Model
 		Name  string
-		Age   int    `gobatis:"default:18;comment:my age"`
-		Code  string `gobatis:"unique;comment:my code;"`
+		Age   int    `gbatis:"default:18;comment:my age"`
+		Code  string `gbatis:"unique;comment:my code;"`
 		Code2 string
-		Code3 string `gobatis:"unique"`
+		Code3 string `gbatis:"unique"`
 	}
 
 	DB.Migrator().DropTable(&ColumnStruct{})
@@ -555,10 +555,10 @@ func TestMigrateColumns(t *testing.T) {
 	}
 
 	type ColumnStruct2 struct {
-		gobatis.Model
-		Name  string `gobatis:"size:100"`
-		Code  string `gobatis:"unique;comment:my code2;default:hello"`
-		Code2 string `gobatis:"unique"`
+		gbatis.Model
+		Name  string `gbatis:"size:100"`
+		Code  string `gbatis:"unique;comment:my code2;default:hello"`
+		Code2 string `gbatis:"unique"`
 		// Code3 string
 	}
 
@@ -573,7 +573,7 @@ func TestMigrateColumns(t *testing.T) {
 	if columnTypes, err := DB.Migrator().ColumnTypes(&ColumnStruct{}); err != nil {
 		t.Fatalf("no error should returns for ColumnTypes")
 	} else {
-		stmt := &gobatis.Statement{DB: DB}
+		stmt := &gbatis.Statement{DB: DB}
 		stmt.Parse(&ColumnStruct2{})
 
 		for _, columnType := range columnTypes {
@@ -630,7 +630,7 @@ func TestMigrateColumns(t *testing.T) {
 	}
 
 	type NewColumnStruct struct {
-		gobatis.Model
+		gbatis.Model
 		Name    string
 		NewName string
 	}
@@ -700,13 +700,13 @@ func TestMigrateConstraint(t *testing.T) {
 }
 
 type DynamicUser struct {
-	gobatis.Model
+	gbatis.Model
 	Name      string
-	CompanyID string `gobatis:"index"`
+	CompanyID string `gbatis:"index"`
 }
 
 // To test auto migrate crate indexes for dynamic table name
-// https://github.com/go-gobatis/gobatis/issues/4752
+// https://github.com/go-gbatis/gbatis/issues/4752
 func TestMigrateIndexesWithDynamicTableName(t *testing.T) {
 	// Create primary table
 	if err := DB.AutoMigrate(&DynamicUser{}); err != nil {
@@ -716,7 +716,7 @@ func TestMigrateIndexesWithDynamicTableName(t *testing.T) {
 	// Create sub tables
 	for _, v := range []string{"01", "02", "03"} {
 		tableName := "dynamic_users_" + v
-		m := DB.Scopes(func(db *gobatis.DB) *gobatis.DB {
+		m := DB.Scopes(func(db *gbatis.DB) *gbatis.DB {
 			return db.Table(tableName)
 		}).Migrator()
 
@@ -739,7 +739,7 @@ func TestMigrateIndexesWithDynamicTableName(t *testing.T) {
 }
 
 // check column order after migration, flaky test
-// https://github.com/go-gobatis/gobatis/issues/4351
+// https://github.com/go-gbatis/gbatis/issues/4351
 func TestMigrateColumnOrder(t *testing.T) {
 	type UserMigrateColumn struct {
 		ID uint
@@ -808,25 +808,25 @@ func TestMigrateColumnOrder(t *testing.T) {
 	}
 }
 
-// https://github.com/go-gobatis/gobatis/issues/5047
+// https://github.com/go-gbatis/gbatis/issues/5047
 func TestMigrateSerialColumn(t *testing.T) {
 	if DB.Dialector.Name() != "postgres" {
 		return
 	}
 
 	type Event struct {
-		ID  uint `gobatis:"primarykey"`
+		ID  uint `gbatis:"primarykey"`
 		UID uint32
 	}
 
 	type Event1 struct {
-		ID  uint   `gobatis:"primarykey"`
-		UID uint32 `gobatis:"not null;autoIncrement"`
+		ID  uint   `gbatis:"primarykey"`
+		UID uint32 `gbatis:"not null;autoIncrement"`
 	}
 
 	type Event2 struct {
-		ID  uint   `gobatis:"primarykey"`
-		UID uint16 `gobatis:"not null;autoIncrement"`
+		ID  uint   `gbatis:"primarykey"`
+		UID uint16 `gbatis:"not null;autoIncrement"`
 	}
 
 	var err error
@@ -870,7 +870,7 @@ func TestMigrateSerialColumn(t *testing.T) {
 	}
 }
 
-// https://github.com/go-gobatis/gobatis/issues/5300
+// https://github.com/go-gbatis/gbatis/issues/5300
 func TestMigrateWithSpecialName(t *testing.T) {
 	var err error
 	err = DB.AutoMigrate(&Coupon{})
@@ -891,12 +891,12 @@ func TestMigrateWithSpecialName(t *testing.T) {
 	AssertEqual(t, true, DB.Migrator().HasTable("coupon_product_2"))
 }
 
-// https://github.com/go-gobatis/gobatis/issues/4760
+// https://github.com/go-gbatis/gbatis/issues/4760
 func TestMigrateAutoIncrement(t *testing.T) {
 	type AutoIncrementStruct struct {
-		ID     int64   `gobatis:"primarykey;autoIncrement"`
-		Field1 uint32  `gobatis:"column:field1"`
-		Field2 float32 `gobatis:"column:field2"`
+		ID     int64   `gbatis:"primarykey;autoIncrement"`
+		Field1 uint32  `gbatis:"column:field1"`
+		Field2 float32 `gbatis:"column:field2"`
 	}
 
 	if err := DB.AutoMigrate(&AutoIncrementStruct{}); err != nil {
@@ -933,20 +933,20 @@ func TestMigrateAutoIncrement(t *testing.T) {
 	AssertEqual(t, newRow.ID, lastID+1)
 }
 
-// https://github.com/go-gobatis/gobatis/issues/5320
+// https://github.com/go-gbatis/gbatis/issues/5320
 func TestPrimarykeyID(t *testing.T) {
 	if DB.Dialector.Name() != "postgres" {
 		return
 	}
 
 	type MissPKLanguage struct {
-		ID   string `gobatis:"type:uuid;default:uuid_generate_v4()"`
+		ID   string `gbatis:"type:uuid;default:uuid_generate_v4()"`
 		Name string
 	}
 
 	type MissPKUser struct {
-		ID              string           `gobatis:"type:uuid;default:uuid_generate_v4()"`
-		MissPKLanguages []MissPKLanguage `gobatis:"many2many:miss_pk_user_languages;"`
+		ID              string           `gbatis:"type:uuid;default:uuid_generate_v4()"`
+		MissPKLanguages []MissPKLanguage `gbatis:"many2many:miss_pk_user_languages;"`
 	}
 
 	var err error
@@ -974,8 +974,8 @@ func TestCurrentTimestamp(t *testing.T) {
 		return
 	}
 	type CurrentTimestampTest struct {
-		ID     string     `gobatis:"primary_key"`
-		TimeAt *time.Time `gobatis:"type:datetime;not null;default:CURRENT_TIMESTAMP;unique"`
+		ID     string     `gbatis:"primary_key"`
+		TimeAt *time.Time `gbatis:"type:datetime;not null;default:CURRENT_TIMESTAMP;unique"`
 	}
 	var err error
 	err = DB.Migrator().DropTable(&CurrentTimestampTest{})
@@ -1002,23 +1002,23 @@ func TestUniqueColumn(t *testing.T) {
 	}
 
 	type UniqueTest struct {
-		ID   string `gobatis:"primary_key"`
-		Name string `gobatis:"unique"`
+		ID   string `gbatis:"primary_key"`
+		Name string `gbatis:"unique"`
 	}
 
 	type UniqueTest2 struct {
-		ID   string `gobatis:"primary_key"`
-		Name string `gobatis:"unique;default:NULL"`
+		ID   string `gbatis:"primary_key"`
+		Name string `gbatis:"unique;default:NULL"`
 	}
 
 	type UniqueTest3 struct {
-		ID   string `gobatis:"primary_key"`
-		Name string `gobatis:"unique;default:''"`
+		ID   string `gbatis:"primary_key"`
+		Name string `gbatis:"unique;default:''"`
 	}
 
 	type UniqueTest4 struct {
-		ID   string `gobatis:"primary_key"`
-		Name string `gobatis:"unique;default:'123'"`
+		ID   string `gbatis:"primary_key"`
+		Name string `gbatis:"unique;default:'123'"`
 	}
 
 	var err error
@@ -1117,7 +1117,7 @@ func TestUniqueColumn(t *testing.T) {
 }
 
 func findColumnType(dest interface{}, columnName string) (
-	foundColumn gobatis.ColumnType, err error,
+	foundColumn gbatis.ColumnType, err error,
 ) {
 	columnTypes, err := DB.Migrator().ColumnTypes(dest)
 	if err != nil {
@@ -1139,7 +1139,7 @@ func TestInvalidCachedPlanSimpleProtocol(t *testing.T) {
 		return
 	}
 
-	db, err := gobatis.Open(postgres.Open(postgresDSN), &gobatis.Config{})
+	db, err := gbatis.Open(postgres.Open(postgresDSN), &gbatis.Config{})
 	if err != nil {
 		t.Errorf("Open err:%v", err)
 	}
@@ -1174,7 +1174,7 @@ func TestInvalidCachedPlanPrepareStmt(t *testing.T) {
 		return
 	}
 
-	db, err := gobatis.Open(postgres.Open(postgresDSN), &gobatis.Config{PrepareStmt: true})
+	db, err := gbatis.Open(postgres.Open(postgresDSN), &gbatis.Config{PrepareStmt: true})
 	if err != nil {
 		t.Errorf("Open err:%v", err)
 	}
@@ -1189,11 +1189,11 @@ func TestInvalidCachedPlanPrepareStmt(t *testing.T) {
 	}
 	type Object2 struct {
 		ID     uint
-		Field1 int `gobatis:"type:int8"`
+		Field1 int `gbatis:"type:int8"`
 	}
 	type Object3 struct {
 		ID     uint
-		Field1 int `gobatis:"type:int4"`
+		Field1 int `gbatis:"type:int4"`
 	}
 	type Object4 struct {
 		ID     uint
@@ -1267,12 +1267,12 @@ func TestInvalidCachedPlanPrepareStmt(t *testing.T) {
 func TestDifferentTypeWithoutDeclaredLength(t *testing.T) {
 	type DiffType struct {
 		ID   uint
-		Name string `gobatis:"type:varchar(20)"`
+		Name string `gbatis:"type:varchar(20)"`
 	}
 
 	type DiffType1 struct {
 		ID   uint
-		Name string `gobatis:"type:text"`
+		Name string `gbatis:"type:text"`
 	}
 
 	var err error
@@ -1310,10 +1310,10 @@ func TestMigrateArrayTypeModel(t *testing.T) {
 
 	type ArrayTypeModel struct {
 		ID              uint
-		Number          string     `gobatis:"type:varchar(51);NOT NULL"`
-		TextArray       []string   `gobatis:"type:text[];NOT NULL"`
-		NestedTextArray [][]string `gobatis:"type:text[][]"`
-		NestedIntArray  [][]int64  `gobatis:"type:integer[3][3]"`
+		Number          string     `gbatis:"type:varchar(51);NOT NULL"`
+		TextArray       []string   `gbatis:"type:text[];NOT NULL"`
+		NestedTextArray [][]string `gbatis:"type:text[][]"`
+		NestedIntArray  [][]int64  `gbatis:"type:integer[3][3]"`
 	}
 
 	var err error
@@ -1340,7 +1340,7 @@ func TestMigrateArrayTypeModel(t *testing.T) {
 }
 
 type mockMigrator struct {
-	gobatis.Migrator
+	gbatis.Migrator
 }
 
 func (mm mockMigrator) AlterColumn(dst interface{}, field string) error {
@@ -1352,7 +1352,7 @@ func (mm mockMigrator) AlterColumn(dst interface{}, field string) error {
 }
 
 func TestMigrateDonotAlterColumn(t *testing.T) {
-	wrapMockMigrator := func(m gobatis.Migrator) mockMigrator {
+	wrapMockMigrator := func(m gbatis.Migrator) mockMigrator {
 		return mockMigrator{
 			Migrator: m,
 		}
@@ -1389,8 +1389,8 @@ func TestMigrateSameEmbeddedFieldName(t *testing.T) {
 	}
 
 	type GameUser struct {
-		gobatis.Model
-		StatAb UserStat `gobatis:"embedded;embeddedPrefix:stat_ab_"`
+		gbatis.Model
+		StatAb UserStat `gbatis:"embedded;embeddedPrefix:stat_ab_"`
 	}
 
 	type UserStat1 struct {
@@ -1402,9 +1402,9 @@ func TestMigrateSameEmbeddedFieldName(t *testing.T) {
 	}
 
 	type GameUser1 struct {
-		gobatis.Model
-		StatAb       UserStat1  `gobatis:"embedded;embeddedPrefix:stat_ab_"`
-		GroundRateRb GroundRate `gobatis:"embedded;embeddedPrefix:rate_ground_rb_"`
+		gbatis.Model
+		StatAb       UserStat1  `gbatis:"embedded;embeddedPrefix:stat_ab_"`
+		GroundRateRb GroundRate `gbatis:"embedded;embeddedPrefix:rate_ground_rb_"`
 	}
 
 	DB.Migrator().DropTable(&GameUser{})
@@ -1429,13 +1429,13 @@ func TestMigrateWithDefaultValue(t *testing.T) {
 
 	type NullModel struct {
 		ID      uint
-		Content string `gobatis:"default:null"`
+		Content string `gbatis:"default:null"`
 	}
 
 	type NullStringModel struct {
 		ID      uint
-		Content string `gobatis:"default:'null'"`
-		Active  bool   `gobatis:"default:false"`
+		Content string `gbatis:"default:'null'"`
+		Active  bool   `gbatis:"default:false"`
 	}
 
 	tableName := "null_string_model"
@@ -1465,7 +1465,7 @@ func TestMigrateWithDefaultValue(t *testing.T) {
 	AssertEqual(t, ok, true)
 
 	// default 'null' -> 'null'
-	session := DB.Session(&gobatis.Session{Logger: Tracer{
+	session := DB.Session(&gbatis.Session{Logger: Tracer{
 		Logger: DB.Config.Logger,
 		Test: func(ctx context.Context, begin time.Time, fc func() (sql string, rowsAffected int64), err error) {
 			sql, _ := fc()
@@ -1502,8 +1502,8 @@ func TestMigrateMySQLWithCustomizedTypes(t *testing.T) {
 	}
 
 	type MyTable struct {
-		Def string `gobatis:"size:512;index:idx_def,unique"`
-		Abc string `gobatis:"size:65000000"`
+		Def string `gbatis:"size:512;index:idx_def,unique"`
+		Abc string `gbatis:"size:65000000"`
 	}
 
 	DB.Migrator().DropTable("my_tables")
@@ -1513,7 +1513,7 @@ func TestMigrateMySQLWithCustomizedTypes(t *testing.T) {
 		t.Errorf("Failed, got error: %v", err)
 	}
 
-	session := DB.Session(&gobatis.Session{Logger: Tracer{
+	session := DB.Session(&gbatis.Session{Logger: Tracer{
 		Logger: DB.Config.Logger,
 		Test: func(ctx context.Context, begin time.Time, fc func() (sql string, rowsAffected int64), err error) {
 			sql, _ := fc()
@@ -1540,13 +1540,13 @@ func TestMigrateIgnoreRelations(t *testing.T) {
 		RelationModel1ID uint
 		RelationModel1   *RelationModel1
 		RelationModel2ID uint
-		RelationModel2   *RelationModel2 `gobatis:"-:migration"`
+		RelationModel2   *RelationModel2 `gbatis:"-:migration"`
 	}
 
 	var err error
 	_ = DB.Migrator().DropTable(&RelationModel1{}, &RelationModel2{}, &RelationModel3{})
 
-	tx := DB.Session(&gobatis.Session{})
+	tx := DB.Session(&gbatis.Session{})
 	tx.IgnoreRelationshipsWhenMigrating = true
 
 	err = tx.AutoMigrate(&RelationModel3{})
@@ -1596,7 +1596,7 @@ func TestMigrateView(t *testing.T) {
 	DB.Save(GetUser("joins-args-db", Config{Pets: 2}))
 
 	if err := DB.Migrator().CreateView("invalid_users_pets",
-		gobatis.ViewOption{Query: nil}); err != gobatis.ErrSubQueryRequired {
+		gbatis.ViewOption{Query: nil}); err != gbatis.ErrSubQueryRequired {
 		t.Fatalf("no view should be created, got %v", err)
 	}
 
@@ -1604,7 +1604,7 @@ func TestMigrateView(t *testing.T) {
 		Select("users.id as users_id, users.name as users_name, pets.id as pets_id, pets.name as pets_name").
 		Joins("inner join pets on pets.user_id = users.id")
 
-	if err := DB.Migrator().CreateView("users_pets", gobatis.ViewOption{Query: query}); err != nil {
+	if err := DB.Migrator().CreateView("users_pets", gbatis.ViewOption{Query: query}); err != nil {
 		t.Fatalf("Failed to crate view, got %v", err)
 	}
 
@@ -1618,7 +1618,7 @@ func TestMigrateView(t *testing.T) {
 	}
 
 	query = DB.Model(&User{}).Where("age > ?", 20)
-	if err := DB.Migrator().CreateView("users_view", gobatis.ViewOption{Query: query}); err != nil {
+	if err := DB.Migrator().CreateView("users_view", gbatis.ViewOption{Query: query}); err != nil {
 		t.Fatalf("Failed to crate view, got %v", err)
 	}
 	if err := DB.Migrator().DropView("users_view"); err != nil {
@@ -1632,14 +1632,14 @@ func TestMigrateExistingBoolColumnPG(t *testing.T) {
 	}
 
 	type ColumnStruct struct {
-		gobatis.Model
+		gbatis.Model
 		Name         string
 		StringBool   string
-		SmallintBool int `gobatis:"type:smallint"`
+		SmallintBool int `gbatis:"type:smallint"`
 	}
 
 	type ColumnStruct2 struct {
-		gobatis.Model
+		gbatis.Model
 		Name         string
 		StringBool   bool // change existing boolean column from string to boolean
 		SmallintBool bool // change existing boolean column from smallint or other to boolean
@@ -1658,7 +1658,7 @@ func TestMigrateExistingBoolColumnPG(t *testing.T) {
 	if columnTypes, err := DB.Migrator().ColumnTypes(&ColumnStruct{}); err != nil {
 		t.Fatalf("no error should returns for ColumnTypes")
 	} else {
-		stmt := &gobatis.Statement{DB: DB}
+		stmt := &gbatis.Statement{DB: DB}
 		stmt.Parse(&ColumnStruct2{})
 
 		for _, columnType := range columnTypes {
@@ -1692,18 +1692,18 @@ func TestTableType(t *testing.T) {
 	}
 
 	const tblName = "cities"
-	const tblSchema = "gobatis"
+	const tblSchema = "gbatis"
 	const tblType = "BASE TABLE"
 	const tblComment = "foobar comment"
 
 	type City struct {
-		gobatis.Model
-		Name string `gobatis:"unique"`
+		gbatis.Model
+		Name string `gbatis:"unique"`
 	}
 
 	DB.Migrator().DropTable(&City{})
 
-	if err := DB.Set("gobatis:table_options",
+	if err := DB.Set("gbatis:table_options",
 		fmt.Sprintf("ENGINE InnoDB COMMENT '%s'", tblComment)).AutoMigrate(&City{}); err != nil {
 		t.Fatalf("failed to migrate cities tables, got error: %v", err)
 	}
@@ -1735,7 +1735,7 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 	const table = "unique_struct"
 
 	checkField := func(model interface{}, fieldName string, unique bool, uniqueIndex string) {
-		stmt := &gobatis.Statement{DB: DB}
+		stmt := &gbatis.Statement{DB: DB}
 		err := stmt.Parse(model)
 		if err != nil {
 			t.Fatalf("%v: failed to parse schema, got error: %v", utils.FileWithLineNum(), err)
@@ -1755,10 +1755,10 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 
 	type ( // not unique
 		UniqueStruct1 struct {
-			Name string `gobatis:"size:10"`
+			Name string `gbatis:"size:10"`
 		}
 		UniqueStruct2 struct {
-			Name string `gobatis:"size:20"`
+			Name string `gbatis:"size:20"`
 		}
 	)
 	checkField(&UniqueStruct1{}, "name", false, "")
@@ -1766,10 +1766,10 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 
 	type ( // unique
 		UniqueStruct3 struct {
-			Name string `gobatis:"size:30;unique"`
+			Name string `gbatis:"size:30;unique"`
 		}
 		UniqueStruct4 struct {
-			Name string `gobatis:"size:40;unique"`
+			Name string `gbatis:"size:40;unique"`
 		}
 	)
 	checkField(&UniqueStruct3{}, "name", true, "")
@@ -1777,14 +1777,14 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 
 	type ( // uniqueIndex
 		UniqueStruct5 struct {
-			Name string `gobatis:"size:50;uniqueIndex"`
+			Name string `gbatis:"size:50;uniqueIndex"`
 		}
 		UniqueStruct6 struct {
-			Name string `gobatis:"size:60;uniqueIndex"`
+			Name string `gbatis:"size:60;uniqueIndex"`
 		}
 		UniqueStruct7 struct {
-			Name     string `gobatis:"size:70;uniqueIndex:idx_us6_all_names"`
-			NickName string `gobatis:"size:70;uniqueIndex:idx_us6_all_names"`
+			Name     string `gbatis:"size:70;uniqueIndex:idx_us6_all_names"`
+			NickName string `gbatis:"size:70;uniqueIndex:idx_us6_all_names"`
 		}
 	)
 	checkField(&UniqueStruct5{}, "name", false, "idx_unique_struct5_name")
@@ -1795,7 +1795,7 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 	checkField(&UniqueStruct7{}, "nick_name", false, "")
 
 	type UniqueStruct8 struct { // unique and uniqueIndex
-		Name string `gobatis:"size:60;unique;index:my_us8_index,unique;"`
+		Name string `gbatis:"size:60;unique;index:my_us8_index,unique;"`
 	}
 	checkField(&UniqueStruct8{}, "name", true, "my_us8_index")
 
@@ -1810,7 +1810,7 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%v: failed to get column types, got error: %v", utils.FileWithLineNum(), err)
 		}
-		var found gobatis.ColumnType
+		var found gbatis.ColumnType
 		for _, columnType := range columnTypes {
 			if columnType.Name() == fieldName {
 				found = columnType
@@ -1824,7 +1824,7 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 		}
 	}
 
-	checkIndex := func(t *testing.T, expected []gobatis.Index) {
+	checkIndex := func(t *testing.T, expected []gbatis.Index) {
 		indexes, err := DB.Migrator().GetIndexes(table)
 		if err != nil {
 			t.Fatalf("%v: failed to get indexes, got error: %v", utils.FileWithLineNum(), err)
@@ -1846,27 +1846,27 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 		}
 		checkUnique = func(t *testing.T) {
 			checkColumnType(t, "name", true)
-			checkIndex(t, []gobatis.Index{uniqueConstraintIndex})
+			checkIndex(t, []gbatis.Index{uniqueConstraintIndex})
 		}
 		checkUniqueIndex = func(t *testing.T) {
 			checkColumnType(t, "name", true)
-			checkIndex(t, []gobatis.Index{uniqueIndex})
+			checkIndex(t, []gbatis.Index{uniqueIndex})
 		}
 		checkMyIndex = func(t *testing.T) {
 			checkColumnType(t, "name", true)
-			checkIndex(t, []gobatis.Index{uniqueConstraintIndex, myIndex})
+			checkIndex(t, []gbatis.Index{uniqueConstraintIndex, myIndex})
 		}
 		checkMulIndex = func(t *testing.T) {
 			checkColumnType(t, "name", false)
 			checkColumnType(t, "nick_name", false)
-			checkIndex(t, []gobatis.Index{mulIndex})
+			checkIndex(t, []gbatis.Index{mulIndex})
 		}
 	} else {
 		checkNotUnique = func(t *testing.T) { checkColumnType(t, "name", false) }
 		checkUnique = func(t *testing.T) { checkColumnType(t, "name", true) }
 		checkUniqueIndex = func(t *testing.T) {
 			checkColumnType(t, "name", false)
-			checkIndex(t, []gobatis.Index{uniqueIndex})
+			checkIndex(t, []gbatis.Index{uniqueIndex})
 		}
 		checkMyIndex = func(t *testing.T) {
 			checkColumnType(t, "name", true)
@@ -1914,7 +1914,7 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 		// In SQLServer, If an index or constraint depends on the column,
 		// this column will not be able to run ALTER
 		// see https://stackoverflow.com/questions/19460912/the-object-df-is-dependent-on-column-changing-int-to-double/19461205#19461205
-		// may we need to create another PR to fix it, see https://github.com/go-gobatis/sqlserver/pull/106
+		// may we need to create another PR to fix it, see https://github.com/go-gbatis/sqlserver/pull/106
 		tests = []TestCase{
 			{name: "unique to notUnique", from: &UniqueStruct3{}, to: &UniqueStruct1{}, checkFunc: checkNotUnique},
 			{name: "uniqueIndex to notUnique", from: &UniqueStruct5{}, to: &UniqueStruct2{}, checkFunc: checkNotUnique},

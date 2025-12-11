@@ -3,7 +3,7 @@ package tests_test
 import (
 	"testing"
 
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestHasOneAssociation(t *testing.T) {

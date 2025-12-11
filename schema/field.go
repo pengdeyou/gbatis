@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/utils"
 	"github.com/jinzhu/now"
 )
 
@@ -92,7 +92,7 @@ type Field struct {
 	NewValuePool           FieldNewValuePool
 
 	// In some db (e.g. MySQL), Unique and UniqueIndex are indistinguishable.
-	// When a column has a (not Mul) UniqueIndex, Migrator always reports its gobatis.ColumnType is Unique.
+	// When a column has a (not Mul) UniqueIndex, Migrator always reports its gbatis.ColumnType is Unique.
 	// It causes field unnecessarily migration.
 	// Therefore, we need to record the UniqueIndex on this column (exclude Mul UniqueIndex) for MigrateColumnUnique.
 	UniqueIndex string
@@ -106,7 +106,7 @@ func (field *Field) BindName() string {
 func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 	var (
 		err        error
-		tagSetting = ParseTagSetting(fieldStruct.Tag.Get("gobatis"), ";")
+		tagSetting = ParseTagSetting(fieldStruct.Tag.Get("gbatis"), ";")
 	)
 
 	field := &Field{
@@ -155,7 +155,7 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 
 				if rv.Kind() == reflect.Struct && !rvType.ConvertibleTo(TimeReflectType) {
 					for i := 0; i < rvType.NumField(); i++ {
-						for key, value := range ParseTagSetting(rvType.Field(i).Tag.Get("gobatis"), ";") {
+						for key, value := range ParseTagSetting(rvType.Field(i).Tag.Get("gbatis"), ";") {
 							if _, ok := field.TagSettings[key]; !ok {
 								field.TagSettings[key] = value
 							}

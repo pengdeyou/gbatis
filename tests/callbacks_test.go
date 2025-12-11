@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
 func assertCallbacks(v interface{}, fnames []string) (result bool, msg string) {
@@ -33,12 +33,12 @@ func getFuncName(fc interface{}) string {
 	return fnames[len(fnames)-1]
 }
 
-func c1(*gobatis.DB) {}
-func c2(*gobatis.DB) {}
-func c3(*gobatis.DB) {}
-func c4(*gobatis.DB) {}
-func c5(*gobatis.DB) {}
-func c6(*gobatis.DB) {}
+func c1(*gbatis.DB) {}
+func c2(*gbatis.DB) {}
+func c3(*gbatis.DB) {}
+func c4(*gbatis.DB) {}
+func c5(*gbatis.DB) {}
+func c6(*gbatis.DB) {}
 
 func TestCallbacks(t *testing.T) {
 	type callback struct {
@@ -48,8 +48,8 @@ func TestCallbacks(t *testing.T) {
 		remove  bool
 		replace bool
 		err     string
-		match   func(*gobatis.DB) bool
-		h       func(*gobatis.DB)
+		match   func(*gbatis.DB) bool
+		h       func(*gbatis.DB)
 	}
 
 	datas := []struct {
@@ -112,7 +112,7 @@ func TestCallbacks(t *testing.T) {
 	}
 
 	for idx, data := range datas {
-		db, err := gobatis.Open(nil, nil)
+		db, err := gbatis.Open(nil, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -174,7 +174,7 @@ func TestCallbacks(t *testing.T) {
 }
 
 func TestPluginCallbacks(t *testing.T) {
-	db, _ := gobatis.Open(nil, nil)
+	db, _ := gbatis.Open(nil, nil)
 	createCallback := db.Callback().Create()
 
 	createCallback.Before("*").Register("plugin_1_fn1", c1)
@@ -208,7 +208,7 @@ func TestPluginCallbacks(t *testing.T) {
 }
 
 func TestCallbacksGet(t *testing.T) {
-	db, _ := gobatis.Open(nil, nil)
+	db, _ := gbatis.Open(nil, nil)
 	createCallback := db.Callback().Create()
 
 	createCallback.Before("*").Register("c1", c1)
@@ -223,7 +223,7 @@ func TestCallbacksGet(t *testing.T) {
 }
 
 func TestCallbacksRemove(t *testing.T) {
-	db, _ := gobatis.Open(nil, nil)
+	db, _ := gbatis.Open(nil, nil)
 	createCallback := db.Callback().Create()
 
 	createCallback.Before("*").Register("c1", c1)

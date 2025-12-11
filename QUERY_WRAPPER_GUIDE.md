@@ -34,7 +34,7 @@ GoBatis 的 QueryWrapper 提供了与 MyBatis Plus QueryWrapper 相似的功能�
 ### 1. 创建 QueryWrapper
 
 ```go
-import "gitee.com/gobatis/gobatis/baseMapper"
+import "gitee.com/gbatis/gbatis/baseMapper"
 
 // 初始化 BaseMapper
 baseMapper.Init(db)
@@ -179,14 +179,14 @@ q.Eq("status", 1).And(func(q *baseMapper.QueryCond[User]) {
 
 ```go
 type User struct {
-    ID        uint      `gobatis:"primaryKey;column:id"`
-    Name      string    `gobatis:"column:name;size:100"`
-    Email     string    `gobatis:"column:email;size:100;uniqueIndex"`
-    Age       int       `gobatis:"column:age"`
-    Status    int       `gobatis:"column:status;default:1"`
-    City      string    `gobatis:"column:city;size:50"`
-    CreatedAt time.Time `gobatis:"column:created_at;autoCreateTime"`
-    UpdatedAt time.Time `gobatis:"column:updated_at;autoUpdateTime"`
+    ID        uint      `gbatis:"primaryKey;column:id"`
+    Name      string    `gbatis:"column:name;size:100"`
+    Email     string    `gbatis:"column:email;size:100;uniqueIndex"`
+    Age       int       `gbatis:"column:age"`
+    Status    int       `gbatis:"column:status;default:1"`
+    City      string    `gbatis:"column:city;size:50"`
+    CreatedAt time.Time `gbatis:"column:created_at;autoCreateTime"`
+    UpdatedAt time.Time `gbatis:"column:updated_at;autoUpdateTime"`
 }
 ```
 
@@ -295,7 +295,7 @@ func UpdateExamples() {
     
     // 示例2：批量更新北京用户年龄加1
     q2, _ := userMapper.QueryWrapper()
-    q2.Eq("city", "北京").Set("age", gobatis.Expr("age + ?", 1))
+    q2.Eq("city", "北京").Set("age", gbatis.Expr("age + ?", 1))
     
     result = userMapper.Update(q2)
     fmt.Printf("批量更新了 %d 条记录\n", result.RowsAffected)

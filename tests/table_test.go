@@ -5,24 +5,24 @@ import (
 	"sync"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/driver/postgres"
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils/tests"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/driver/postgres"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils/tests"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 type UserWithTable struct {
-	gobatis.Model
+	gbatis.Model
 	Name string
 }
 
 func (UserWithTable) TableName() string {
-	return "gobatis.user"
+	return "gbatis.user"
 }
 
 func TestTable(t *testing.T) {
-	dryDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true})
 
 	r := dryDB.Table("`user`").Find(&User{}).Statement
 	if !regexp.MustCompile("SELECT \\* FROM `user`").MatchString(r.Statement.SQL.String()) {
@@ -49,24 +49,24 @@ func TestTable(t *testing.T) {
 		t.Errorf("Table with escape character, got %v", r.Statement.SQL.String())
 	}
 
-	r = dryDB.Table("gobatis.people").Table("user").Find(&User{}).Statement
+	r = dryDB.Table("gbatis.people").Table("user").Find(&User{}).Statement
 	if !regexp.MustCompile("SELECT \\* FROM .user. WHERE .user.\\..deleted_at. IS NULL").MatchString(r.Statement.SQL.String()) {
 		t.Errorf("Table with escape character, got %v", r.Statement.SQL.String())
 	}
 
-	r = dryDB.Table("gobatis.user").Select("name").Find(&User{}).Statement
-	if !regexp.MustCompile("SELECT .name. FROM .gobatis.\\..user. WHERE .user.\\..deleted_at. IS NULL").MatchString(r.Statement.SQL.String()) {
+	r = dryDB.Table("gbatis.user").Select("name").Find(&User{}).Statement
+	if !regexp.MustCompile("SELECT .name. FROM .gbatis.\\..user. WHERE .user.\\..deleted_at. IS NULL").MatchString(r.Statement.SQL.String()) {
 		t.Errorf("Table with escape character, got %v", r.Statement.SQL.String())
 	}
 
 	r = dryDB.Select("name").Find(&UserWithTable{}).Statement
-	if !regexp.MustCompile("SELECT .name. FROM .gobatis.\\..user. WHERE .user.\\..deleted_at. IS NULL").MatchString(r.Statement.SQL.String()) {
+	if !regexp.MustCompile("SELECT .name. FROM .gbatis.\\..user. WHERE .user.\\..deleted_at. IS NULL").MatchString(r.Statement.SQL.String()) {
 		t.Errorf("Table with escape character, got %v", r.Statement.SQL.String())
 	}
 
 	r = dryDB.Create(&UserWithTable{}).Statement
 	if DB.Dialector.Name() != "sqlite" {
-		if !regexp.MustCompile(`INSERT INTO .gobatis.\..user. (.*name.*) VALUES (.*)`).MatchString(r.Statement.SQL.String()) {
+		if !regexp.MustCompile(`INSERT INTO .gbatis.\..user. (.*name.*) VALUES (.*)`).MatchString(r.Statement.SQL.String()) {
 			t.Errorf("Table with escape character, got %v", r.Statement.SQL.String())
 		}
 	} else {
@@ -94,7 +94,7 @@ func TestTable(t *testing.T) {
 }
 
 func TestTableWithAllFields(t *testing.T) {
-	dryDB := DB.Session(&gobatis.Session{DryRun: true, QueryFields: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true, QueryFields: true})
 	userQuery := "SELECT .*user.*id.*user.*created_at.*user.*updated_at.*user.*deleted_at.*user.*name.*user.*age" +
 		".*user.*birthday.*user.*company_id.*user.*manager_id.*user.*active.* "
 
@@ -108,19 +108,19 @@ func TestTableWithAllFields(t *testing.T) {
 		t.Errorf("Table with escape character, got %v", r.Statement.SQL.String())
 	}
 
-	r = dryDB.Table("gobatis.user").Select("name").Find(&User{}).Statement
-	if !regexp.MustCompile("SELECT .name. FROM .gobatis.\\..user. WHERE .user.\\..deleted_at. IS NULL").MatchString(r.Statement.SQL.String()) {
+	r = dryDB.Table("gbatis.user").Select("name").Find(&User{}).Statement
+	if !regexp.MustCompile("SELECT .name. FROM .gbatis.\\..user. WHERE .user.\\..deleted_at. IS NULL").MatchString(r.Statement.SQL.String()) {
 		t.Errorf("Table with escape character, got %v", r.Statement.SQL.String())
 	}
 
 	r = dryDB.Select("name").Find(&UserWithTable{}).Statement
-	if !regexp.MustCompile("SELECT .name. FROM .gobatis.\\..user. WHERE .user.\\..deleted_at. IS NULL").MatchString(r.Statement.SQL.String()) {
+	if !regexp.MustCompile("SELECT .name. FROM .gbatis.\\..user. WHERE .user.\\..deleted_at. IS NULL").MatchString(r.Statement.SQL.String()) {
 		t.Errorf("Table with escape character, got %v", r.Statement.SQL.String())
 	}
 
 	r = dryDB.Create(&UserWithTable{}).Statement
 	if DB.Dialector.Name() != "sqlite" {
-		if !regexp.MustCompile(`INSERT INTO .gobatis.\..user. (.*name.*) VALUES (.*)`).MatchString(r.Statement.SQL.String()) {
+		if !regexp.MustCompile(`INSERT INTO .gbatis.\..user. (.*name.*) VALUES (.*)`).MatchString(r.Statement.SQL.String()) {
 			t.Errorf("Table with escape character, got %v", r.Statement.SQL.String())
 		}
 	} else {
@@ -151,7 +151,7 @@ func TestTableWithAllFields(t *testing.T) {
 }
 
 type UserWithTableNamer struct {
-	gobatis.Model
+	gbatis.Model
 	Name string
 }
 
@@ -160,13 +160,13 @@ func (UserWithTableNamer) TableName(namer schema.Namer) string {
 }
 
 func TestTableWithNamer(t *testing.T) {
-	db, _ := gobatis.Open(tests.DummyDialector{}, &gobatis.Config{
+	db, _ := gbatis.Open(tests.DummyDialector{}, &gbatis.Config{
 		NamingStrategy: schema.NamingStrategy{
 			TablePrefix: "t_",
 		},
 	})
 
-	sql := db.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	sql := db.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Model(&UserWithTableNamer{}).Find(&UserWithTableNamer{})
 	})
 
@@ -181,11 +181,11 @@ func TestPostgresTableWithIdentifierLength(t *testing.T) {
 	}
 
 	type LongString struct {
-		ThisIsAVeryVeryVeryVeryVeryVeryVeryVeryVeryLongString string `gobatis:"unique"`
+		ThisIsAVeryVeryVeryVeryVeryVeryVeryVeryVeryLongString string `gbatis:"unique"`
 	}
 
 	t.Run("default", func(t *testing.T) {
-		db, _ := gobatis.Open(postgres.Open(postgresDSN), &gobatis.Config{})
+		db, _ := gbatis.Open(postgres.Open(postgresDSN), &gbatis.Config{})
 		user, err := schema.Parse(&LongString{}, &sync.Map{}, db.Config.NamingStrategy)
 		if err != nil {
 			t.Fatalf("failed to parse user unique, got error %v", err)
@@ -204,7 +204,7 @@ func TestPostgresTableWithIdentifierLength(t *testing.T) {
 	})
 
 	t.Run("naming strategy", func(t *testing.T) {
-		db, _ := gobatis.Open(postgres.Open(postgresDSN), &gobatis.Config{
+		db, _ := gbatis.Open(postgres.Open(postgresDSN), &gbatis.Config{
 			NamingStrategy: schema.NamingStrategy{},
 		})
 
@@ -227,7 +227,7 @@ func TestPostgresTableWithIdentifierLength(t *testing.T) {
 
 	t.Run("namer", func(t *testing.T) {
 		uname := "custom_unique_name"
-		db, _ := gobatis.Open(postgres.Open(postgresDSN), &gobatis.Config{
+		db, _ := gbatis.Open(postgres.Open(postgresDSN), &gbatis.Config{
 			NamingStrategy: mockUniqueNamingStrategy{
 				UName: uname,
 			},

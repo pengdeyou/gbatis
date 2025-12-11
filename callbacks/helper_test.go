@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
 )
 
 func TestLoadOrStoreVisitMap(t *testing.T) {
@@ -88,7 +88,7 @@ func TestConvertMapToValuesForCreate(t *testing.T) {
 
 	for _, tc := range testCase {
 		t.Run(tc.name, func(t *testing.T) {
-			actual := ConvertMapToValuesForCreate(&gobatis.Statement{}, tc.input)
+			actual := ConvertMapToValuesForCreate(&gbatis.Statement{}, tc.input)
 			if !reflect.DeepEqual(actual, tc.expect) {
 				t.Errorf("expect %v got %v", tc.expect, actual)
 			}
@@ -146,7 +146,7 @@ func TestConvertSliceOfMapToValuesForCreate(t *testing.T) {
 
 	for _, tc := range testCase {
 		t.Run(tc.name, func(t *testing.T) {
-			actual := ConvertSliceOfMapToValuesForCreate(&gobatis.Statement{}, tc.input)
+			actual := ConvertSliceOfMapToValuesForCreate(&gbatis.Statement{}, tc.input)
 
 			if !reflect.DeepEqual(actual, tc.expect) {
 				t.Errorf("expected %v but got %v", tc.expect, actual)

@@ -5,10 +5,10 @@ import (
 	"os"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/driver/mysql"
-	"gitee.com/gobatis/gobatis/logger"
-	"gitee.com/gobatis/gobatis/sharding"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/driver/mysql"
+	"gitee.com/gbatis/gbatis/logger"
+	"gitee.com/gbatis/gbatis/sharding"
 )
 
 type User struct {
@@ -28,8 +28,8 @@ type Order struct {
 	UserID  uint
 }
 
-func GetDB(port int) *gobatis.DB {
-	DB, err := gobatis.Open(mysql.Open(fmt.Sprintf("gobatis:gobatis@tcp(localhost:%v)/gobatis?charset=utf8&parseTime=True&loc=Local", port)), &gobatis.Config{})
+func GetDB(port int) *gbatis.DB {
+	DB, err := gbatis.Open(mysql.Open(fmt.Sprintf("gbatis:gbatis@tcp(localhost:%v)/gbatis?charset=utf8&parseTime=True&loc=Local", port)), &gbatis.Config{})
 	if err != nil {
 		panic(fmt.Sprintf("failed to connect db, got error: %v, port: %v", err, port))
 	}
@@ -51,7 +51,7 @@ func init() {
 
 func TestSharding(t *testing.T) {
 	for i := 0; i < 2; i++ {
-		DB, err := gobatis.Open(mysql.Open("gobatis:gobatis@tcp(localhost:9911)/gobatis?charset=utf8&parseTime=True&loc=Local"), &gobatis.Config{PrepareStmt: i%2 == 0})
+		DB, err := gbatis.Open(mysql.Open("gbatis:gbatis@tcp(localhost:9911)/gbatis?charset=utf8&parseTime=True&loc=Local"), &gbatis.Config{PrepareStmt: i%2 == 0})
 		if err != nil {
 			t.Fatalf("failed to connect db, got error: %v", err)
 		}
@@ -62,15 +62,15 @@ func TestSharding(t *testing.T) {
 		}
 
 		if err := DB.Use(sharding.Register(sharding.Config{
-			Sources: []gobatis.Dialector{mysql.Open("gobatis:gobatis@tcp(localhost:9911)/gobatis?charset=utf8&parseTime=True&loc=Local")},
-			Replicas: []gobatis.Dialector{
-				mysql.Open("gobatis:gobatis@tcp(localhost:9912)/gobatis?charset=utf8&parseTime=True&loc=Local"),
-				mysql.Open("gobatis:gobatis@tcp(localhost:9913)/gobatis?charset=utf8&parseTime=True&loc=Local"),
+			Sources: []gbatis.Dialector{mysql.Open("gbatis:gbatis@tcp(localhost:9911)/gbatis?charset=utf8&parseTime=True&loc=Local")},
+			Replicas: []gbatis.Dialector{
+				mysql.Open("gbatis:gbatis@tcp(localhost:9912)/gbatis?charset=utf8&parseTime=True&loc=Local"),
+				mysql.Open("gbatis:gbatis@tcp(localhost:9913)/gbatis?charset=utf8&parseTime=True&loc=Local"),
 			},
 			TraceResolverMode: true,
 		}).Register(sharding.Config{
-			Sources:           []gobatis.Dialector{mysql.Open("gobatis:gobatis@tcp(localhost:9914)/gobatis?charset=utf8&parseTime=True&loc=Local")},
-			Replicas:          []gobatis.Dialector{mysql.Open("gobatis:gobatis@tcp(localhost:9913)/gobatis?charset=utf8&parseTime=True&loc=Local")},
+			Sources:           []gbatis.Dialector{mysql.Open("gbatis:gbatis@tcp(localhost:9914)/gbatis?charset=utf8&parseTime=True&loc=Local")},
+			Replicas:          []gbatis.Dialector{mysql.Open("gbatis:gbatis@tcp(localhost:9913)/gbatis?charset=utf8&parseTime=True&loc=Local")},
 			TraceResolverMode: true,
 		}, "users", &Product{}).SetMaxOpenConns(5)); err != nil {
 			t.Fatalf("failed to use plugin, got error: %v", err)
@@ -167,7 +167,7 @@ func TestSharding(t *testing.T) {
 				t.Fatalf("incorrect order info: userName: %v, orderNo: %v", user.Name, user.Orders[0].OrderNo)
 			}
 
-			if err := DB.Preload("Orders", func(tx *gobatis.DB) *gobatis.DB {
+			if err := DB.Preload("Orders", func(tx *gbatis.DB) *gbatis.DB {
 				return tx.Clauses(sharding.Write)
 			}).First(&user).Error; err != nil || len(user.Orders) != 1 {
 				t.Fatalf("failed to preload orders, count: %v, got error: %v", len(user.Orders), err)
@@ -237,7 +237,7 @@ from users where name = ?`, "9913").Row().Scan(&name); err != nil {
 				t.Fatalf("failed to delete users, got error: %v", err)
 			}
 
-			if err := DB9914.First(&User{}, "name = ?", "update").Error; err != gobatis.ErrRecordNotFound {
+			if err := DB9914.First(&User{}, "name = ?", "update").Error; err != gbatis.ErrRecordNotFound {
 				t.Fatalf("read user from write db after delete, got error: %v", err)
 			}
 		}
@@ -246,7 +246,7 @@ from users where name = ?`, "9913").Row().Scan(&name); err != nil {
 
 func TestConnPool(t *testing.T) {
 	for i := 0; i < 2; i++ {
-		DB, err := gobatis.Open(mysql.Open("gobatis:gobatis@tcp(localhost:9911)/gobatis?charset=utf8&parseTime=True&loc=Local"), &gobatis.Config{PrepareStmt: i%2 == 0})
+		DB, err := gbatis.Open(mysql.Open("gbatis:gbatis@tcp(localhost:9911)/gbatis?charset=utf8&parseTime=True&loc=Local"), &gbatis.Config{PrepareStmt: i%2 == 0})
 		if err != nil {
 			t.Fatalf("failed to connect db, got error: %v", err)
 		}
@@ -257,12 +257,12 @@ func TestConnPool(t *testing.T) {
 		}
 
 		if err := DB.Use(sharding.Register(sharding.Config{
-			Sources:           []gobatis.Dialector{mysql.Open("gobatis:gobatis@tcp(localhost:9912)/gobatis?charset=utf8&parseTime=True&loc=Local")},
-			Replicas:          []gobatis.Dialector{mysql.Open("gobatis:gobatis@tcp(localhost:9913)/gobatis?charset=utf8&parseTime=True&loc=Local")},
+			Sources:           []gbatis.Dialector{mysql.Open("gbatis:gbatis@tcp(localhost:9912)/gbatis?charset=utf8&parseTime=True&loc=Local")},
+			Replicas:          []gbatis.Dialector{mysql.Open("gbatis:gbatis@tcp(localhost:9913)/gbatis?charset=utf8&parseTime=True&loc=Local")},
 			TraceResolverMode: true,
 		}).Register(sharding.Config{
-			Sources:           []gobatis.Dialector{mysql.Open("gobatis:gobatis@tcp(localhost:9914)/gobatis?charset=utf8&parseTime=True&loc=Local")},
-			Replicas:          []gobatis.Dialector{mysql.Open("gobatis:gobatis@tcp(localhost:9913)/gobatis?charset=utf8&parseTime=True&loc=Local")},
+			Sources:           []gbatis.Dialector{mysql.Open("gbatis:gbatis@tcp(localhost:9914)/gbatis?charset=utf8&parseTime=True&loc=Local")},
+			Replicas:          []gbatis.Dialector{mysql.Open("gbatis:gbatis@tcp(localhost:9913)/gbatis?charset=utf8&parseTime=True&loc=Local")},
 			TraceResolverMode: true,
 		}, "users", &Product{}).SetMaxOpenConns(5)); err != nil {
 			t.Fatalf("failed to use plugin, got error: %v", err)
@@ -270,7 +270,7 @@ func TestConnPool(t *testing.T) {
 
 		tests := []struct {
 			name string
-			db   *gobatis.DB
+			db   *gbatis.DB
 			want int
 		}{
 			{"global", DB, 9911},

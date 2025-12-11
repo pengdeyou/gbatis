@@ -7,12 +7,12 @@ import (
 	"strconv"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/callbacks"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/logger"
-	"gitee.com/gobatis/gobatis/migrator"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/callbacks"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/logger"
+	"gitee.com/gbatis/gbatis/migrator"
+	"gitee.com/gbatis/gbatis/schema"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 )
@@ -27,7 +27,7 @@ type Config struct {
 	WithoutQuotingCheck  bool
 	PreferSimpleProtocol bool
 	WithoutReturning     bool
-	Conn                 gobatis.ConnPool
+	Conn                 gbatis.ConnPool
 }
 
 var (
@@ -35,11 +35,11 @@ var (
 	defaultIdentifierLength = 63 //maximum identifier length for postgres
 )
 
-func Open(dsn string) gobatis.Dialector {
+func Open(dsn string) gbatis.Dialector {
 	return &Dialector{&Config{DSN: dsn}}
 }
 
-func New(config Config) gobatis.Dialector {
+func New(config Config) gbatis.Dialector {
 	return &Dialector{Config: &config}
 }
 
@@ -47,7 +47,7 @@ func (dialector Dialector) Name() string {
 	return "postgres"
 }
 
-func (dialector Dialector) Apply(config *gobatis.Config) error {
+func (dialector Dialector) Apply(config *gbatis.Config) error {
 	if config.NamingStrategy == nil {
 		config.NamingStrategy = schema.NamingStrategy{
 			IdentifierMaxLength: defaultIdentifierLength,
@@ -70,7 +70,7 @@ func (dialector Dialector) Apply(config *gobatis.Config) error {
 	return nil
 }
 
-func (dialector Dialector) Initialize(db *gobatis.DB) (err error) {
+func (dialector Dialector) Initialize(db *gbatis.DB) (err error) {
 	callbackConfig := &callbacks.Config{
 		CreateClauses: []string{"INSERT", "VALUES", "ON CONFLICT"},
 		UpdateClauses: []string{"UPDATE", "SET", "FROM", "WHERE"},
@@ -107,7 +107,7 @@ func (dialector Dialector) Initialize(db *gobatis.DB) (err error) {
 	return
 }
 
-func (dialector Dialector) Migrator(db *gobatis.DB) gobatis.Migrator {
+func (dialector Dialector) Migrator(db *gbatis.DB) gbatis.Migrator {
 	return Migrator{migrator.Migrator{Config: migrator.Config{
 		DB:                          db,
 		Dialector:                   dialector,
@@ -119,7 +119,7 @@ func (dialector Dialector) DefaultValueOf(field *schema.Field) clause.Expression
 	return clause.Expr{SQL: "DEFAULT"}
 }
 
-func (dialector Dialector) BindVarTo(writer clause.Writer, stmt *gobatis.Statement, v interface{}) {
+func (dialector Dialector) BindVarTo(writer clause.Writer, stmt *gbatis.Statement, v interface{}) {
 	writer.WriteByte('$')
 	index := 0
 	varLen := len(stmt.Vars)
@@ -265,12 +265,12 @@ func (dialector Dialector) getSchemaCustomType(field *schema.Field) string {
 	return sqlType
 }
 
-func (dialector Dialector) SavePoint(tx *gobatis.DB, name string) error {
+func (dialector Dialector) SavePoint(tx *gbatis.DB, name string) error {
 	tx.Exec("SAVEPOINT " + name)
 	return nil
 }
 
-func (dialector Dialector) RollbackTo(tx *gobatis.DB, name string) error {
+func (dialector Dialector) RollbackTo(tx *gbatis.DB, name string) error {
 	tx.Exec("ROLLBACK TO SAVEPOINT " + name)
 	return nil
 }

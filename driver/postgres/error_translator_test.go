@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -24,22 +24,22 @@ func TestDialector_Translate(t *testing.T) {
 		{
 			name: "it should return ErrDuplicatedKey error if the status code is 23505",
 			args: args{err: &pgconn.PgError{Code: "23505"}},
-			want: gobatis.ErrDuplicatedKey,
+			want: gbatis.ErrDuplicatedKey,
 		},
 		{
 			name: "it should return ErrForeignKeyViolated error if the status code is 23503",
 			args: args{err: &pgconn.PgError{Code: "23503"}},
-			want: gobatis.ErrForeignKeyViolated,
+			want: gbatis.ErrForeignKeyViolated,
 		},
 		{
-			name: "it should return gobatis.ErrInvalidField error if the status code is 42703",
+			name: "it should return gbatis.ErrInvalidField error if the status code is 42703",
 			args: args{err: &pgconn.PgError{Code: "42703"}},
-			want: gobatis.ErrInvalidField,
+			want: gbatis.ErrInvalidField,
 		},
 		{
-			name: "it should return gobatis.ErrCheckConstraintViolated error if the status code is 23514",
+			name: "it should return gbatis.ErrCheckConstraintViolated error if the status code is 23514",
 			args: args{err: &pgconn.PgError{Code: "23514"}},
-			want: gobatis.ErrCheckConstraintViolated,
+			want: gbatis.ErrCheckConstraintViolated,
 		},
 	}
 	for _, tt := range tests {

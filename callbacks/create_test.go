@@ -6,19 +6,19 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 var schemaCache = &sync.Map{}
 
 func TestConvertToCreateValues_DestType_Slice(t *testing.T) {
 	type user struct {
-		ID    int `gobatis:"primaryKey"`
+		ID    int `gbatis:"primaryKey"`
 		Name  string
-		Email string `gobatis:"default:(-)"`
-		Age   int    `gobatis:"default:(-)"`
+		Email string `gbatis:"default:(-)"`
+		Age   int    `gbatis:"default:(-)"`
 	}
 
 	s, err := schema.Parse(&user{}, schemaCache, schema.NamingStrategy{})
@@ -40,12 +40,12 @@ func TestConvertToCreateValues_DestType_Slice(t *testing.T) {
 			Age:   19,
 		},
 	}
-	stmt := &gobatis.Statement{
-		DB: &gobatis.DB{
-			Config: &gobatis.Config{
+	stmt := &gbatis.Statement{
+		DB: &gbatis.DB{
+			Config: &gbatis.Config{
 				NowFunc: func() time.Time { return time.Time{} },
 			},
-			Statement: &gobatis.Statement{
+			Statement: &gbatis.Statement{
 				Settings: sync.Map{},
 				Schema:   s,
 			},

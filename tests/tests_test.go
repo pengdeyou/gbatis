@@ -7,26 +7,26 @@ import (
 	"path/filepath"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/driver/mysql"
-	"gitee.com/gobatis/gobatis/driver/postgres"
-	"gitee.com/gobatis/gobatis/driver/sqlite"
-	"gitee.com/gobatis/gobatis/driver/sqlserver"
-	"gitee.com/gobatis/gobatis/logger"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/driver/mysql"
+	"gitee.com/gbatis/gbatis/driver/postgres"
+	"gitee.com/gbatis/gbatis/driver/sqlite"
+	"gitee.com/gbatis/gbatis/driver/sqlserver"
+	"gitee.com/gbatis/gbatis/logger"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
-var DB *gobatis.DB
+var DB *gbatis.DB
 var (
-	mysqlDSN     = "gobatis:gobatis@tcp(localhost:9910)/gobatis?charset=utf8&parseTime=True&loc=Local"
-	postgresDSN  = "user=gobatis password=gobatis dbname=gobatis host=localhost port=9920 sslmode=disable TimeZone=Asia/Shanghai"
-	sqlserverDSN = "sqlserver://gobatis:LoremIpsum86@localhost:9930?database=gobatis"
+	mysqlDSN     = "gbatis:gbatis@tcp(localhost:9910)/gbatis?charset=utf8&parseTime=True&loc=Local"
+	postgresDSN  = "user=gbatis password=gbatis dbname=gbatis host=localhost port=9920 sslmode=disable TimeZone=Asia/Shanghai"
+	sqlserverDSN = "sqlserver://gbatis:LoremIpsum86@localhost:9930?database=gbatis"
 	tidbDSN      = "root:@tcp(localhost:9940)/test?charset=utf8&parseTime=True&loc=Local"
 )
 
 func init() {
 	var err error
-	if DB, err = OpenTestConnection(&gobatis.Config{}); err != nil {
+	if DB, err = OpenTestConnection(&gbatis.Config{}); err != nil {
 		log.Printf("failed to connect database, got error %v", err)
 		os.Exit(1)
 	} else {
@@ -46,7 +46,7 @@ func init() {
 	}
 }
 
-func OpenTestConnection(cfg *gobatis.Config) (db *gobatis.DB, err error) {
+func OpenTestConnection(cfg *gbatis.Config) (db *gbatis.DB, err error) {
 	dbDSN := os.Getenv("GoBatis_DSN")
 	switch os.Getenv("GoBatis_DIALECT") {
 	case "mysql":
@@ -54,39 +54,39 @@ func OpenTestConnection(cfg *gobatis.Config) (db *gobatis.DB, err error) {
 		if dbDSN == "" {
 			dbDSN = mysqlDSN
 		}
-		db, err = gobatis.Open(mysql.Open(dbDSN), cfg)
+		db, err = gbatis.Open(mysql.Open(dbDSN), cfg)
 	case "postgres":
 		log.Println("testing postgres...")
 		if dbDSN == "" {
 			dbDSN = postgresDSN
 		}
-		db, err = gobatis.Open(postgres.New(postgres.Config{
+		db, err = gbatis.Open(postgres.New(postgres.Config{
 			DSN:                  dbDSN,
 			PreferSimpleProtocol: true,
 		}), cfg)
 	case "sqlserver":
 		// go install github.com/microsoft/go-sqlcmd/cmd/sqlcmd@latest
 		// SQLCMDPASSWORD=LoremIpsum86 sqlcmd -U sa -S localhost:9930
-		// CREATE DATABASE gobatis;
+		// CREATE DATABASE gbatis;
 		// GO
-		// CREATE LOGIN gobatis WITH PASSWORD = 'LoremIpsum86';
-		// CREATE USER gobatis FROM LOGIN gobatis;
-		// ALTER SERVER ROLE sysadmin ADD MEMBER [gobatis];
+		// CREATE LOGIN gbatis WITH PASSWORD = 'LoremIpsum86';
+		// CREATE USER gbatis FROM LOGIN gbatis;
+		// ALTER SERVER ROLE sysadmin ADD MEMBER [gbatis];
 		// GO
 		log.Println("testing sqlserver...")
 		if dbDSN == "" {
 			dbDSN = sqlserverDSN
 		}
-		db, err = gobatis.Open(sqlserver.Open(dbDSN), cfg)
+		db, err = gbatis.Open(sqlserver.Open(dbDSN), cfg)
 	case "tidb":
 		log.Println("testing tidb...")
 		if dbDSN == "" {
 			dbDSN = tidbDSN
 		}
-		db, err = gobatis.Open(mysql.Open(dbDSN), cfg)
+		db, err = gbatis.Open(mysql.Open(dbDSN), cfg)
 	default:
 		log.Println("testing sqlite3...")
-		db, err = gobatis.Open(sqlite.Open(filepath.Join(os.TempDir(), "gobatis.db")), cfg)
+		db, err = gbatis.Open(sqlite.Open(filepath.Join(os.TempDir(), "gbatis.db")), cfg)
 		if err == nil {
 			db.Exec("PRAGMA foreign_keys = ON")
 		}

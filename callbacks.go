@@ -1,4 +1,4 @@
-package gobatis
+package gbatis
 
 import (
 	"context"
@@ -8,8 +8,8 @@ import (
 	"sort"
 	"time"
 
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
 func initializeCallbacks(db *DB) *callbacks {
@@ -25,7 +25,7 @@ func initializeCallbacks(db *DB) *callbacks {
 	}
 }
 
-// callbacks gobatis callbacks manager
+// callbacks gbatis callbacks manager
 type callbacks struct {
 	processors map[string]*processor
 }

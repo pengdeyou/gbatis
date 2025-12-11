@@ -4,52 +4,52 @@ import (
 	"sync"
 	"testing"
 
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils/tests"
 )
 
 type UserIndex struct {
-	Name         string `gobatis:"index"`
-	Name2        string `gobatis:"index:idx_name,unique"`
-	Name3        string `gobatis:"index:,sort:desc,collate:utf8,type:btree,length:10,where:name3 != 'jinzhu'"`
-	Name4        string `gobatis:"uniqueIndex"`
-	Name5        int64  `gobatis:"index:,class:FULLTEXT,comment:hello \\, world,where:age > 10"`
-	Name6        int64  `gobatis:"index:profile,comment:hello \\, world,where:age > 10"`
-	Age          int64  `gobatis:"index:profile,expression:ABS(age),option:WITH PARSER parser_name"`
-	OID          int64  `gobatis:"index:idx_id;index:idx_oid,unique"`
-	MemberNumber string `gobatis:"index:idx_id,priority:1"`
-	Name7        string `gobatis:"index:type"`
-	Name8        string `gobatis:"index:,length:10;index:,collate:utf8"`
+	Name         string `gbatis:"index"`
+	Name2        string `gbatis:"index:idx_name,unique"`
+	Name3        string `gbatis:"index:,sort:desc,collate:utf8,type:btree,length:10,where:name3 != 'jinzhu'"`
+	Name4        string `gbatis:"uniqueIndex"`
+	Name5        int64  `gbatis:"index:,class:FULLTEXT,comment:hello \\, world,where:age > 10"`
+	Name6        int64  `gbatis:"index:profile,comment:hello \\, world,where:age > 10"`
+	Age          int64  `gbatis:"index:profile,expression:ABS(age),option:WITH PARSER parser_name"`
+	OID          int64  `gbatis:"index:idx_id;index:idx_oid,unique"`
+	MemberNumber string `gbatis:"index:idx_id,priority:1"`
+	Name7        string `gbatis:"index:type"`
+	Name8        string `gbatis:"index:,length:10;index:,collate:utf8"`
 
 	// Composite Index: Flattened structure.
-	Data0A string `gobatis:"index:,composite:comp_id0"`
-	Data0B string `gobatis:"index:,composite:comp_id0"`
+	Data0A string `gbatis:"index:,composite:comp_id0"`
+	Data0B string `gbatis:"index:,composite:comp_id0"`
 
 	// Composite Index: Nested structure.
-	Data1A string `gobatis:"index:,composite:comp_id1"`
+	Data1A string `gbatis:"index:,composite:comp_id1"`
 	CompIdxLevel1C
 
 	// Composite Index: Unique and priority.
-	Data2A string `gobatis:"index:,unique,composite:comp_id2,priority:2"`
+	Data2A string `gbatis:"index:,unique,composite:comp_id2,priority:2"`
 	CompIdxLevel2C
 }
 
 type CompIdxLevel1C struct {
 	CompIdxLevel1B
-	Data1C string `gobatis:"index:,composite:comp_id1"`
+	Data1C string `gbatis:"index:,composite:comp_id1"`
 }
 
 type CompIdxLevel1B struct {
-	Data1B string `gobatis:"index:,composite:comp_id1"`
+	Data1B string `gbatis:"index:,composite:comp_id1"`
 }
 
 type CompIdxLevel2C struct {
 	CompIdxLevel2B
-	Data2C string `gobatis:"index:,unique,composite:comp_id2,priority:1"`
+	Data2C string `gbatis:"index:,unique,composite:comp_id2,priority:1"`
 }
 
 type CompIdxLevel2B struct {
-	Data2B string `gobatis:"index:,unique,composite:comp_id2,priority:3"`
+	Data2B string `gbatis:"index:,unique,composite:comp_id2,priority:3"`
 }
 
 func TestParseIndex(t *testing.T) {
@@ -161,22 +161,22 @@ func TestParseIndex(t *testing.T) {
 
 func TestParseIndexWithUniqueIndexAndUnique(t *testing.T) {
 	type IndexTest struct {
-		FieldA string `gobatis:"unique;index"` // unique and index
-		FieldB string `gobatis:"unique"`       // unique
+		FieldA string `gbatis:"unique;index"` // unique and index
+		FieldB string `gbatis:"unique"`       // unique
 
-		FieldC string `gobatis:"index:,unique"`     // uniqueIndex
-		FieldD string `gobatis:"uniqueIndex;index"` // uniqueIndex and index
+		FieldC string `gbatis:"index:,unique"`     // uniqueIndex
+		FieldD string `gbatis:"uniqueIndex;index"` // uniqueIndex and index
 
-		FieldE1 string `gobatis:"uniqueIndex:uniq_field_e1_e2"` // mul uniqueIndex
-		FieldE2 string `gobatis:"uniqueIndex:uniq_field_e1_e2"`
+		FieldE1 string `gbatis:"uniqueIndex:uniq_field_e1_e2"` // mul uniqueIndex
+		FieldE2 string `gbatis:"uniqueIndex:uniq_field_e1_e2"`
 
-		FieldF1 string `gobatis:"uniqueIndex:uniq_field_f1_f2;index"` // mul uniqueIndex and index
-		FieldF2 string `gobatis:"uniqueIndex:uniq_field_f1_f2;"`
+		FieldF1 string `gbatis:"uniqueIndex:uniq_field_f1_f2;index"` // mul uniqueIndex and index
+		FieldF2 string `gbatis:"uniqueIndex:uniq_field_f1_f2;"`
 
-		FieldG string `gobatis:"unique;uniqueIndex"` // unique and uniqueIndex
+		FieldG string `gbatis:"unique;uniqueIndex"` // unique and uniqueIndex
 
-		FieldH1 string `gobatis:"unique;uniqueIndex:uniq_field_h1_h2"` // unique and mul uniqueIndex
-		FieldH2 string `gobatis:"uniqueIndex:uniq_field_h1_h2"`        // unique and mul uniqueIndex
+		FieldH1 string `gbatis:"unique;uniqueIndex:uniq_field_h1_h2"` // unique and mul uniqueIndex
+		FieldH2 string `gbatis:"uniqueIndex:uniq_field_h1_h2"`        // unique and mul uniqueIndex
 	}
 	indexSchema, err := schema.Parse(&IndexTest{}, &sync.Map{}, schema.NamingStrategy{})
 	if err != nil {

@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 type Config struct {
@@ -285,7 +285,7 @@ func isSqlite() bool {
 	return os.Getenv("GoBatis_DIALECT") == "sqlite"
 }
 
-func db(unscoped bool) *gobatis.DB {
+func db(unscoped bool) *gbatis.DB {
 	if unscoped {
 		return DB.Unscoped()
 	} else {

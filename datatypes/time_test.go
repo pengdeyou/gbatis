@@ -3,8 +3,8 @@ package datatypes_test
 import (
 	"testing"
 
-	"gitee.com/gobatis/gobatis/datatypes"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis/datatypes"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestTime(t *testing.T) {

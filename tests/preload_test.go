@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestPreloadWithAssociations(t *testing.T) {
@@ -137,7 +137,7 @@ func TestPreloadWithConds(t *testing.T) {
 	CheckUser(t, users2[0], users[0])
 
 	var users3 []User
-	if err := DB.Preload("Account", func(tx *gobatis.DB) *gobatis.DB {
+	if err := DB.Preload("Account", func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Table("accounts AS a").Select("a.*")
 	}).Find(&users3, "id IN ?", userIDs).Error; err != nil {
 		t.Errorf("failed to query, got error %v", err)
@@ -157,7 +157,7 @@ func TestPreloadWithConds(t *testing.T) {
 		t.Errorf("failed to query, got error %v, account: %#v", err, user4.Account)
 	}
 
-	if err := DB.Preload(clause.Associations, func(tx *gobatis.DB) *gobatis.DB {
+	if err := DB.Preload(clause.Associations, func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Unscoped()
 	}).Take(&user4, "id = ?", users3[0].ID).Error; err != nil || user4.Account.ID == 0 {
 		t.Errorf("failed to query, got error %v, account: %#v", err, user4.Account)
@@ -244,7 +244,7 @@ func TestPreloadGoroutine(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			var user2 []User
-			tx := DB.Where("id = ?", 1).Session(&gobatis.Session{})
+			tx := DB.Where("id = ?", 1).Session(&gbatis.Session{})
 
 			if err := tx.Preload("Team").Find(&user2).Error; err != nil {
 				t.Error(err)
@@ -413,7 +413,7 @@ func TestMergeNestedPreloadWithNestedJoin(t *testing.T) {
 	DB.Create(&users)
 
 	query := make([]string, 0)
-	sess := DB.Session(&gobatis.Session{Logger: Tracer{
+	sess := DB.Session(&gbatis.Session{Logger: Tracer{
 		Logger: DB.Config.Logger,
 		Test: func(ctx context.Context, begin time.Time, fc func() (sql string, rowsAffected int64), err error) {
 			sql, _ := fc()
@@ -494,7 +494,7 @@ func TestNestedPreloadWithPointerJoin(t *testing.T) {
 
 func TestEmbedPreload(t *testing.T) {
 	type Country struct {
-		ID   int `gobatis:"primaryKey"`
+		ID   int `gbatis:"primaryKey"`
 		Name string
 	}
 	type EmbeddedAddress struct {
@@ -508,11 +508,11 @@ func TestEmbedPreload(t *testing.T) {
 	}
 	type Org struct {
 		ID              int
-		PostalAddress   EmbeddedAddress `gobatis:"embedded;embeddedPrefix:postal_address_"`
-		VisitingAddress EmbeddedAddress `gobatis:"embedded;embeddedPrefix:visiting_address_"`
+		PostalAddress   EmbeddedAddress `gbatis:"embedded;embeddedPrefix:postal_address_"`
+		VisitingAddress EmbeddedAddress `gbatis:"embedded;embeddedPrefix:visiting_address_"`
 		AddressID       *int
 		Address         *EmbeddedAddress
-		NestedAddress   NestedAddress `gobatis:"embedded;embeddedPrefix:nested_address_"`
+		NestedAddress   NestedAddress `gbatis:"embedded;embeddedPrefix:nested_address_"`
 	}
 
 	DB.Migrator().DropTable(&Org{}, &EmbeddedAddress{}, &Country{})
@@ -617,7 +617,7 @@ func TestEmbedPreload(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			actual := Org{}
-			tx := DB.Where("id = ?", org.ID).Session(&gobatis.Session{})
+			tx := DB.Where("id = ?", org.ID).Session(&gbatis.Session{})
 			for name, args := range test.preloads {
 				tx = tx.Preload(name, args...)
 			}

@@ -1,18 +1,18 @@
 package sharding
 
 import (
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
 type resolver struct {
-	sources           []gobatis.ConnPool
-	replicas          []gobatis.ConnPool
+	sources           []gbatis.ConnPool
+	replicas          []gbatis.ConnPool
 	policy            Policy
 	sharding          *sharding
 	traceResolverMode bool
 }
 
-func (r *resolver) resolve(stmt *gobatis.Statement, op Operation) (connPool gobatis.ConnPool) {
+func (r *resolver) resolve(stmt *gbatis.Statement, op Operation) (connPool gbatis.ConnPool) {
 	if op == Read {
 		if len(r.replicas) == 1 {
 			connPool = r.replicas[0]
@@ -36,7 +36,7 @@ func (r *resolver) resolve(stmt *gobatis.Statement, op Operation) (connPool goba
 
 	if stmt.DB.PrepareStmt {
 		if preparedStmt, ok := r.sharding.prepareStmtStore[connPool]; ok {
-			return &gobatis.PreparedStmtDB{
+			return &gbatis.PreparedStmtDB{
 				ConnPool: connPool,
 				Mux:      preparedStmt.Mux,
 				Stmts:    preparedStmt.Stmts,
@@ -47,7 +47,7 @@ func (r *resolver) resolve(stmt *gobatis.Statement, op Operation) (connPool goba
 	return
 }
 
-func (r *resolver) call(fc func(connPool gobatis.ConnPool) error) error {
+func (r *resolver) call(fc func(connPool gbatis.ConnPool) error) error {
 	for _, s := range r.sources {
 		if err := fc(s); err != nil {
 			return err

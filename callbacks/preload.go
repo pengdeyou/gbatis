@@ -6,10 +6,10 @@ import (
 	"sort"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
 // parsePreloadMap extracts nested preloads. e.g.
@@ -87,7 +87,7 @@ func embeddedValues(embeddedRelations *schema.Relationships) []string {
 // If the current relationship is embedded or joined, current query will be ignored.
 //
 //nolint:cyclop
-func preloadEntryPoint(db *gobatis.DB, joins []string, relationships *schema.Relationships, preloads map[string][]interface{}, associationsConds []interface{}) error {
+func preloadEntryPoint(db *gbatis.DB, joins []string, relationships *schema.Relationships, preloads map[string][]interface{}, associationsConds []interface{}) error {
 	preloadMap := parsePreloadMap(db.Statement.Schema, preloads)
 
 	// avoid random traversal of the map
@@ -149,10 +149,10 @@ func preloadEntryPoint(db *gobatis.DB, joins []string, relationships *schema.Rel
 						return err
 					}
 				default:
-					return gobatis.ErrInvalidData
+					return gbatis.ErrInvalidData
 				}
 			} else {
-				tx := db.Table("").Session(&gobatis.Session{Context: db.Statement.Context, SkipHooks: db.Statement.SkipHooks})
+				tx := db.Table("").Session(&gbatis.Session{Context: db.Statement.Context, SkipHooks: db.Statement.SkipHooks})
 				tx.Statement.ReflectValue = db.Statement.ReflectValue
 				tx.Statement.Unscoped = db.Statement.Unscoped
 				if err := preload(tx, rel, append(preloads[name], associationsConds...), preloadMap[name]); err != nil {
@@ -160,14 +160,14 @@ func preloadEntryPoint(db *gobatis.DB, joins []string, relationships *schema.Rel
 				}
 			}
 		} else {
-			return fmt.Errorf("%s: %w for schema %s", name, gobatis.ErrUnsupportedRelation, db.Statement.Schema.Name)
+			return fmt.Errorf("%s: %w for schema %s", name, gbatis.ErrUnsupportedRelation, db.Statement.Schema.Name)
 		}
 	}
 	return nil
 }
 
-func preloadDB(db *gobatis.DB, reflectValue reflect.Value, dest interface{}) *gobatis.DB {
-	tx := db.Session(&gobatis.Session{Context: db.Statement.Context, NewDB: true, SkipHooks: db.Statement.SkipHooks, Initialized: true})
+func preloadDB(db *gbatis.DB, reflectValue reflect.Value, dest interface{}) *gbatis.DB {
+	tx := db.Session(&gbatis.Session{Context: db.Statement.Context, NewDB: true, SkipHooks: db.Statement.SkipHooks, Initialized: true})
 	db.Statement.Settings.Range(func(k, v interface{}) bool {
 		tx.Statement.Settings.Store(k, v)
 		return true
@@ -182,7 +182,7 @@ func preloadDB(db *gobatis.DB, reflectValue reflect.Value, dest interface{}) *go
 	return tx
 }
 
-func preload(tx *gobatis.DB, rel *schema.Relationship, conds []interface{}, preloads map[string][]interface{}) error {
+func preload(tx *gbatis.DB, rel *schema.Relationship, conds []interface{}, preloads map[string][]interface{}) error {
 	var (
 		reflectValue     = tx.Statement.ReflectValue
 		relForeignKeys   []string
@@ -276,7 +276,7 @@ func preload(tx *gobatis.DB, rel *schema.Relationship, conds []interface{}, prel
 
 	if len(values) != 0 {
 		for _, cond := range conds {
-			if fc, ok := cond.(func(*gobatis.DB) *gobatis.DB); ok {
+			if fc, ok := cond.(func(*gbatis.DB) *gbatis.DB); ok {
 				tx = fc(tx)
 			} else {
 				inlineConds = append(inlineConds, cond)

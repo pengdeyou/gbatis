@@ -1,4 +1,4 @@
-package gobatis
+package gbatis
 
 import (
 	"database/sql"
@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"reflect"
 
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
 	"github.com/jinzhu/now"
 )
 

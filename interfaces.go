@@ -1,11 +1,11 @@
-package gobatis
+package gbatis
 
 import (
 	"context"
 	"database/sql"
 
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 // Dialector GoBatis database dialector
@@ -67,7 +67,7 @@ type Tx interface {
 	StmtContext(ctx context.Context, stmt *sql.Stmt) *sql.Stmt
 }
 
-// Valuer gobatis valuer interface
+// Valuer gbatis valuer interface
 type Valuer interface {
 	GobatisValue(context.Context, *DB) clause.Expr
 }

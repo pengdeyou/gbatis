@@ -5,14 +5,14 @@ import (
 	"sync"
 	"testing"
 
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils/tests"
 )
 
 type UserCheck struct {
-	Name  string `gobatis:"check:name_checker,name <> 'jinzhu'"`
-	Name2 string `gobatis:"check:name <> 'jinzhu'"`
-	Name3 string `gobatis:"check:,name <> 'jinzhu'"`
+	Name  string `gbatis:"check:name_checker,name <> 'jinzhu'"`
+	Name2 string `gbatis:"check:name <> 'jinzhu'"`
+	Name3 string `gbatis:"check:,name <> 'jinzhu'"`
 }
 
 func TestParseCheck(t *testing.T) {
@@ -57,8 +57,8 @@ func TestParseCheck(t *testing.T) {
 
 func TestParseUniqueConstraints(t *testing.T) {
 	type UserUnique struct {
-		Name1 string `gobatis:"unique"`
-		Name2 string `gobatis:"uniqueIndex"`
+		Name1 string `gbatis:"unique"`
+		Name2 string `gbatis:"uniqueIndex"`
 	}
 
 	user, err := schema.Parse(&UserUnique{}, &sync.Map{}, schema.NamingStrategy{})

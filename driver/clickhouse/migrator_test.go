@@ -4,17 +4,17 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/driver/clickhouse"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/driver/clickhouse"
 	clickhousego "github.com/ClickHouse/clickhouse-go/v2"
 )
 
 type User struct {
-	ID        uint64 `gobatis:"primaryKey"`
+	ID        uint64 `gbatis:"primaryKey"`
 	Name      string
 	FirstName string
 	LastName  string
-	Age       int64 `gobatis:"type:Nullable(Int64)"`
+	Age       int64 `gbatis:"type:Nullable(Int64)"`
 	Active    bool
 	Salary    float32
 	CreatedAt time.Time
@@ -26,10 +26,10 @@ func TestAutoMigrate(t *testing.T) {
 		ID           uint64
 		Name         string
 		IsAdmin      bool
-		Birthday     time.Time `gobatis:"precision:4"`
-		Debit        float64   `gobatis:"precision:4"`
-		Note         string    `gobatis:"size:10;comment:my note"`
-		DefaultValue string    `gobatis:"default:hello world"`
+		Birthday     time.Time `gbatis:"precision:4"`
+		Debit        float64   `gbatis:"precision:4"`
+		Note         string    `gbatis:"size:10;comment:my note"`
+		DefaultValue string    `gbatis:"default:hello world"`
 	}
 
 	if DB.Migrator().HasColumn("users", "is_admin") {
@@ -85,9 +85,9 @@ func TestAutoMigrate(t *testing.T) {
 
 func TestMigrator_HasIndex(t *testing.T) {
 	type UserWithIndex struct {
-		FirstName string    `gobatis:"index:full_name"`
-		LastName  string    `gobatis:"index:full_name"`
-		CreatedAt time.Time `gobatis:"index"`
+		FirstName string    `gbatis:"index:full_name"`
+		LastName  string    `gbatis:"index:full_name"`
+		CreatedAt time.Time `gbatis:"index"`
 	}
 	if DB.Migrator().HasIndex("users", "full_name") {
 		t.Fatalf("users's full_name index should not exists")
@@ -112,7 +112,7 @@ func TestMigrator_DontSupportEmptyDefaultValue(t *testing.T) {
 		t.Fatalf("Can not parse dsn, got error %v", err)
 	}
 
-	DB, err := gobatis.Open(clickhouse.New(clickhouse.Config{
+	DB, err := gbatis.Open(clickhouse.New(clickhouse.Config{
 		Conn:                         clickhousego.OpenDB(options),
 		DontSupportEmptyDefaultValue: true,
 	}))
@@ -129,9 +129,9 @@ func TestMigrator_DontSupportEmptyDefaultValue(t *testing.T) {
 		t.Fatalf("no error should happen when auto migrate, but got %v", err)
 	}
 
-	// Replace every gobatis raw SQL command with a function that appends the SQL string to a slice
+	// Replace every gbatis raw SQL command with a function that appends the SQL string to a slice
 	sqlStrings := make([]string, 0)
-	if err := DB.Callback().Raw().Replace("gobatis:raw", func(db *gobatis.DB) {
+	if err := DB.Callback().Raw().Replace("gbatis:raw", func(db *gbatis.DB) {
 		sqlToExecute := db.Statement.SQL.String()
 		sqlStrings = append(sqlStrings, sqlToExecute)
 	}); err != nil {

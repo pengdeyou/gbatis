@@ -4,12 +4,12 @@ import (
 	"reflect"
 	"sort"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
 )
 
 // ConvertMapToValuesForCreate convert map to values
-func ConvertMapToValuesForCreate(stmt *gobatis.Statement, mapValue map[string]interface{}) (values clause.Values) {
+func ConvertMapToValuesForCreate(stmt *gbatis.Statement, mapValue map[string]interface{}) (values clause.Values) {
 	values.Columns = make([]clause.Column, 0, len(mapValue))
 	selectColumns, restricted := stmt.SelectAndOmitColumns(true, false)
 
@@ -40,13 +40,13 @@ func ConvertMapToValuesForCreate(stmt *gobatis.Statement, mapValue map[string]in
 }
 
 // ConvertSliceOfMapToValuesForCreate convert slice of map to values
-func ConvertSliceOfMapToValuesForCreate(stmt *gobatis.Statement, mapValues []map[string]interface{}) (values clause.Values) {
+func ConvertSliceOfMapToValuesForCreate(stmt *gbatis.Statement, mapValues []map[string]interface{}) (values clause.Values) {
 	columns := make([]string, 0, len(mapValues))
 
 	// when the length of mapValues is zero,return directly here
 	// no need to call stmt.SelectAndOmitColumns method
 	if len(mapValues) == 0 {
-		stmt.AddError(gobatis.ErrEmptySlice)
+		stmt.AddError(gbatis.ErrEmptySlice)
 		return
 	}
 
@@ -93,20 +93,20 @@ func ConvertSliceOfMapToValuesForCreate(stmt *gobatis.Statement, mapValues []map
 	return
 }
 
-func hasReturning(tx *gobatis.DB, supportReturning bool) (bool, gobatis.ScanMode) {
+func hasReturning(tx *gbatis.DB, supportReturning bool) (bool, gbatis.ScanMode) {
 	if supportReturning {
 		if c, ok := tx.Statement.Clauses["RETURNING"]; ok {
 			returning, _ := c.Expression.(clause.Returning)
 			if len(returning.Columns) == 0 || (len(returning.Columns) == 1 && returning.Columns[0].Name == "*") {
 				return true, 0
 			}
-			return true, gobatis.ScanUpdate
+			return true, gbatis.ScanUpdate
 		}
 	}
 	return false, 0
 }
 
-func checkMissingWhereConditions(db *gobatis.DB) {
+func checkMissingWhereConditions(db *gbatis.DB) {
 	if !db.AllowGlobalUpdate && db.Error == nil {
 		where, withCondition := db.Statement.Clauses["WHERE"]
 		if withCondition {
@@ -116,7 +116,7 @@ func checkMissingWhereConditions(db *gobatis.DB) {
 			}
 		}
 		if !withCondition {
-			db.AddError(gobatis.ErrMissingWhereClause)
+			db.AddError(gbatis.ErrMissingWhereClause)
 		}
 		return
 	}

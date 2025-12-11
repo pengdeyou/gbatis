@@ -1,10 +1,10 @@
 package callbacks
 
 import (
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
-func RowQuery(db *gobatis.DB) {
+func RowQuery(db *gbatis.DB) {
 	if db.Error == nil {
 		BuildQuerySQL(db)
 		if db.DryRun || db.Error != nil {

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestCountWithGroup(t *testing.T) {
@@ -69,7 +69,7 @@ func TestCount(t *testing.T) {
 		t.Errorf("multiple count in chain should works")
 	}
 
-	tx := DB.Model(&User{}).Where("name = ?", user1.Name).Session(&gobatis.Session{})
+	tx := DB.Model(&User{}).Where("name = ?", user1.Name).Session(&gbatis.Session{})
 	tx.Count(&count1)
 	tx.Or("name in ?", []string{user2.Name, user3.Name}).Count(&count2)
 	if count1 != 1 || count2 != 3 {
@@ -85,7 +85,7 @@ func TestCount(t *testing.T) {
 		t.Errorf("Should get correct count for count with group, but got %v", count3)
 	}
 
-	dryDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryDB := DB.Session(&gbatis.Session{DryRun: true})
 	result := dryDB.Table("users").Select("name").Count(&count)
 	if !regexp.MustCompile(`SELECT COUNT\(.name.\) FROM .*users.*`).MatchString(result.Statement.SQL.String()) {
 		t.Fatalf("Build count with select, but got %v", result.Statement.SQL.String())
@@ -149,7 +149,7 @@ func TestCount(t *testing.T) {
 	AssertEqual(t, users, expects)
 
 	var count9 int64
-	if err := DB.Scopes(func(tx *gobatis.DB) *gobatis.DB {
+	if err := DB.Scopes(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Table("users")
 	}).Where("name in ?", []string{user1.Name, user2.Name, user3.Name}).Count(&count9).Find(&users).Error; err != nil || count9 != 3 {
 		t.Fatalf("Count should work, but got err %v", err)
@@ -174,7 +174,7 @@ func TestCount(t *testing.T) {
 	var count12 int64
 	if err := DB.Table("users").
 		Where("name in ?", []string{user1.Name, user2.Name, user3.Name}).
-		Preload("Toys", func(db *gobatis.DB) *gobatis.DB {
+		Preload("Toys", func(db *gbatis.DB) *gbatis.DB {
 			return db.Table("toys").Select("name")
 		}).Count(&count12).Error; err == nil {
 		t.Errorf("error should raise when using preload without schema")
@@ -183,7 +183,7 @@ func TestCount(t *testing.T) {
 	var count13 int64
 	if err := DB.Model(User{}).
 		Where("name in ?", []string{user1.Name, user2.Name, user3.Name}).
-		Preload("Toys", func(db *gobatis.DB) *gobatis.DB {
+		Preload("Toys", func(db *gbatis.DB) *gbatis.DB {
 			return db.Table("toys").Select("name")
 		}).Count(&count13).Error; err != nil {
 		t.Errorf("no error should raise when using count with preload, but got %v", err)

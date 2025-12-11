@@ -3,8 +3,8 @@ package tests_test
 import (
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestBelongsToAssociation(t *testing.T) {
@@ -233,10 +233,10 @@ func TestBelongsToDefaultValue(t *testing.T) {
 	}
 	type BelongsToUser struct {
 		OrgID string
-		Org   Org `gobatis:"default:NULL"`
+		Org   Org `gbatis:"default:NULL"`
 	}
 
-	tx := DB.Session(&gobatis.Session{})
+	tx := DB.Session(&gbatis.Session{})
 	tx.Config.DisableForeignKeyConstraintWhenMigrating = true
 	AssertEqual(t, DB.Config.DisableForeignKeyConstraintWhenMigrating, false)
 
@@ -254,17 +254,17 @@ func TestBelongsToDefaultValue(t *testing.T) {
 
 func TestBelongsToAssociationUnscoped(t *testing.T) {
 	type ItemParent struct {
-		gobatis.Model
-		Logo string `gobatis:"not null;type:varchar(50)"`
+		gbatis.Model
+		Logo string `gbatis:"not null;type:varchar(50)"`
 	}
 	type ItemChild struct {
-		gobatis.Model
-		Name         string `gobatis:"type:varchar(50)"`
+		gbatis.Model
+		Name         string `gbatis:"type:varchar(50)"`
 		ItemParentID uint
 		ItemParent   ItemParent
 	}
 
-	tx := DB.Session(&gobatis.Session{})
+	tx := DB.Session(&gbatis.Session{})
 	tx.Migrator().DropTable(&ItemParent{}, &ItemChild{})
 	tx.AutoMigrate(&ItemParent{}, &ItemChild{})
 

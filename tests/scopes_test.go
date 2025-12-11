@@ -4,20 +4,20 @@ import (
 	"context"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
-func NameIn1And2(d *gobatis.DB) *gobatis.DB {
+func NameIn1And2(d *gbatis.DB) *gbatis.DB {
 	return d.Where("name in (?)", []string{"ScopeUser1", "ScopeUser2"})
 }
 
-func NameIn2And3(d *gobatis.DB) *gobatis.DB {
+func NameIn2And3(d *gbatis.DB) *gbatis.DB {
 	return d.Where("name in (?)", []string{"ScopeUser2", "ScopeUser3"})
 }
 
-func NameIn(names []string) func(d *gobatis.DB) *gobatis.DB {
-	return func(d *gobatis.DB) *gobatis.DB {
+func NameIn(names []string) func(d *gbatis.DB) *gbatis.DB {
+	return func(d *gbatis.DB) *gbatis.DB {
 		return d.Where("name in (?)", names)
 	}
 }
@@ -47,17 +47,17 @@ func TestScopes(t *testing.T) {
 		t.Errorf("Should found two users's name in 1, 3, but got %v", len(users3))
 	}
 
-	db := DB.Scopes(func(tx *gobatis.DB) *gobatis.DB {
+	db := DB.Scopes(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Table("custom_table")
-	}).Session(&gobatis.Session{})
+	}).Session(&gbatis.Session{})
 
 	db.AutoMigrate(&User{})
 	if db.Find(&User{}).Statement.Table != "custom_table" {
 		t.Errorf("failed to call Scopes")
 	}
 
-	result := DB.Scopes(NameIn1And2, func(tx *gobatis.DB) *gobatis.DB {
-		return tx.Session(&gobatis.Session{})
+	result := DB.Scopes(NameIn1And2, func(tx *gbatis.DB) *gbatis.DB {
+		return tx.Session(&gbatis.Session{})
 	}).Find(&users1)
 
 	if result.RowsAffected != 2 {
@@ -65,7 +65,7 @@ func TestScopes(t *testing.T) {
 	}
 
 	var maxId int64
-	userTable := func(db *gobatis.DB) *gobatis.DB {
+	userTable := func(db *gbatis.DB) *gbatis.DB {
 		return db.WithContext(context.Background()).Table("users")
 	}
 	if err := DB.Scopes(userTable).Select("max(id)").Scan(&maxId).Error; err != nil {
@@ -76,15 +76,15 @@ func TestScopes(t *testing.T) {
 func TestComplexScopes(t *testing.T) {
 	tests := []struct {
 		name     string
-		queryFn  func(tx *gobatis.DB) *gobatis.DB
+		queryFn  func(tx *gbatis.DB) *gbatis.DB
 		expected string
 	}{
 		{
 			name: "depth_1",
-			queryFn: func(tx *gobatis.DB) *gobatis.DB {
+			queryFn: func(tx *gbatis.DB) *gbatis.DB {
 				return tx.Scopes(
-					func(d *gobatis.DB) *gobatis.DB { return d.Where("a = 1") },
-					func(d *gobatis.DB) *gobatis.DB {
+					func(d *gbatis.DB) *gbatis.DB { return d.Where("a = 1") },
+					func(d *gbatis.DB) *gbatis.DB {
 						return d.Where(DB.Or("b = 2").Or("c = 3"))
 					},
 				).Find(&Language{})
@@ -92,10 +92,10 @@ func TestComplexScopes(t *testing.T) {
 			expected: `SELECT * FROM "languages" WHERE a = 1 AND (b = 2 OR c = 3)`,
 		}, {
 			name: "depth_1_pre_cond",
-			queryFn: func(tx *gobatis.DB) *gobatis.DB {
+			queryFn: func(tx *gbatis.DB) *gbatis.DB {
 				return tx.Where("z = 0").Scopes(
-					func(d *gobatis.DB) *gobatis.DB { return d.Where("a = 1") },
-					func(d *gobatis.DB) *gobatis.DB {
+					func(d *gbatis.DB) *gbatis.DB { return d.Where("a = 1") },
+					func(d *gbatis.DB) *gbatis.DB {
 						return d.Or(DB.Where("b = 2").Or("c = 3"))
 					},
 				).Find(&Language{})
@@ -103,18 +103,18 @@ func TestComplexScopes(t *testing.T) {
 			expected: `SELECT * FROM "languages" WHERE z = 0 AND a = 1 OR (b = 2 OR c = 3)`,
 		}, {
 			name: "depth_2",
-			queryFn: func(tx *gobatis.DB) *gobatis.DB {
+			queryFn: func(tx *gbatis.DB) *gbatis.DB {
 				return tx.Scopes(
-					func(d *gobatis.DB) *gobatis.DB { return d.Model(&Language{}) },
-					func(d *gobatis.DB) *gobatis.DB {
+					func(d *gbatis.DB) *gbatis.DB { return d.Model(&Language{}) },
+					func(d *gbatis.DB) *gbatis.DB {
 						return d.
 							Or(DB.Scopes(
-								func(d *gobatis.DB) *gobatis.DB { return d.Where("a = 1") },
-								func(d *gobatis.DB) *gobatis.DB { return d.Where("b = 2") },
+								func(d *gbatis.DB) *gbatis.DB { return d.Where("a = 1") },
+								func(d *gbatis.DB) *gbatis.DB { return d.Where("b = 2") },
 							)).
 							Or("c = 3")
 					},
-					func(d *gobatis.DB) *gobatis.DB { return d.Where("d = 4") },
+					func(d *gbatis.DB) *gbatis.DB { return d.Where("d = 4") },
 				).Find(&Language{})
 			},
 			expected: `SELECT * FROM "languages" WHERE d = 4 OR c = 3 OR (a = 1 AND b = 2)`,

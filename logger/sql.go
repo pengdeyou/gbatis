@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode"
 
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
 const (

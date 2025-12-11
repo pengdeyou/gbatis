@@ -1,6 +1,6 @@
 package conditions
 
-import "gitee.com/gobatis/gobatis/metadata"
+import "gitee.com/gbatis/gbatis/metadata"
 
 func GetPage[T any](current, size int) *metadata.Page[T] {
 	if current <= 0 {

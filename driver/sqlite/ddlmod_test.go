@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"testing"
 
-	"gitee.com/gobatis/gobatis/migrator"
-	"gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis/migrator"
+	"gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestParseDDL(t *testing.T) {

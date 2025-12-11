@@ -5,13 +5,13 @@ import (
 	"reflect"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
-func Query(db *gobatis.DB) {
+func Query(db *gbatis.DB) {
 	if db.Error == nil {
 		BuildQuerySQL(db)
 
@@ -24,12 +24,12 @@ func Query(db *gobatis.DB) {
 			defer func() {
 				db.AddError(rows.Close())
 			}()
-			gobatis.Scan(rows, db, 0)
+			gbatis.Scan(rows, db, 0)
 		}
 	}
 }
 
-func BuildQuerySQL(db *gobatis.DB) {
+func BuildQuerySQL(db *gbatis.DB) {
 	if db.Statement.Schema != nil {
 		for _, c := range db.Statement.Schema.QueryClauses {
 			db.Statement.AddClause(c)
@@ -84,7 +84,7 @@ func BuildQuerySQL(db *gobatis.DB) {
 			}
 
 			if queryFields {
-				stmt := gobatis.Statement{DB: db}
+				stmt := gbatis.Statement{DB: db}
 				// smaller struct
 				if err := stmt.Parse(db.Statement.Dest); err == nil && (db.QueryFields || stmt.Schema.ModelType != db.Statement.Schema.ModelType) {
 					clauseSelect.Columns = make([]clause.Column, len(stmt.Schema.DBNames))
@@ -151,7 +151,7 @@ func BuildQuerySQL(db *gobatis.DB) {
 								tableAliasName = utils.NestedRelationName(parentTableName, tableAliasName)
 							}
 
-							columnStmt := gobatis.Statement{
+							columnStmt := gbatis.Statement{
 								Table: tableAliasName, DB: db, Schema: relation.FieldSchema,
 								Selects: join.Selects, Omits: join.Omits,
 							}
@@ -190,7 +190,7 @@ func BuildQuerySQL(db *gobatis.DB) {
 							}
 
 							{
-								onStmt := gobatis.Statement{Table: tableAliasName, DB: db, Clauses: map[string]clause.Clause{}}
+								onStmt := gbatis.Statement{Table: tableAliasName, DB: db, Clauses: map[string]clause.Clause{}}
 								for _, c := range relation.FieldSchema.QueryClauses {
 									onStmt.AddClause(c)
 								}
@@ -263,10 +263,10 @@ func BuildQuerySQL(db *gobatis.DB) {
 	}
 }
 
-func Preload(db *gobatis.DB) {
+func Preload(db *gbatis.DB) {
 	if db.Error == nil && len(db.Statement.Preloads) > 0 {
 		if db.Statement.Schema == nil {
-			db.AddError(fmt.Errorf("%w when using preload", gobatis.ErrModelValueRequired))
+			db.AddError(fmt.Errorf("%w when using preload", gbatis.ErrModelValueRequired))
 			return
 		}
 
@@ -284,7 +284,7 @@ func Preload(db *gobatis.DB) {
 	}
 }
 
-func AfterQuery(db *gobatis.DB) {
+func AfterQuery(db *gbatis.DB) {
 	// clear the joins after query because preload need it
 	if v, ok := db.Statement.Clauses["FROM"].Expression.(clause.From); ok {
 		fromClause := db.Statement.Clauses["FROM"]
@@ -292,7 +292,7 @@ func AfterQuery(db *gobatis.DB) {
 		db.Statement.Clauses["FROM"] = fromClause
 	}
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && db.Statement.Schema.AfterFind && db.RowsAffected > 0 {
-		callMethod(db, func(value interface{}, tx *gobatis.DB) bool {
+		callMethod(db, func(value interface{}, tx *gbatis.DB) bool {
 			if i, ok := value.(AfterFindInterface); ok {
 				db.AddError(i.AfterFind(tx))
 				return true

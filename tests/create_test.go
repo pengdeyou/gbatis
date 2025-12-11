@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 	"github.com/jinzhu/now"
 )
 
@@ -81,7 +81,7 @@ func TestCreateInBatchesWithDefaultSize(t *testing.T) {
 		*GetUser("create_with_default_batch_sizs_6", Config{Account: true, Pets: 4, Toys: 3, Company: false, Manager: true, Team: 1, Languages: 3, Friends: 0}),
 	}
 
-	result := DB.Session(&gobatis.Session{CreateBatchSize: 2}).Create(&users)
+	result := DB.Session(&gbatis.Session{CreateBatchSize: 2}).Create(&users)
 	if result.RowsAffected != int64(len(users)) {
 		t.Errorf("affected rows should be %v, but got %v", len(users), result.RowsAffected)
 	}
@@ -350,12 +350,12 @@ func TestCreateEmptyStruct(t *testing.T) {
 
 func TestCreateEmptySlice(t *testing.T) {
 	data := []User{}
-	if err := DB.Create(&data).Error; err != gobatis.ErrEmptySlice {
+	if err := DB.Create(&data).Error; err != gbatis.ErrEmptySlice {
 		t.Errorf("no data should be created, got %v", err)
 	}
 
 	sliceMap := []map[string]interface{}{}
-	if err := DB.Model(&User{}).Create(&sliceMap).Error; err != gobatis.ErrEmptySlice {
+	if err := DB.Model(&User{}).Create(&sliceMap).Error; err != gbatis.ErrEmptySlice {
 		t.Errorf("no data should be created, got %v", err)
 	}
 }
@@ -367,7 +367,7 @@ func TestCreateInvalidSlice(t *testing.T) {
 		nil,
 	}
 
-	if err := DB.Create(&users).Error; !errors.Is(err, gobatis.ErrInvalidData) {
+	if err := DB.Create(&users).Error; !errors.Is(err, gbatis.ErrInvalidData) {
 		t.Errorf("should returns error invalid data when creating from slice that contains invalid data")
 	}
 }
@@ -393,7 +393,7 @@ func TestCreateWithNowFuncOverride(t *testing.T) {
 	user := User{Name: "CreateUserTimestampOverride"}
 	curTime := now.MustParse("2016-01-01")
 
-	NEW := DB.Session(&gobatis.Session{
+	NEW := DB.Session(&gbatis.Session{
 		NowFunc: func() time.Time {
 			return curTime
 		},
@@ -510,14 +510,14 @@ func TestCreateFromSubQuery(t *testing.T) {
 
 	subQuery := DB.Table("users").Where("name=?", user.Name).Select("id")
 
-	result := DB.Session(&gobatis.Session{DryRun: true}).Model(&Pet{}).Create([]map[string]interface{}{
+	result := DB.Session(&gbatis.Session{DryRun: true}).Model(&Pet{}).Create([]map[string]interface{}{
 		{
 			"name":    "cat",
-			"user_id": gobatis.Expr("(?)", DB.Table("(?) as tmp", subQuery).Select("@uid:=id")),
+			"user_id": gbatis.Expr("(?)", DB.Table("(?) as tmp", subQuery).Select("@uid:=id")),
 		},
 		{
 			"name":    "dog",
-			"user_id": gobatis.Expr("@uid"),
+			"user_id": gbatis.Expr("@uid"),
 		},
 	})
 
@@ -530,7 +530,7 @@ func TestCreateNilPointer(t *testing.T) {
 	var user *User
 
 	err := DB.Create(user).Error
-	if err == nil || err != gobatis.ErrInvalidValue {
+	if err == nil || err != gbatis.ErrInvalidValue {
 		t.Fatalf("it is not ErrInvalidValue")
 	}
 }
@@ -551,8 +551,8 @@ func TestFirstOrCreateRowsAffected(t *testing.T) {
 
 func TestCreateWithAutoIncrementCompositeKey(t *testing.T) {
 	type CompositeKeyProduct struct {
-		ProductID    int `gobatis:"primaryKey;autoIncrement:true;"` // primary key
-		LanguageCode int `gobatis:"primaryKey;"`                    // primary key
+		ProductID    int `gbatis:"primaryKey;autoIncrement:true;"` // primary key
+		LanguageCode int `gbatis:"primaryKey;"`                    // primary key
 		Code         string
 		Name         string
 	}
@@ -584,9 +584,9 @@ func TestCreateWithAutoIncrementCompositeKey(t *testing.T) {
 func TestCreateOnConflictWithDefaultNull(t *testing.T) {
 	type OnConflictUser struct {
 		ID     string
-		Name   string `gobatis:"default:null"`
+		Name   string `gbatis:"default:null"`
 		Email  string
-		Mobile string `gobatis:"default:'133xxxx'"`
+		Mobile string `gbatis:"default:'133xxxx'"`
 	}
 
 	err := DB.Migrator().DropTable(&OnConflictUser{})

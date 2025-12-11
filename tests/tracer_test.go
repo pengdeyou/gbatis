@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"gitee.com/gobatis/gobatis/logger"
+	"gitee.com/gbatis/gbatis/logger"
 )
 
 type Tracer struct {

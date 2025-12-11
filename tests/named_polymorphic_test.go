@@ -3,14 +3,14 @@ package tests_test
 import (
 	"testing"
 
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 type Hamster struct {
 	Id           int
 	Name         string
-	PreferredToy Toy `gobatis:"polymorphic:Owner;polymorphicValue:hamster_preferred"`
-	OtherToy     Toy `gobatis:"polymorphic:Owner;polymorphicValue:hamster_other"`
+	PreferredToy Toy `gbatis:"polymorphic:Owner;polymorphicValue:hamster_preferred"`
+	OtherToy     Toy `gbatis:"polymorphic:Owner;polymorphicValue:hamster_other"`
 }
 
 func TestNamedPolymorphic(t *testing.T) {

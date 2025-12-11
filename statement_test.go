@@ -1,11 +1,11 @@
-package gobatis
+package gbatis
 
 import (
 	"fmt"
 	"reflect"
 	"testing"
 
-	"gitee.com/gobatis/gobatis/clause"
+	"gitee.com/gbatis/gbatis/clause"
 )
 
 func TestWhereCloneCorruption(t *testing.T) {

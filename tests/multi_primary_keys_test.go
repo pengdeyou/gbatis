@@ -5,25 +5,25 @@ import (
 	"sort"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 type Blog struct {
-	ID         uint   `gobatis:"primary_key"`
-	Locale     string `gobatis:"primary_key"`
+	ID         uint   `gbatis:"primary_key"`
+	Locale     string `gbatis:"primary_key"`
 	Subject    string
 	Body       string
-	Tags       []Tag `gobatis:"many2many:blog_tags;"`
-	SharedTags []Tag `gobatis:"many2many:shared_blog_tags;ForeignKey:id;References:id"`
-	LocaleTags []Tag `gobatis:"many2many:locale_blog_tags;ForeignKey:id,locale;References:id"`
+	Tags       []Tag `gbatis:"many2many:blog_tags;"`
+	SharedTags []Tag `gbatis:"many2many:shared_blog_tags;ForeignKey:id;References:id"`
+	LocaleTags []Tag `gbatis:"many2many:locale_blog_tags;ForeignKey:id,locale;References:id"`
 }
 
 type Tag struct {
-	ID     uint   `gobatis:"primary_key"`
-	Locale string `gobatis:"primary_key"`
+	ID     uint   `gbatis:"primary_key"`
+	Locale string `gbatis:"primary_key"`
 	Value  string
-	Blogs  []*Blog `gobatis:"many2many:blog_tags"`
+	Blogs  []*Blog `gbatis:"many2many:blog_tags"`
 }
 
 func compareTags(tags []Tag, contents []string) bool {
@@ -42,7 +42,7 @@ func TestManyToManyWithMultiPrimaryKeys(t *testing.T) {
 	}
 
 	if name := DB.Dialector.Name(); name == "postgres" {
-		stmt := gobatis.Statement{DB: DB}
+		stmt := gbatis.Statement{DB: DB}
 		stmt.Parse(&Blog{})
 		stmt.Schema.LookUpField("ID").Unique = true
 		stmt.Parse(&Tag{})
@@ -414,8 +414,8 @@ func TestManyToManyWithCustomizedForeignKeys2(t *testing.T) {
 
 func TestCompositePrimaryKeysAssociations(t *testing.T) {
 	type Label struct {
-		BookID *uint  `gobatis:"primarykey"`
-		Name   string `gobatis:"primarykey"`
+		BookID *uint  `gbatis:"primarykey"`
+		Name   string `gbatis:"primarykey"`
 		Value  string
 	}
 

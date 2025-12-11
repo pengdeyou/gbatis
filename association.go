@@ -1,13 +1,13 @@
-package gobatis
+package gbatis
 
 import (
 	"fmt"
 	"reflect"
 	"strings"
 
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
 // Association Mode contains some helper methods to handle relationship things easily.

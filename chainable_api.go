@@ -1,12 +1,12 @@
-package gobatis
+package gbatis
 
 import (
 	"fmt"
 	"regexp"
 	"strings"
 
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
 // Model specify the model you would like to run db operations
@@ -34,7 +34,7 @@ func (db *DB) Model(value interface{}) (tx *DB) {
 //	// specify the lock strength to UPDATE
 //	db.Clauses(clause.Locking{Strength: "UPDATE"}).Find(&users)
 //
-// [docs]: https://gobatis.io/docs/sql_builder.html#Clauses
+// [docs]: https://gbatis.io/docs/sql_builder.html#Clauses
 func (db *DB) Clauses(conds ...clause.Expression) (tx *DB) {
 	tx = db.getInstance()
 	var whereConds []interface{}
@@ -196,7 +196,7 @@ func (db *DB) Omit(columns ...string) (tx *DB) {
 //	// Find the first user with name jinzhu and age not equal to 20
 //	db.Where("name = ?", "jinzhu").Where("age <> ?", "20").First(&user)
 //
-// [docs]: https://gobatis.io/docs/query.html#Conditions
+// [docs]: https://gbatis.io/docs/query.html#Conditions
 func (db *DB) Where(query interface{}, args ...interface{}) (tx *DB) {
 	tx = db.getInstance()
 	if conds := tx.Statement.BuildCondition(query, args...); len(conds) > 0 {
@@ -355,12 +355,12 @@ func (db *DB) Offset(offset int) (tx *DB) {
 
 // Scopes pass current database connection to arguments `func(DB) DB`, which could be used to add conditions dynamically
 //
-//	func AmountGreaterThan1000(db *gobatis.DB) *gobatis.DB {
+//	func AmountGreaterThan1000(db *gbatis.DB) *gbatis.DB {
 //	    return db.Where("amount > ?", 1000)
 //	}
 //
-//	func OrderStatus(status []string) func (db *gobatis.DB) *gobatis.DB {
-//	    return func (db *gobatis.DB) *gobatis.DB {
+//	func OrderStatus(status []string) func (db *gbatis.DB) *gbatis.DB {
+//	    return func (db *gbatis.DB) *gbatis.DB {
 //	        return db.Scopes(AmountGreaterThan1000).Where("status in (?)", status)
 //	    }
 //	}
@@ -406,8 +406,8 @@ func (db *DB) Preload(query string, args ...interface{}) (tx *DB) {
 //	db.Where(User{Name: "jinzhu"}).Attrs(User{Email: "fake@fake.org"}).FirstOrInit(&user)
 //	// user -> User{Name: "jinzhu", Age: 20}
 //
-// [FirstOrCreate]: https://gobatis.io/docs/advanced_query.html#FirstOrCreate
-// [FirstOrInit]: https://gobatis.io/docs/advanced_query.html#FirstOrInit
+// [FirstOrCreate]: https://gbatis.io/docs/advanced_query.html#FirstOrCreate
+// [FirstOrInit]: https://gbatis.io/docs/advanced_query.html#FirstOrInit
 func (db *DB) Attrs(attrs ...interface{}) (tx *DB) {
 	tx = db.getInstance()
 	tx.Statement.attrs = attrs
@@ -427,8 +427,8 @@ func (db *DB) Attrs(attrs ...interface{}) (tx *DB) {
 //	db.Where(User{Name: "jinzhu"}).Assign(User{Email: "fake@fake.org"}).FirstOrInit(&user)
 //	// user -> User{Name: "jinzhu", Age: 20, Email: "fake@fake.org"}
 //
-// [FirstOrCreate]: https://gobatis.io/docs/advanced_query.html#FirstOrCreate
-// [FirstOrInit]: https://gobatis.io/docs/advanced_query.html#FirstOrInit
+// [FirstOrCreate]: https://gbatis.io/docs/advanced_query.html#FirstOrCreate
+// [FirstOrInit]: https://gbatis.io/docs/advanced_query.html#FirstOrInit
 func (db *DB) Assign(attrs ...interface{}) (tx *DB) {
 	tx = db.getInstance()
 	tx.Statement.assigns = attrs

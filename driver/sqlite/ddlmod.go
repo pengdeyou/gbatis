@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gitee.com/gobatis/gobatis/migrator"
+	"gitee.com/gbatis/gbatis/migrator"
 )
 
 var (

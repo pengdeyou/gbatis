@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestTransaction(t *testing.T) {
@@ -31,7 +31,7 @@ func TestTransaction(t *testing.T) {
 		t.Fatalf("Should find saved record, but got %v", err)
 	}
 
-	if sqlTx, ok := tx.Statement.ConnPool.(gobatis.TxCommitter); !ok || sqlTx == nil {
+	if sqlTx, ok := tx.Statement.ConnPool.(gbatis.TxCommitter); !ok || sqlTx == nil {
 		t.Fatalf("Should return the underlying sql.Tx")
 	}
 
@@ -42,7 +42,7 @@ func TestTransaction(t *testing.T) {
 	}
 
 	txDB := DB.Where("fake_name = ?", "fake_name")
-	tx2 := txDB.Session(&gobatis.Session{NewDB: true}).Begin()
+	tx2 := txDB.Session(&gbatis.Session{NewDB: true}).Begin()
 	user2 := *GetUser("transaction-2", Config{})
 	if err := tx2.Save(&user2).Error; err != nil {
 		t.Fatalf("No error should raise, but got %v", err)
@@ -60,10 +60,10 @@ func TestTransaction(t *testing.T) {
 
 	t.Run("this is test nested transaction and prepareStmt coexist case", func(t *testing.T) {
 		// enable prepare statement
-		tx3 := DB.Session(&gobatis.Session{PrepareStmt: true})
-		if err := tx3.Transaction(func(tx4 *gobatis.DB) error {
+		tx3 := DB.Session(&gbatis.Session{PrepareStmt: true})
+		if err := tx3.Transaction(func(tx4 *gbatis.DB) error {
 			// nested transaction
-			return tx4.Transaction(func(tx5 *gobatis.DB) error {
+			return tx4.Transaction(func(tx5 *gbatis.DB) error {
 				return tx5.First(&User{}, "name = ?", "transaction-2").Error
 			})
 		}); err != nil {
@@ -80,7 +80,7 @@ func TestCancelTransaction(t *testing.T) {
 	user := *GetUser("cancel_transaction", Config{})
 	DB.Create(&user)
 
-	err := DB.WithContext(ctx).Transaction(func(tx *gobatis.DB) error {
+	err := DB.WithContext(ctx).Transaction(func(tx *gbatis.DB) error {
 		var result User
 		tx.First(&result, user.ID)
 		return nil
@@ -102,7 +102,7 @@ func TestTransactionWithBlock(t *testing.T) {
 	}
 
 	// rollback
-	err := DB.Transaction(func(tx *gobatis.DB) error {
+	err := DB.Transaction(func(tx *gbatis.DB) error {
 		user := *GetUser("transaction-block", Config{})
 		if err := tx.Save(&user).Error; err != nil {
 			t.Fatalf("No error should raise")
@@ -124,7 +124,7 @@ func TestTransactionWithBlock(t *testing.T) {
 	}
 
 	// commit
-	DB.Transaction(func(tx *gobatis.DB) error {
+	DB.Transaction(func(tx *gbatis.DB) error {
 		user := *GetUser("transaction-block-2", Config{})
 		if err := tx.Save(&user).Error; err != nil {
 			t.Fatalf("No error should raise")
@@ -142,7 +142,7 @@ func TestTransactionWithBlock(t *testing.T) {
 
 	// panic will rollback
 	assertPanic(func() {
-		DB.Transaction(func(tx *gobatis.DB) error {
+		DB.Transaction(func(tx *gbatis.DB) error {
 			user := *GetUser("transaction-block-3", Config{})
 			if err := tx.Save(&user).Error; err != nil {
 				t.Fatalf("No error should raise")
@@ -241,14 +241,14 @@ func TestNestedTransactionWithBlock(t *testing.T) {
 		user2 = *GetUser("transaction-nested-2", Config{})
 	)
 
-	if err := DB.Transaction(func(tx *gobatis.DB) error {
+	if err := DB.Transaction(func(tx *gbatis.DB) error {
 		tx.Create(&user)
 
 		if err := tx.First(&User{}, "name = ?", user.Name).Error; err != nil {
 			t.Fatalf("Should find saved record")
 		}
 
-		if err := tx.Transaction(func(tx1 *gobatis.DB) error {
+		if err := tx.Transaction(func(tx1 *gbatis.DB) error {
 			tx1.Create(&user1)
 
 			if err := tx1.First(&User{}, "name = ?", user1.Name).Error; err != nil {
@@ -264,7 +264,7 @@ func TestNestedTransactionWithBlock(t *testing.T) {
 			t.Fatalf("Should not find rollbacked record")
 		}
 
-		if err := tx.Transaction(func(tx2 *gobatis.DB) error {
+		if err := tx.Transaction(func(tx2 *gbatis.DB) error {
 			tx2.Create(&user2)
 
 			if err := tx2.First(&User{}, "name = ?", user2.Name).Error; err != nil {
@@ -304,14 +304,14 @@ func TestDisabledNestedTransaction(t *testing.T) {
 		user2 = *GetUser("transaction-nested-2", Config{})
 	)
 
-	if err := DB.Session(&gobatis.Session{DisableNestedTransaction: true}).Transaction(func(tx *gobatis.DB) error {
+	if err := DB.Session(&gbatis.Session{DisableNestedTransaction: true}).Transaction(func(tx *gbatis.DB) error {
 		tx.Create(&user)
 
 		if err := tx.First(&User{}, "name = ?", user.Name).Error; err != nil {
 			t.Fatalf("Should find saved record")
 		}
 
-		if err := tx.Transaction(func(tx1 *gobatis.DB) error {
+		if err := tx.Transaction(func(tx1 *gbatis.DB) error {
 			tx1.Create(&user1)
 
 			if err := tx1.First(&User{}, "name = ?", user1.Name).Error; err != nil {
@@ -327,7 +327,7 @@ func TestDisabledNestedTransaction(t *testing.T) {
 			t.Fatalf("Should not rollback record if disabled nested transaction support")
 		}
 
-		if err := tx.Transaction(func(tx2 *gobatis.DB) error {
+		if err := tx.Transaction(func(tx2 *gbatis.DB) error {
 			tx2.Create(&user2)
 
 			if err := tx2.First(&User{}, "name = ?", user2.Name).Error; err != nil {
@@ -361,20 +361,20 @@ func TestDisabledNestedTransaction(t *testing.T) {
 }
 
 func TestTransactionOnClosedConn(t *testing.T) {
-	DB, err := OpenTestConnection(&gobatis.Config{})
+	DB, err := OpenTestConnection(&gbatis.Config{})
 	if err != nil {
 		t.Fatalf("failed to connect database, got error %v", err)
 	}
 	rawDB, _ := DB.DB()
 	rawDB.Close()
 
-	if err := DB.Transaction(func(tx *gobatis.DB) error {
+	if err := DB.Transaction(func(tx *gbatis.DB) error {
 		return nil
 	}); err == nil {
 		t.Errorf("should returns error when commit with closed conn, got error %v", err)
 	}
 
-	if err := DB.Session(&gobatis.Session{PrepareStmt: true}).Transaction(func(tx *gobatis.DB) error {
+	if err := DB.Session(&gbatis.Session{PrepareStmt: true}).Transaction(func(tx *gbatis.DB) error {
 		return nil
 	}); err == nil {
 		t.Errorf("should returns error when commit with closed conn, got error %v", err)
@@ -386,8 +386,8 @@ func TestTransactionWithHooks(t *testing.T) {
 	DB.Create(&user)
 
 	var err error
-	err = DB.Transaction(func(tx *gobatis.DB) error {
-		return tx.Model(&User{}).Limit(1).Transaction(func(tx2 *gobatis.DB) error {
+	err = DB.Transaction(func(tx *gbatis.DB) error {
+		return tx.Model(&User{}).Limit(1).Transaction(func(tx2 *gbatis.DB) error {
 			return tx2.Scan(&User{}).Error
 		})
 	})
@@ -397,11 +397,11 @@ func TestTransactionWithHooks(t *testing.T) {
 	}
 
 	// method with hooks
-	err = DB.Transaction(func(tx1 *gobatis.DB) error {
+	err = DB.Transaction(func(tx1 *gbatis.DB) error {
 		// callMethod do
-		tx2 := tx1.Find(&User{}).Session(&gobatis.Session{NewDB: true})
+		tx2 := tx1.Find(&User{}).Session(&gbatis.Session{NewDB: true})
 		// trx in hooks
-		return tx2.Transaction(func(tx3 *gobatis.DB) error {
+		return tx2.Transaction(func(tx3 *gbatis.DB) error {
 			return tx3.Where("user_id", user.ID).Delete(&Account{}).Error
 		})
 	})

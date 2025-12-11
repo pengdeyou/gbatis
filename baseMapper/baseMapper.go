@@ -22,7 +22,7 @@ import (
 	"reflect"
 	"strings"
 
-	"gitee.com/gobatis/gobatis/config"
+	"gitee.com/gbatis/gbatis/config"
 )
 
 type QueryCond[T any] struct {
@@ -268,7 +268,7 @@ func (q *QueryCond[T]) Having(having string, args ...any) *QueryCond[T] {
 // And 拼接 AND
 func (q *QueryCond[T]) And(fn ...func(q *QueryCond[T])) *QueryCond[T] {
 	if len(fn) > 0 {
-		// fix bug: https://gitee.com/gobatis/gobatis/issues/74
+		// fix bug: https://gitee.com/gbatis/gbatis/issues/74
 		q.addExpression(&sqlKeyword{keyword: config.And})
 		nestQuery := &QueryCond[T]{}
 		fn[0](nestQuery)
@@ -283,7 +283,7 @@ func (q *QueryCond[T]) And(fn ...func(q *QueryCond[T])) *QueryCond[T] {
 // Or 拼接 OR
 func (q *QueryCond[T]) Or(fn ...func(q *QueryCond[T])) *QueryCond[T] {
 	if len(fn) > 0 {
-		// fix bug: https://gitee.com/gobatis/gobatis/issues/74
+		// fix bug: https://gitee.com/gbatis/gbatis/issues/74
 		q.addExpression(&sqlKeyword{keyword: config.Or})
 		nestQuery := &QueryCond[T]{}
 		fn[0](nestQuery)

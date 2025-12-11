@@ -1,11 +1,11 @@
 package tests
 
 import (
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/callbacks"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/logger"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/callbacks"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/logger"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 type DummyDialector struct {
@@ -16,7 +16,7 @@ func (DummyDialector) Name() string {
 	return "dummy"
 }
 
-func (DummyDialector) Initialize(db *gobatis.DB) error {
+func (DummyDialector) Initialize(db *gbatis.DB) error {
 	callbacks.RegisterDefaultCallbacks(db, &callbacks.Config{
 		CreateClauses:        []string{"INSERT", "VALUES", "ON CONFLICT", "RETURNING"},
 		UpdateClauses:        []string{"UPDATE", "SET", "WHERE", "RETURNING"},
@@ -31,11 +31,11 @@ func (DummyDialector) DefaultValueOf(field *schema.Field) clause.Expression {
 	return clause.Expr{SQL: "DEFAULT"}
 }
 
-func (DummyDialector) Migrator(*gobatis.DB) gobatis.Migrator {
+func (DummyDialector) Migrator(*gbatis.DB) gbatis.Migrator {
 	return nil
 }
 
-func (DummyDialector) BindVarTo(writer clause.Writer, stmt *gobatis.Statement, v interface{}) {
+func (DummyDialector) BindVarTo(writer clause.Writer, stmt *gbatis.Statement, v interface{}) {
 	writer.WriteByte('?')
 }
 

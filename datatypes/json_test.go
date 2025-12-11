@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/datatypes"
-	"gitee.com/gobatis/gobatis/driver/mysql"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/datatypes"
+	"gitee.com/gbatis/gbatis/driver/mysql"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 var _ driver.Valuer = &datatypes.JSON{}
@@ -17,7 +17,7 @@ var _ driver.Valuer = &datatypes.JSON{}
 func TestJSON(t *testing.T) {
 	if SupportedDriver("sqlite", "mysql", "postgres") {
 		type UserWithJSON struct {
-			gobatis.Model
+			gbatis.Model
 			Name       string
 			Attributes datatypes.JSON
 		}
@@ -198,7 +198,7 @@ func TestPostgresJSONSet(t *testing.T) {
 	}
 
 	type UserWithJSON struct {
-		gobatis.Model
+		gbatis.Model
 		Name       string
 		Attributes datatypes.JSON
 	}
@@ -265,7 +265,7 @@ func TestPostgresJSONSet(t *testing.T) {
 			name:     "update by expr",
 			userName: "json-4",
 			path2value: map[string]interface{}{
-				"{extra}": gobatis.Expr("?::jsonb", `["a", "b"]`),
+				"{extra}": gbatis.Expr("?::jsonb", `["a", "b"]`),
 			},
 			expect: map[string]interface{}{
 				"extra": []string{"a", "b"},
@@ -321,7 +321,7 @@ func TestPostgresJSONSet(t *testing.T) {
 func TestJSONSet(t *testing.T) {
 	if SupportedDriver("sqlite", "mysql") {
 		type UserWithJSON struct {
-			gobatis.Model
+			gbatis.Model
 			Name       string
 			Attributes datatypes.JSON
 		}
@@ -428,11 +428,11 @@ func TestJSONSet(t *testing.T) {
 			AssertEqual(t, m["friend"], result)
 
 			if DB.Dialector.Name() == "mysql" {
-				if err := DB.Model(&UserWithJSON{}).Where("name = ?", "json-4").UpdateColumn("attributes", datatypes.JSONSet("attributes").Set("extra", gobatis.Expr("CAST(? AS JSON)", `["a", "b"]`))).Error; err != nil {
+				if err := DB.Model(&UserWithJSON{}).Where("name = ?", "json-4").UpdateColumn("attributes", datatypes.JSONSet("attributes").Set("extra", gbatis.Expr("CAST(? AS JSON)", `["a", "b"]`))).Error; err != nil {
 					t.Fatalf("failed to update user with json key, got error %v", err)
 				}
 			} else if DB.Dialector.Name() == "sqlite" {
-				if err := DB.Model(&UserWithJSON{}).Where("name = ?", "json-4").UpdateColumn("attributes", datatypes.JSONSet("attributes").Set("extra", gobatis.Expr("JSON(?)", `["a", "b"]`))).Error; err != nil {
+				if err := DB.Model(&UserWithJSON{}).Where("name = ?", "json-4").UpdateColumn("attributes", datatypes.JSONSet("attributes").Set("extra", gbatis.Expr("JSON(?)", `["a", "b"]`))).Error; err != nil {
 					t.Fatalf("failed to update user with json key, got error %v", err)
 				}
 			}

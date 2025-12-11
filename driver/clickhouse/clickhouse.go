@@ -7,12 +7,12 @@ import (
 	"reflect"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/callbacks"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/logger"
-	"gitee.com/gobatis/gobatis/migrator"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/callbacks"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/logger"
+	"gitee.com/gbatis/gbatis/migrator"
+	"gitee.com/gbatis/gbatis/schema"
 	"github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/hashicorp/go-version"
 )
@@ -20,7 +20,7 @@ import (
 type Config struct {
 	DriverName                   string
 	DSN                          string
-	Conn                         gobatis.ConnPool
+	Conn                         gbatis.ConnPool
 	DisableDatetimePrecision     bool
 	DontSupportRenameColumn      bool
 	DontSupportColumnPrecision   bool
@@ -38,11 +38,11 @@ type Dialector struct {
 	Version string
 }
 
-func Open(dsn string) gobatis.Dialector {
+func Open(dsn string) gbatis.Dialector {
 	return &Dialector{Config: &Config{DSN: dsn}}
 }
 
-func New(config Config) gobatis.Dialector {
+func New(config Config) gbatis.Dialector {
 	return &Dialector{Config: &config}
 }
 
@@ -50,14 +50,14 @@ func (dialector Dialector) Name() string {
 	return "clickhouse"
 }
 
-func (dialector *Dialector) Initialize(db *gobatis.DB) (err error) {
+func (dialector *Dialector) Initialize(db *gbatis.DB) (err error) {
 	// register callbacks
 	ctx := context.Background()
 	callbacks.RegisterDefaultCallbacks(db, &callbacks.Config{
 		DeleteClauses: []string{"DELETE", "WHERE"},
 	})
-	db.Callback().Create().Replace("gobatis:create", dialector.Create)
-	db.Callback().Update().Replace("gobatis:update", dialector.Update)
+	db.Callback().Create().Replace("gbatis:create", dialector.Create)
+	db.Callback().Update().Replace("gbatis:update", dialector.Update)
 
 	// assign option fields to default values
 	if dialector.DriverName == "" {
@@ -121,7 +121,7 @@ func (dialector *Dialector) Initialize(db *gobatis.DB) (err error) {
 	return
 }
 
-func modifyStatementWhereConds(stmt *gobatis.Statement) {
+func modifyStatementWhereConds(stmt *gbatis.Statement) {
 	if c, ok := stmt.Clauses["WHERE"]; ok {
 		if where, ok := c.Expression.(clause.Where); ok {
 			modifyExprs(where.Exprs)
@@ -161,7 +161,7 @@ func (dialector Dialector) ClauseBuilders() map[string]clause.ClauseBuilder {
 			builder.WriteString("ALTER TABLE ")
 
 			var addedTable bool
-			if stmt, ok := builder.(*gobatis.Statement); ok {
+			if stmt, ok := builder.(*gbatis.Statement); ok {
 				if c, ok := stmt.Clauses["FROM"]; ok {
 					addedTable = true
 					c.Name = ""
@@ -179,7 +179,7 @@ func (dialector Dialector) ClauseBuilders() map[string]clause.ClauseBuilder {
 			builder.WriteString("ALTER TABLE ")
 
 			var addedTable bool
-			if stmt, ok := builder.(*gobatis.Statement); ok {
+			if stmt, ok := builder.(*gbatis.Statement); ok {
 				if c, ok := stmt.Clauses["FROM"]; ok {
 					addedTable = true
 					c.Name = ""
@@ -202,7 +202,7 @@ func (dialector Dialector) ClauseBuilders() map[string]clause.ClauseBuilder {
 	return clauseBuilders
 }
 
-func (dialector Dialector) Migrator(db *gobatis.DB) gobatis.Migrator {
+func (dialector Dialector) Migrator(db *gbatis.DB) gbatis.Migrator {
 	return Migrator{
 		Migrator: migrator.Migrator{
 			Config: migrator.Config{
@@ -268,7 +268,7 @@ func (dialector Dialector) DefaultValueOf(field *schema.Field) clause.Expression
 	return clause.Expr{SQL: "DEFAULT"}
 }
 
-func (dialector Dialector) BindVarTo(writer clause.Writer, stmt *gobatis.Statement, v interface{}) {
+func (dialector Dialector) BindVarTo(writer clause.Writer, stmt *gbatis.Statement, v interface{}) {
 	writer.WriteByte('?')
 }
 
@@ -292,10 +292,10 @@ func (dialector Dialector) Explain(sql string, vars ...interface{}) string {
 	return logger.ExplainSQL(sql, nil, `'`, vars...)
 }
 
-func (dialectopr Dialector) SavePoint(tx *gobatis.DB, name string) error {
-	return gobatis.ErrUnsupportedDriver
+func (dialectopr Dialector) SavePoint(tx *gbatis.DB, name string) error {
+	return gbatis.ErrUnsupportedDriver
 }
 
-func (dialectopr Dialector) RollbackTo(tx *gobatis.DB, name string) error {
-	return gobatis.ErrUnsupportedDriver
+func (dialectopr Dialector) RollbackTo(tx *gbatis.DB, name string) error {
+	return gbatis.ErrUnsupportedDriver
 }

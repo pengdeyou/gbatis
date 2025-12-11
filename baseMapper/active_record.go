@@ -18,23 +18,23 @@
 package baseMapper
 
 import (
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/metadata"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/metadata"
 )
 
 // ActiveRecordInterface ActiveRecord模式接口
 type ActiveRecordInterface[T any] interface {
 	// Insert 插入当前实体
-	Insert(opts ...OptionFunc) *gobatis.DB
+	Insert(opts ...OptionFunc) *gbatis.DB
 
 	// UpdateById 根据ID更新当前实体
-	UpdateById(opts ...OptionFunc) *gobatis.DB
+	UpdateById(opts ...OptionFunc) *gbatis.DB
 
 	// DeleteById 根据ID删除当前实体
-	DeleteById(id interface{}, opts ...OptionFunc) *gobatis.DB
+	DeleteById(id interface{}, opts ...OptionFunc) *gbatis.DB
 
 	// SelectById 根据ID查询实体
-	SelectById(id interface{}, opts ...OptionFunc) (*T, *gobatis.DB)
+	SelectById(id interface{}, opts ...OptionFunc) (*T, *gbatis.DB)
 }
 
 // ActiveRecord ActiveRecord基类
@@ -48,46 +48,46 @@ func NewActiveRecord[T any](entity *T) *ActiveRecord[T] {
 }
 
 // Insert 插入当前实体
-func (ar *ActiveRecord[T]) Insert(opts ...OptionFunc) *gobatis.DB {
+func (ar *ActiveRecord[T]) Insert(opts ...OptionFunc) *gbatis.DB {
 	return Insert(ar.Entity, opts...)
 }
 
 // UpdateById 根据ID更新当前实体
-func (ar *ActiveRecord[T]) UpdateById(opts ...OptionFunc) *gobatis.DB {
+func (ar *ActiveRecord[T]) UpdateById(opts ...OptionFunc) *gbatis.DB {
 	return UpdateById(ar.Entity, opts...)
 }
 
 // DeleteById 根据ID删除当前实体
-func (ar *ActiveRecord[T]) DeleteById(id interface{}, opts ...OptionFunc) *gobatis.DB {
+func (ar *ActiveRecord[T]) DeleteById(id interface{}, opts ...OptionFunc) *gbatis.DB {
 	return DeleteById[T](id, opts...)
 }
 
 // SelectById 根据ID查询实体
-func (ar *ActiveRecord[T]) SelectById(id interface{}, opts ...OptionFunc) (*T, *gobatis.DB) {
+func (ar *ActiveRecord[T]) SelectById(id interface{}, opts ...OptionFunc) (*T, *gbatis.DB) {
 	return SelectById[T](id, opts...)
 }
 
 // SelectOne 根据条件查询单条记录
-func (ar *ActiveRecord[T]) SelectOne(q *QueryCond[T], opts ...OptionFunc) (*T, *gobatis.DB) {
+func (ar *ActiveRecord[T]) SelectOne(q *QueryCond[T], opts ...OptionFunc) (*T, *gbatis.DB) {
 	return SelectOne[T](q, opts...)
 }
 
 // SelectList 根据条件查询多条记录
-func (ar *ActiveRecord[T]) SelectList(q *QueryCond[T], opts ...OptionFunc) ([]*T, *gobatis.DB) {
+func (ar *ActiveRecord[T]) SelectList(q *QueryCond[T], opts ...OptionFunc) ([]*T, *gbatis.DB) {
 	return SelectList[T](q, opts...)
 }
 
 // SelectPage 根据条件分页查询记录
-func (ar *ActiveRecord[T]) SelectPage(page *metadata.Page[T], q *QueryCond[T], opts ...OptionFunc) (*metadata.Page[T], *gobatis.DB) {
+func (ar *ActiveRecord[T]) SelectPage(page *metadata.Page[T], q *QueryCond[T], opts ...OptionFunc) (*metadata.Page[T], *gbatis.DB) {
 	return SelectPage[T](page, q, opts...)
 }
 
 // SelectCount 根据条件查询记录数量
-func (ar *ActiveRecord[T]) SelectCount(q *QueryCond[T], opts ...OptionFunc) (int64, *gobatis.DB) {
+func (ar *ActiveRecord[T]) SelectCount(q *QueryCond[T], opts ...OptionFunc) (int64, *gbatis.DB) {
 	return SelectCount[T](q, opts...)
 }
 
 // Exists 根据条件判断记录是否存在
-func (ar *ActiveRecord[T]) Exists(q *QueryCond[T], opts ...OptionFunc) (bool, *gobatis.DB) {
+func (ar *ActiveRecord[T]) Exists(q *QueryCond[T], opts ...OptionFunc) (bool, *gbatis.DB) {
 	return Exists[T](q, opts...)
 }

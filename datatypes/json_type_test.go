@@ -4,9 +4,9 @@ import (
 	"database/sql/driver"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/datatypes"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/datatypes"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 var _ driver.Valuer = &datatypes.JSONType[[]int]{}
@@ -28,7 +28,7 @@ func TestJSONType(t *testing.T) {
 			Role  string
 		}
 		type UserWithJSON struct {
-			gobatis.Model
+			gbatis.Model
 			Name       string
 			Attributes datatypes.JSONType[Attribute]
 		}
@@ -137,7 +137,7 @@ func TestJSONSlice(t *testing.T) {
 			Score float64
 		}
 		type UserWithJSON2 struct {
-			gobatis.Model
+			gbatis.Model
 			Name string
 			Tags datatypes.JSONSlice[Tag]
 		}

@@ -1,39 +1,39 @@
 package callbacks
 
-import "gitee.com/gobatis/gobatis"
+import "gitee.com/gbatis/gbatis"
 
 type BeforeCreateInterface interface {
-	BeforeCreate(*gobatis.DB) error
+	BeforeCreate(*gbatis.DB) error
 }
 
 type AfterCreateInterface interface {
-	AfterCreate(*gobatis.DB) error
+	AfterCreate(*gbatis.DB) error
 }
 
 type BeforeUpdateInterface interface {
-	BeforeUpdate(*gobatis.DB) error
+	BeforeUpdate(*gbatis.DB) error
 }
 
 type AfterUpdateInterface interface {
-	AfterUpdate(*gobatis.DB) error
+	AfterUpdate(*gbatis.DB) error
 }
 
 type BeforeSaveInterface interface {
-	BeforeSave(*gobatis.DB) error
+	BeforeSave(*gbatis.DB) error
 }
 
 type AfterSaveInterface interface {
-	AfterSave(*gobatis.DB) error
+	AfterSave(*gbatis.DB) error
 }
 
 type BeforeDeleteInterface interface {
-	BeforeDelete(*gobatis.DB) error
+	BeforeDelete(*gbatis.DB) error
 }
 
 type AfterDeleteInterface interface {
-	AfterDelete(*gobatis.DB) error
+	AfterDelete(*gbatis.DB) error
 }
 
 type AfterFindInterface interface {
-	AfterFind(*gobatis.DB) error
+	AfterFind(*gbatis.DB) error
 }

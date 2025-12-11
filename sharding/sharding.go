@@ -4,7 +4,7 @@ import (
 	"errors"
 	"sync"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
 const (
@@ -13,17 +13,17 @@ const (
 )
 
 type sharding struct {
-	*gobatis.DB
+	*gbatis.DB
 	configs          []Config
 	resolvers        map[string]*resolver
 	global           *resolver
-	prepareStmtStore map[gobatis.ConnPool]*gobatis.PreparedStmtDB
-	compileCallbacks []func(gobatis.ConnPool) error
+	prepareStmtStore map[gbatis.ConnPool]*gbatis.PreparedStmtDB
+	compileCallbacks []func(gbatis.ConnPool) error
 }
 
 type Config struct {
-	Sources           []gobatis.Dialector
-	Replicas          []gobatis.Dialector
+	Sources           []gbatis.Dialector
+	Replicas          []gbatis.Dialector
 	Policy            Policy
 	datas             []interface{}
 	TraceResolverMode bool
@@ -35,7 +35,7 @@ func Register(config Config, datas ...interface{}) *sharding {
 
 func (dr *sharding) Register(config Config, datas ...interface{}) *sharding {
 	if dr.prepareStmtStore == nil {
-		dr.prepareStmtStore = map[gobatis.ConnPool]*gobatis.PreparedStmtDB{}
+		dr.prepareStmtStore = map[gbatis.ConnPool]*gbatis.PreparedStmtDB{}
 	}
 
 	if dr.resolvers == nil {
@@ -55,10 +55,10 @@ func (dr *sharding) Register(config Config, datas ...interface{}) *sharding {
 }
 
 func (dr *sharding) Name() string {
-	return "gobatis:db_resolver"
+	return "gbatis:db_resolver"
 }
 
-func (dr *sharding) Initialize(db *gobatis.DB) error {
+func (dr *sharding) Initialize(db *gbatis.DB) error {
 	dr.DB = db
 	dr.registerCallbacks(db)
 	return dr.compile()
@@ -83,12 +83,12 @@ func (dr *sharding) compileConfig(config Config) (err error) {
 		}
 	)
 
-	if preparedStmtDB, ok := connPool.(*gobatis.PreparedStmtDB); ok {
+	if preparedStmtDB, ok := connPool.(*gbatis.PreparedStmtDB); ok {
 		connPool = preparedStmtDB.ConnPool
 	}
 
 	if len(config.Sources) == 0 {
-		r.sources = []gobatis.ConnPool{connPool}
+		r.sources = []gbatis.ConnPool{connPool}
 	} else if r.sources, err = dr.convertToConnPool(config.Sources); err != nil {
 		return err
 	}
@@ -104,7 +104,7 @@ func (dr *sharding) compileConfig(config Config) (err error) {
 			if t, ok := data.(string); ok {
 				dr.resolvers[t] = &r
 			} else {
-				stmt := &gobatis.Statement{DB: dr.DB}
+				stmt := &gbatis.Statement{DB: dr.DB}
 				if err := stmt.Parse(data); err == nil {
 					dr.resolvers[stmt.Table] = &r
 				} else {
@@ -131,18 +131,18 @@ func (dr *sharding) compileConfig(config Config) (err error) {
 	return nil
 }
 
-func (dr *sharding) convertToConnPool(dialectors []gobatis.Dialector) (connPools []gobatis.ConnPool, err error) {
+func (dr *sharding) convertToConnPool(dialectors []gbatis.Dialector) (connPools []gbatis.ConnPool, err error) {
 	config := *dr.DB.Config
 	for _, dialector := range dialectors {
-		if db, err := gobatis.Open(dialector, &config); err == nil {
+		if db, err := gbatis.Open(dialector, &config); err == nil {
 			connPool := db.Config.ConnPool
-			if preparedStmtDB, ok := connPool.(*gobatis.PreparedStmtDB); ok {
+			if preparedStmtDB, ok := connPool.(*gbatis.PreparedStmtDB); ok {
 				connPool = preparedStmtDB.ConnPool
 			}
 
-			dr.prepareStmtStore[connPool] = &gobatis.PreparedStmtDB{
+			dr.prepareStmtStore[connPool] = &gbatis.PreparedStmtDB{
 				ConnPool:    db.Config.ConnPool,
-				Stmts:       map[string]*gobatis.Stmt{},
+				Stmts:       map[string]*gbatis.Stmt{},
 				Mux:         &sync.RWMutex{},
 				PreparedSQL: make([]string, 0, 100),
 			}
@@ -156,14 +156,14 @@ func (dr *sharding) convertToConnPool(dialectors []gobatis.Dialector) (connPools
 	return connPools, err
 }
 
-func (dr *sharding) resolve(stmt *gobatis.Statement, op Operation) gobatis.ConnPool {
+func (dr *sharding) resolve(stmt *gbatis.Statement, op Operation) gbatis.ConnPool {
 	if r := dr.getResolver(stmt); r != nil {
 		return r.resolve(stmt, op)
 	}
 	return stmt.ConnPool
 }
 
-func (dr *sharding) getResolver(stmt *gobatis.Statement) *resolver {
+func (dr *sharding) getResolver(stmt *gbatis.Statement) *resolver {
 	if len(dr.resolvers) > 0 {
 		if u, ok := stmt.Clauses[usingName].Expression.(using); ok && u.Use != "" {
 			if r, ok := dr.resolvers[u.Use]; ok {

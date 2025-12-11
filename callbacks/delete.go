@@ -4,15 +4,15 @@ import (
 	"reflect"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
-func BeforeDelete(db *gobatis.DB) {
+func BeforeDelete(db *gbatis.DB) {
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && db.Statement.Schema.BeforeDelete {
-		callMethod(db, func(value interface{}, tx *gobatis.DB) bool {
+		callMethod(db, func(value interface{}, tx *gbatis.DB) bool {
 			if i, ok := value.(BeforeDeleteInterface); ok {
 				db.AddError(i.BeforeDelete(tx))
 				return true
@@ -23,7 +23,7 @@ func BeforeDelete(db *gobatis.DB) {
 	}
 }
 
-func DeleteBeforeAssociations(db *gobatis.DB) {
+func DeleteBeforeAssociations(db *gbatis.DB) {
 	if db.Error == nil && db.Statement.Schema != nil {
 		selectColumns, restricted := db.Statement.SelectAndOmitColumns(true, false)
 		if !restricted {
@@ -44,7 +44,7 @@ func DeleteBeforeAssociations(db *gobatis.DB) {
 			case schema.HasOne, schema.HasMany:
 				queryConds := rel.ToQueryConditions(db.Statement.Context, db.Statement.ReflectValue)
 				modelValue := reflect.New(rel.FieldSchema.ModelType).Interface()
-				tx := db.Session(&gobatis.Session{NewDB: true}).Model(modelValue)
+				tx := db.Session(&gbatis.Session{NewDB: true}).Model(modelValue)
 				withoutConditions := false
 				if db.Statement.Unscoped {
 					tx = tx.Unscoped()
@@ -82,7 +82,7 @@ func DeleteBeforeAssociations(db *gobatis.DB) {
 					relForeignKeys = make([]string, 0, len(rel.References))
 					modelValue     = reflect.New(rel.JoinTable.ModelType).Interface()
 					table          = rel.JoinTable.Table
-					tx             = db.Session(&gobatis.Session{NewDB: true}).Model(modelValue).Table(table)
+					tx             = db.Session(&gbatis.Session{NewDB: true}).Model(modelValue).Table(table)
 				)
 
 				for _, ref := range rel.References {
@@ -110,10 +110,10 @@ func DeleteBeforeAssociations(db *gobatis.DB) {
 	}
 }
 
-func Delete(config *Config) func(db *gobatis.DB) {
+func Delete(config *Config) func(db *gbatis.DB) {
 	supportReturning := utils.Contains(config.DeleteClauses, "RETURNING")
 
-	return func(db *gobatis.DB) {
+	return func(db *gbatis.DB) {
 		if db.Error != nil {
 			return
 		}
@@ -165,16 +165,16 @@ func Delete(config *Config) func(db *gobatis.DB) {
 			}
 
 			if rows, err := db.Statement.ConnPool.QueryContext(db.Statement.Context, db.Statement.SQL.String(), db.Statement.Vars...); db.AddError(err) == nil {
-				gobatis.Scan(rows, db, mode)
+				gbatis.Scan(rows, db, mode)
 				db.AddError(rows.Close())
 			}
 		}
 	}
 }
 
-func AfterDelete(db *gobatis.DB) {
+func AfterDelete(db *gbatis.DB) {
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && db.Statement.Schema.AfterDelete {
-		callMethod(db, func(value interface{}, tx *gobatis.DB) bool {
+		callMethod(db, func(value interface{}, tx *gbatis.DB) bool {
 			if i, ok := value.(AfterDeleteInterface); ok {
 				db.AddError(i.AfterDelete(tx))
 				return true

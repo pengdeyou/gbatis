@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 type URL url.URL
@@ -40,7 +40,7 @@ func (URL) GoBatisDataType() string {
 	return "url"
 }
 
-func (URL) GoBatisDBDataType(db *gobatis.DB, field *schema.Field) string {
+func (URL) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	return "TEXT"
 }
 

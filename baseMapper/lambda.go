@@ -20,7 +20,7 @@ package baseMapper
 import (
 	"reflect"
 
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 // LambdaQueryWrapper 类型安全的查询构造器
@@ -80,7 +80,7 @@ func (lw *LambdaQueryWrapper[T]) getFieldName(field interface{}) string {
 
 // getColumnNameFromStructField 从结构体字段获取数据库列名
 func getColumnNameFromStructField(field reflect.StructField) (string, bool) {
-	tagSetting := schema.ParseTagSetting(field.Tag.Get("gobatis"), ";")
+	tagSetting := schema.ParseTagSetting(field.Tag.Get("gbatis"), ";")
 	if name, ok := tagSetting["COLUMN"]; ok {
 		return name, true
 	}

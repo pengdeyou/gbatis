@@ -4,12 +4,12 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
 func TestPolicy_RoundRobinPolicy(t *testing.T) {
-	var p1, p2, p3 gobatis.ConnPool
-	var pools = []gobatis.ConnPool{
+	var p1, p2, p3 gbatis.ConnPool
+	var pools = []gbatis.ConnPool{
 		p1, p2, p3,
 	}
 
@@ -24,8 +24,8 @@ func TestPolicy_RoundRobinPolicy(t *testing.T) {
 }
 
 func BenchmarkPolicy_StrictRoundRobinPolicy(b *testing.B) {
-	var p1, p2, p3 gobatis.ConnPool
-	var pools = []gobatis.ConnPool{
+	var p1, p2, p3 gbatis.ConnPool
+	var pools = []gbatis.ConnPool{
 		p1, p2, p3,
 	}
 

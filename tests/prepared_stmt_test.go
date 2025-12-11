@@ -7,14 +7,14 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestPreparedStmt(t *testing.T) {
-	tx := DB.Session(&gobatis.Session{PrepareStmt: true})
+	tx := DB.Session(&gbatis.Session{PrepareStmt: true})
 
-	if _, ok := tx.ConnPool.(*gobatis.PreparedStmtDB); !ok {
+	if _, ok := tx.ConnPool.(*gbatis.PreparedStmtDB); !ok {
 		t.Fatalf("should assign PreparedStatement Manager back to database when using PrepareStmt mode")
 	}
 
@@ -54,7 +54,7 @@ func TestPreparedStmt(t *testing.T) {
 }
 
 func TestPreparedStmtFromTransaction(t *testing.T) {
-	db := DB.Session(&gobatis.Session{PrepareStmt: true, SkipDefaultTransaction: true})
+	db := DB.Session(&gbatis.Session{PrepareStmt: true, SkipDefaultTransaction: true})
 
 	tx := db.Begin()
 	defer func() {
@@ -92,13 +92,13 @@ func TestPreparedStmtFromTransaction(t *testing.T) {
 }
 
 func TestPreparedStmtDeadlock(t *testing.T) {
-	tx, err := OpenTestConnection(&gobatis.Config{})
+	tx, err := OpenTestConnection(&gbatis.Config{})
 	AssertEqual(t, err, nil)
 
 	sqlDB, _ := tx.DB()
 	sqlDB.SetMaxOpenConns(1)
 
-	tx = tx.Session(&gobatis.Session{PrepareStmt: true})
+	tx = tx.Session(&gbatis.Session{PrepareStmt: true})
 
 	wg := sync.WaitGroup{}
 	for i := 0; i < 100; i++ {
@@ -114,7 +114,7 @@ func TestPreparedStmtDeadlock(t *testing.T) {
 	}
 	wg.Wait()
 
-	conn, ok := tx.ConnPool.(*gobatis.PreparedStmtDB)
+	conn, ok := tx.ConnPool.(*gbatis.PreparedStmtDB)
 	AssertEqual(t, ok, true)
 	AssertEqual(t, len(conn.Stmts), 2)
 	for _, stmt := range conn.Stmts {
@@ -129,8 +129,8 @@ func TestPreparedStmtDeadlock(t *testing.T) {
 func TestPreparedStmtInTransaction(t *testing.T) {
 	user := User{Name: "jinzhu"}
 
-	if err := DB.Transaction(func(tx *gobatis.DB) error {
-		tx.Session(&gobatis.Session{PrepareStmt: true}).Create(&user)
+	if err := DB.Transaction(func(tx *gbatis.DB) error {
+		tx.Session(&gbatis.Session{PrepareStmt: true}).Create(&user)
 		return errors.New("test")
 	}); err == nil {
 		t.Error(err)
@@ -143,12 +143,12 @@ func TestPreparedStmtInTransaction(t *testing.T) {
 }
 
 func TestPreparedStmtReset(t *testing.T) {
-	tx := DB.Session(&gobatis.Session{PrepareStmt: true})
+	tx := DB.Session(&gbatis.Session{PrepareStmt: true})
 
 	user := *GetUser("prepared_stmt_reset", Config{})
 	tx = tx.Create(&user)
 
-	pdb, ok := tx.ConnPool.(*gobatis.PreparedStmtDB)
+	pdb, ok := tx.ConnPool.(*gbatis.PreparedStmtDB)
 	if !ok {
 		t.Fatalf("should assign PreparedStatement Manager back to database when using PrepareStmt mode")
 	}

@@ -1,4 +1,4 @@
-package gobatis
+package gbatis
 
 import (
 	"database/sql"
@@ -7,10 +7,10 @@ import (
 	"reflect"
 	"strings"
 
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/logger"
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/logger"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
 // Create inserts value, returning the inserted data's primary key in value's id
@@ -84,7 +84,7 @@ func (db *DB) Save(value interface{}) (tx *DB) {
 		if _, ok := tx.Statement.Clauses["ON CONFLICT"]; !ok {
 			tx = tx.Clauses(clause.OnConflict{UpdateAll: true})
 		}
-		tx = tx.callbacks.Create().Execute(tx.Set("gobatis:update_track_time", true))
+		tx = tx.callbacks.Create().Execute(tx.Set("gbatis:update_track_time", true))
 	case reflect.Struct:
 		if err := tx.Statement.Parse(value); err == nil && tx.Statement.Schema != nil {
 			for _, pf := range tx.Statement.Schema.PrimaryFields {
@@ -404,14 +404,14 @@ func (db *DB) FirstOrCreate(dest interface{}, conds ...interface{}) (tx *DB) {
 	return tx
 }
 
-// Update updates column with value using callbacks. Reference: https://gobatis.io/docs/update.html#Update-Changed-Fields
+// Update updates column with value using callbacks. Reference: https://gbatis.io/docs/update.html#Update-Changed-Fields
 func (db *DB) Update(column string, value interface{}) (tx *DB) {
 	tx = db.getInstance()
 	tx.Statement.Dest = map[string]interface{}{column: value}
 	return tx.callbacks.Update().Execute(tx)
 }
 
-// Updates updates attributes using callbacks. values must be a struct or map. Reference: https://gobatis.io/docs/update.html#Update-Changed-Fields
+// Updates updates attributes using callbacks. values must be a struct or map. Reference: https://gbatis.io/docs/update.html#Update-Changed-Fields
 
 func (db *DB) UpdateById(values interface{}) (tx *DB) {
 	return db.Updates(values)

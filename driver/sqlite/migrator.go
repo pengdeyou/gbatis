@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/migrator"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/migrator"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 type Migrator struct {
@@ -28,7 +28,7 @@ func (m *Migrator) RunWithoutForeignKey(fc func() error) error {
 
 func (m Migrator) HasTable(value interface{}) bool {
 	var count int
-	m.Migrator.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	m.Migrator.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		return m.DB.Raw("SELECT count(*) FROM sqlite_master WHERE type='table' AND name=?", stmt.Table).Row().Scan(&count)
 	})
 	return count > 0
@@ -37,10 +37,10 @@ func (m Migrator) HasTable(value interface{}) bool {
 func (m Migrator) DropTable(values ...interface{}) error {
 	return m.RunWithoutForeignKey(func() error {
 		values = m.ReorderModels(values, false)
-		tx := m.DB.Session(&gobatis.Session{})
+		tx := m.DB.Session(&gbatis.Session{})
 
 		for i := len(values) - 1; i >= 0; i-- {
-			if err := m.RunWithValue(values[i], func(stmt *gobatis.Statement) error {
+			if err := m.RunWithValue(values[i], func(stmt *gbatis.Statement) error {
 				return tx.Exec("DROP TABLE IF EXISTS ?", clause.Table{Name: stmt.Table}).Error
 			}); err != nil {
 				return err
@@ -57,7 +57,7 @@ func (m Migrator) GetTables() (tableList []string, err error) {
 
 func (m Migrator) HasColumn(value interface{}, name string) bool {
 	var count int
-	m.Migrator.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	m.Migrator.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if stmt.Schema != nil {
 			if field := stmt.Schema.LookUpField(name); field != nil {
 				name = field.DBName
@@ -77,7 +77,7 @@ func (m Migrator) HasColumn(value interface{}, name string) bool {
 
 func (m Migrator) AlterColumn(value interface{}, name string) error {
 	return m.RunWithoutForeignKey(func() error {
-		return m.recreateTable(value, nil, func(ddl *ddl, stmt *gobatis.Statement) (*ddl, []interface{}, error) {
+		return m.recreateTable(value, nil, func(ddl *ddl, stmt *gbatis.Statement) (*ddl, []interface{}, error) {
 			if field := stmt.Schema.LookUpField(name); field != nil {
 				var sqlArgs []interface{}
 				for i, f := range ddl.fields {
@@ -105,10 +105,10 @@ func (m Migrator) AlterColumn(value interface{}, name string) error {
 	})
 }
 
-// ColumnTypes return columnTypes []gobatis.ColumnType and execErr error
-func (m Migrator) ColumnTypes(value interface{}) ([]gobatis.ColumnType, error) {
-	columnTypes := make([]gobatis.ColumnType, 0)
-	execErr := m.RunWithValue(value, func(stmt *gobatis.Statement) (err error) {
+// ColumnTypes return columnTypes []gbatis.ColumnType and execErr error
+func (m Migrator) ColumnTypes(value interface{}) ([]gbatis.ColumnType, error) {
+	columnTypes := make([]gbatis.ColumnType, 0)
+	execErr := m.RunWithValue(value, func(stmt *gbatis.Statement) (err error) {
 		var (
 			sqls   []string
 			sqlDDL *ddl
@@ -122,7 +122,7 @@ func (m Migrator) ColumnTypes(value interface{}) ([]gobatis.ColumnType, error) {
 			return err
 		}
 
-		rows, err := m.DB.Session(&gobatis.Session{}).Table(stmt.Table).Limit(1).Rows()
+		rows, err := m.DB.Session(&gbatis.Session{}).Table(stmt.Table).Limit(1).Rows()
 		if err != nil {
 			return err
 		}
@@ -155,7 +155,7 @@ func (m Migrator) ColumnTypes(value interface{}) ([]gobatis.ColumnType, error) {
 }
 
 func (m Migrator) DropColumn(value interface{}, name string) error {
-	return m.recreateTable(value, nil, func(ddl *ddl, stmt *gobatis.Statement) (*ddl, []interface{}, error) {
+	return m.recreateTable(value, nil, func(ddl *ddl, stmt *gbatis.Statement) (*ddl, []interface{}, error) {
 		if field := stmt.Schema.LookUpField(name); field != nil {
 			name = field.DBName
 		}
@@ -166,11 +166,11 @@ func (m Migrator) DropColumn(value interface{}, name string) error {
 }
 
 func (m Migrator) CreateConstraint(value interface{}, name string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		constraint, table := m.GuessConstraintInterfaceAndTable(stmt, name)
 
 		return m.recreateTable(value, &table,
-			func(ddl *ddl, stmt *gobatis.Statement) (*ddl, []interface{}, error) {
+			func(ddl *ddl, stmt *gbatis.Statement) (*ddl, []interface{}, error) {
 				var (
 					constraintName   string
 					constraintSql    string
@@ -191,14 +191,14 @@ func (m Migrator) CreateConstraint(value interface{}, name string) error {
 }
 
 func (m Migrator) DropConstraint(value interface{}, name string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		constraint, table := m.GuessConstraintInterfaceAndTable(stmt, name)
 		if constraint != nil {
 			name = constraint.GetName()
 		}
 
 		return m.recreateTable(value, &table,
-			func(ddl *ddl, stmt *gobatis.Statement) (*ddl, []interface{}, error) {
+			func(ddl *ddl, stmt *gbatis.Statement) (*ddl, []interface{}, error) {
 				ddl.removeConstraint(name)
 				return ddl, nil, nil
 			})
@@ -207,7 +207,7 @@ func (m Migrator) DropConstraint(value interface{}, name string) error {
 
 func (m Migrator) HasConstraint(value interface{}, name string) bool {
 	var count int64
-	m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		constraint, table := m.GuessConstraintInterfaceAndTable(stmt, name)
 		if constraint != nil {
 			name = constraint.GetName()
@@ -230,7 +230,7 @@ func (m Migrator) CurrentDatabase() (name string) {
 	return
 }
 
-func (m Migrator) BuildIndexOptions(opts []schema.IndexOption, stmt *gobatis.Statement) (results []interface{}) {
+func (m Migrator) BuildIndexOptions(opts []schema.IndexOption, stmt *gbatis.Statement) (results []interface{}) {
 	for _, opt := range opts {
 		str := stmt.Quote(opt.DBName)
 		if opt.Expression != "" {
@@ -250,7 +250,7 @@ func (m Migrator) BuildIndexOptions(opts []schema.IndexOption, stmt *gobatis.Sta
 }
 
 func (m Migrator) CreateIndex(value interface{}, name string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if stmt.Schema != nil {
 			if idx := stmt.Schema.LookIndex(name); idx != nil {
 				opts := m.BuildIndexOptions(idx.Fields, stmt)
@@ -280,7 +280,7 @@ func (m Migrator) CreateIndex(value interface{}, name string) error {
 
 func (m Migrator) HasIndex(value interface{}, name string) bool {
 	var count int
-	m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if stmt.Schema != nil {
 			if idx := stmt.Schema.LookIndex(name); idx != nil {
 				name = idx.Name
@@ -298,7 +298,7 @@ func (m Migrator) HasIndex(value interface{}, name string) bool {
 }
 
 func (m Migrator) RenameIndex(value interface{}, oldName, newName string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		var sql string
 		m.DB.Raw("SELECT sql FROM sqlite_master WHERE type = ? AND tbl_name = ? AND name = ?", "index", stmt.Table, oldName).Row().Scan(&sql)
 		if sql != "" {
@@ -312,7 +312,7 @@ func (m Migrator) RenameIndex(value interface{}, oldName, newName string) error 
 }
 
 func (m Migrator) DropIndex(value interface{}, name string) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		if stmt.Schema != nil {
 			if idx := stmt.Schema.LookIndex(name); idx != nil {
 				name = idx.Name
@@ -331,13 +331,13 @@ type Index struct {
 	Partial bool
 }
 
-// GetIndexes return Indexes []gobatis.Index and execErr error,
+// GetIndexes return Indexes []gbatis.Index and execErr error,
 // See the [doc]
 //
 // [doc]: https://www.sqlite.org/pragma.html#pragma_index_list
-func (m Migrator) GetIndexes(value interface{}) ([]gobatis.Index, error) {
-	indexes := make([]gobatis.Index, 0)
-	err := m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+func (m Migrator) GetIndexes(value interface{}) ([]gbatis.Index, error) {
+	indexes := make([]gbatis.Index, 0)
+	err := m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		rst := make([]*Index, 0)
 		if err := m.DB.Debug().Raw("SELECT * FROM PRAGMA_index_list(?)", stmt.Table).Scan(&rst).Error; err != nil { // alias `PRAGMA index_list(?)`
 			return err
@@ -375,9 +375,9 @@ func (m Migrator) getRawDDL(table string) (string, error) {
 
 func (m Migrator) recreateTable(
 	value interface{}, tablePtr *string,
-	getCreateSQL func(ddl *ddl, stmt *gobatis.Statement) (sql *ddl, sqlArgs []interface{}, err error),
+	getCreateSQL func(ddl *ddl, stmt *gbatis.Statement) (sql *ddl, sqlArgs []interface{}, err error),
 ) error {
-	return m.RunWithValue(value, func(stmt *gobatis.Statement) error {
+	return m.RunWithValue(value, func(stmt *gbatis.Statement) error {
 		table := stmt.Table
 		if tablePtr != nil {
 			table = *tablePtr
@@ -409,7 +409,7 @@ func (m Migrator) recreateTable(
 		columns := createDDL.getColumns()
 		createSQL := createDDL.compile()
 
-		return m.DB.Transaction(func(tx *gobatis.DB) error {
+		return m.DB.Transaction(func(tx *gbatis.DB) error {
 			if err := tx.Exec(createSQL, sqlArgs...).Error; err != nil {
 				return err
 			}

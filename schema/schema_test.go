@@ -5,9 +5,9 @@ import (
 	"sync"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/schema"
-	"gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/schema"
+	"gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestParseSchema(t *testing.T) {
@@ -34,10 +34,10 @@ func checkUserSchema(t *testing.T, user *schema.Schema) {
 
 	// check fields
 	fields := []schema.Field{
-		{Name: "ID", DBName: "id", BindNames: []string{"Model", "ID"}, DataType: schema.Uint, PrimaryKey: true, Tag: `gobatis:"primarykey"`, TagSettings: map[string]string{"PRIMARYKEY": "PRIMARYKEY"}, Size: 64, HasDefaultValue: true, AutoIncrement: true},
+		{Name: "ID", DBName: "id", BindNames: []string{"Model", "ID"}, DataType: schema.Uint, PrimaryKey: true, Tag: `gbatis:"primarykey"`, TagSettings: map[string]string{"PRIMARYKEY": "PRIMARYKEY"}, Size: 64, HasDefaultValue: true, AutoIncrement: true},
 		{Name: "CreatedAt", DBName: "created_at", BindNames: []string{"Model", "CreatedAt"}, DataType: schema.Time},
 		{Name: "UpdatedAt", DBName: "updated_at", BindNames: []string{"Model", "UpdatedAt"}, DataType: schema.Time},
-		{Name: "DeletedAt", DBName: "deleted_at", BindNames: []string{"Model", "DeletedAt"}, Tag: `gobatis:"index"`, DataType: schema.Time},
+		{Name: "DeletedAt", DBName: "deleted_at", BindNames: []string{"Model", "DeletedAt"}, Tag: `gbatis:"index"`, DataType: schema.Time},
 		{Name: "Name", DBName: "name", BindNames: []string{"Name"}, DataType: schema.String},
 		{Name: "Age", DBName: "age", BindNames: []string{"Age"}, DataType: schema.Uint, Size: 64},
 		{Name: "Birthday", DBName: "birthday", BindNames: []string{"Birthday"}, DataType: schema.Time},
@@ -86,11 +86,11 @@ func checkUserSchema(t *testing.T, user *schema.Schema) {
 			JoinTable: JoinTable{Name: "UserSpeak", Table: "user_speaks", Fields: []schema.Field{
 				{
 					Name: "UserID", DBName: "user_id", BindNames: []string{"UserID"}, DataType: schema.Uint,
-					Tag: `gobatis:"primarykey"`, Creatable: true, Updatable: true, Readable: true, PrimaryKey: true, Size: 64,
+					Tag: `gbatis:"primarykey"`, Creatable: true, Updatable: true, Readable: true, PrimaryKey: true, Size: 64,
 				},
 				{
 					Name: "LanguageCode", DBName: "language_code", BindNames: []string{"LanguageCode"}, DataType: schema.String,
-					Tag: `gobatis:"primarykey"`, Creatable: true, Updatable: true, Readable: true, PrimaryKey: true,
+					Tag: `gbatis:"primarykey"`, Creatable: true, Updatable: true, Readable: true, PrimaryKey: true,
 				},
 			}},
 			References: []Reference{{"ID", "User", "UserID", "UserSpeak", "", true}, {"Code", "Language", "LanguageCode", "UserSpeak", "", false}},
@@ -100,11 +100,11 @@ func checkUserSchema(t *testing.T, user *schema.Schema) {
 			JoinTable: JoinTable{Name: "user_friends", Table: "user_friends", Fields: []schema.Field{
 				{
 					Name: "UserID", DBName: "user_id", BindNames: []string{"UserID"}, DataType: schema.Uint,
-					Tag: `gobatis:"primarykey"`, Creatable: true, Updatable: true, Readable: true, PrimaryKey: true, Size: 64,
+					Tag: `gbatis:"primarykey"`, Creatable: true, Updatable: true, Readable: true, PrimaryKey: true, Size: 64,
 				},
 				{
 					Name: "FriendID", DBName: "friend_id", BindNames: []string{"FriendID"}, DataType: schema.Uint,
-					Tag: `gobatis:"primarykey"`, Creatable: true, Updatable: true, Readable: true, PrimaryKey: true, Size: 64,
+					Tag: `gbatis:"primarykey"`, Creatable: true, Updatable: true, Readable: true, PrimaryKey: true, Size: 64,
 				},
 			}},
 			References: []Reference{{"ID", "User", "UserID", "user_friends", "", true}, {"ID", "User", "FriendID", "user_friends", "", false}},
@@ -185,7 +185,7 @@ func TestNestedModel(t *testing.T) {
 
 func TestEmbeddedStruct(t *testing.T) {
 	type CorpBase struct {
-		gobatis.Model
+		gbatis.Model
 		OwnerID string
 	}
 
@@ -193,12 +193,12 @@ func TestEmbeddedStruct(t *testing.T) {
 		ID      int
 		OwnerID int
 		Name    string
-		Ignored string `gobatis:"-"`
+		Ignored string `gbatis:"-"`
 	}
 
 	type Corp struct {
 		CorpBase
-		Base Company `gobatis:"embedded;embeddedPrefix:company_"`
+		Base Company `gbatis:"embedded;embeddedPrefix:company_"`
 	}
 
 	cropSchema, err := schema.Parse(&Corp{}, &sync.Map{}, schema.NamingStrategy{})
@@ -253,7 +253,7 @@ func (ns CustomizedNamingStrategy) ColumnName(table, column string) string {
 
 func TestEmbeddedStructForCustomizedNamingStrategy(t *testing.T) {
 	type CorpBase struct {
-		gobatis.Model
+		gbatis.Model
 		OwnerID string
 	}
 
@@ -261,12 +261,12 @@ func TestEmbeddedStructForCustomizedNamingStrategy(t *testing.T) {
 		ID      int
 		OwnerID int
 		Name    string
-		Ignored string `gobatis:"-"`
+		Ignored string `gbatis:"-"`
 	}
 
 	type Corp struct {
 		CorpBase
-		Base Company `gobatis:"embedded;embeddedPrefix:company_"`
+		Base Company `gbatis:"embedded;embeddedPrefix:company_"`
 	}
 
 	cropSchema, err := schema.Parse(&Corp{}, &sync.Map{}, CustomizedNamingStrategy{schema.NamingStrategy{}})
@@ -296,14 +296,14 @@ func TestEmbeddedStructForCustomizedNamingStrategy(t *testing.T) {
 
 func TestCompositePrimaryKeyWithAutoIncrement(t *testing.T) {
 	type Product struct {
-		ProductID    uint `gobatis:"primaryKey;autoIncrement"`
-		LanguageCode uint `gobatis:"primaryKey"`
+		ProductID    uint `gbatis:"primaryKey;autoIncrement"`
+		LanguageCode uint `gbatis:"primaryKey"`
 		Code         string
 		Name         string
 	}
 	type ProductNonAutoIncrement struct {
-		ProductID    uint `gobatis:"primaryKey;autoIncrement:false"`
-		LanguageCode uint `gobatis:"primaryKey"`
+		ProductID    uint `gbatis:"primaryKey;autoIncrement:false"`
+		LanguageCode uint `gbatis:"primaryKey"`
 		Code         string
 		Name         string
 	}

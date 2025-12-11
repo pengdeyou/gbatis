@@ -7,8 +7,8 @@ import (
 	"regexp"
 	"strings"
 
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
 var embeddedCacheKey = "embedded_cache_store"
@@ -55,17 +55,17 @@ func toColumns(val string) (results []string) {
 
 func removeSettingFromTag(tag reflect.StructTag, names ...string) reflect.StructTag {
 	for _, name := range names {
-		tag = reflect.StructTag(regexp.MustCompile(`(?i)(gobatis:.*?)(`+name+`(:.*?)?)(;|("))`).ReplaceAllString(string(tag), "${1}${5}"))
+		tag = reflect.StructTag(regexp.MustCompile(`(?i)(gbatis:.*?)(`+name+`(:.*?)?)(;|("))`).ReplaceAllString(string(tag), "${1}${5}"))
 	}
 	return tag
 }
 
 func appendSettingFromTag(tag reflect.StructTag, value string) reflect.StructTag {
-	t := tag.Get("gobatis")
+	t := tag.Get("gbatis")
 	if strings.Contains(t, value) {
 		return tag
 	}
-	return reflect.StructTag(fmt.Sprintf(`gobatis:"%s;%s"`, value, t))
+	return reflect.StructTag(fmt.Sprintf(`gbatis:"%s;%s"`, value, t))
 }
 
 // GetRelationsValues get relations's values from a reflect value

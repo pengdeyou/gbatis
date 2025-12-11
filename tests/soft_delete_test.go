@@ -7,8 +7,8 @@ import (
 	"regexp"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 	"github.com/jinzhu/now"
 )
 
@@ -35,12 +35,12 @@ func TestSoftDelete(t *testing.T) {
 		t.Fatalf("user's deleted at is zero")
 	}
 
-	sql := DB.Session(&gobatis.Session{DryRun: true}).Delete(&user).Statement.SQL.String()
+	sql := DB.Session(&gbatis.Session{DryRun: true}).Delete(&user).Statement.SQL.String()
 	if !regexp.MustCompile(`UPDATE .users. SET .deleted_at.=.* WHERE .users.\..id. = .* AND .users.\..deleted_at. IS NULL`).MatchString(sql) {
 		t.Fatalf("invalid sql generated, got %v", sql)
 	}
 
-	sql = DB.Session(&gobatis.Session{DryRun: true}).Table("user u").Select("name").Find(&User{}).Statement.SQL.String()
+	sql = DB.Session(&gbatis.Session{DryRun: true}).Table("user u").Select("name").Find(&User{}).Statement.SQL.String()
 	if !regexp.MustCompile(`SELECT .name. FROM user u WHERE .u.\..deleted_at. IS NULL`).MatchString(sql) {
 		t.Errorf("Table with escape character, got %v", sql)
 	}
@@ -74,16 +74,16 @@ func TestSoftDelete(t *testing.T) {
 	}
 
 	DB.Unscoped().Delete(&user)
-	if err := DB.Unscoped().First(&User{}, "name = ?", user.Name).Error; !errors.Is(err, gobatis.ErrRecordNotFound) {
+	if err := DB.Unscoped().First(&User{}, "name = ?", user.Name).Error; !errors.Is(err, gbatis.ErrRecordNotFound) {
 		t.Errorf("Can't find permanently deleted record")
 	}
 }
 
 func TestDeletedAtUnMarshal(t *testing.T) {
-	expected := &gobatis.Model{}
+	expected := &gbatis.Model{}
 	b, _ := json.Marshal(expected)
 
-	result := &gobatis.Model{}
+	result := &gbatis.Model{}
 	_ = json.Unmarshal(b, result)
 	if result.DeletedAt != expected.DeletedAt {
 		t.Errorf("Failed, result.DeletedAt: %v is not same as expected.DeletedAt: %v", result.DeletedAt, expected.DeletedAt)
@@ -91,7 +91,7 @@ func TestDeletedAtUnMarshal(t *testing.T) {
 }
 
 func TestDeletedAtOneOr(t *testing.T) {
-	actualSQL := DB.ToSQL(func(tx *gobatis.DB) *gobatis.DB {
+	actualSQL := DB.ToSQL(func(tx *gbatis.DB) *gbatis.DB {
 		return tx.Or("id = ?", 1).Find(&User{})
 	})
 
@@ -105,7 +105,7 @@ func TestSoftDeleteZeroValue(t *testing.T) {
 		ID        uint
 		Name      string
 		Pages     uint
-		DeletedAt gobatis.DeletedAt `gobatis:"zeroValue:'1970-01-01 00:00:01'"`
+		DeletedAt gbatis.DeletedAt `gbatis:"zeroValue:'1970-01-01 00:00:01'"`
 	}
 	DB.Migrator().DropTable(&SoftDeleteBook{})
 	if err := DB.AutoMigrate(&SoftDeleteBook{}); err != nil {
@@ -163,7 +163,7 @@ func TestSoftDeleteZeroValue(t *testing.T) {
 	}
 
 	DB.Unscoped().Delete(&book)
-	if err := DB.Unscoped().First(&SoftDeleteBook{}, "name = ?", book.Name).Error; !errors.Is(err, gobatis.ErrRecordNotFound) {
+	if err := DB.Unscoped().First(&SoftDeleteBook{}, "name = ?", book.Name).Error; !errors.Is(err, gbatis.ErrRecordNotFound) {
 		t.Errorf("Can't find permanently deleted record")
 	}
 }

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis/utils"
+	"gitee.com/gbatis/gbatis/utils"
 )
 
 func AssertObjEqual(t *testing.T, r, e interface{}, names ...string) {

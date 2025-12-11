@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 // Time is time data type.
@@ -29,13 +29,13 @@ func newTime(hour, min, sec, nsec int) Time {
 	)
 }
 
-// GoBatisDataType returns gobatis common data type. This type is used for the field's column type.
+// GoBatisDataType returns gbatis common data type. This type is used for the field's column type.
 func (Time) GoBatisDataType() string {
 	return "time"
 }
 
-// GoBatisDBDataType returns gobatis DB data type based on the current using database.
-func (Time) GoBatisDBDataType(db *gobatis.DB, field *schema.Field) string {
+// GoBatisDBDataType returns gbatis DB data type based on the current using database.
+func (Time) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	switch db.Dialector.Name() {
 	case "mysql":
 		return "TIME"

@@ -5,9 +5,9 @@ import (
 	"sync"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestMany2ManyAssociation(t *testing.T) {
@@ -343,7 +343,7 @@ func TestDuplicateMany2ManyAssociation(t *testing.T) {
 	}}
 	users := []*User{&user1, &user2}
 	var err error
-	err = DB.Session(&gobatis.Session{FullSaveAssociations: true}).Save(users).Error
+	err = DB.Session(&gbatis.Session{FullSaveAssociations: true}).Save(users).Error
 	AssertEqual(t, nil, err)
 
 	var findUser1 User
@@ -358,7 +358,7 @@ func TestDuplicateMany2ManyAssociation(t *testing.T) {
 }
 
 func TestConcurrentMany2ManyAssociation(t *testing.T) {
-	db, err := OpenTestConnection(&gobatis.Config{})
+	db, err := OpenTestConnection(&gbatis.Config{})
 	if err != nil {
 		t.Fatalf("open test connection failed, err: %+v", err)
 	}
@@ -410,7 +410,7 @@ func TestMany2ManyDuplicateBelongsToAssociation(t *testing.T) {
 	}}
 	users := []*User{&user1, &user2}
 	var err error
-	err = DB.Session(&gobatis.Session{FullSaveAssociations: true}).Save(users).Error
+	err = DB.Session(&gbatis.Session{FullSaveAssociations: true}).Save(users).Error
 	AssertEqual(t, nil, err)
 
 	var findUser1 User

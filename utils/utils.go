@@ -11,12 +11,12 @@ import (
 	"unicode"
 )
 
-var gobatisSourceDir string
+var gbatisSourceDir string
 
 func init() {
 	_, file, _, _ := runtime.Caller(0)
-	// compatible solution to get gobatis source directory with various operating systems
-	gobatisSourceDir = sourceDir(file)
+	// compatible solution to get gbatis source directory with various operating systems
+	gbatisSourceDir = sourceDir(file)
 }
 
 func sourceDir(file string) string {
@@ -24,7 +24,7 @@ func sourceDir(file string) string {
 	dir = filepath.Dir(dir)
 
 	s := filepath.Dir(dir)
-	if filepath.Base(s) != "gobatis.io" {
+	if filepath.Base(s) != "gbatis.io" {
 		s = dir
 	}
 	return filepath.ToSlash(s) + "/"
@@ -33,13 +33,13 @@ func sourceDir(file string) string {
 // FileWithLineNum return the file name and line number of the current file
 func FileWithLineNum() string {
 	pcs := [13]uintptr{}
-	// the third caller usually from gobatis internal
+	// the third caller usually from gbatis internal
 	len := runtime.Callers(3, pcs[:])
 	frames := runtime.CallersFrames(pcs[:len])
 	for i := 0; i < len; i++ {
 		// second return value is "more", not "ok"
 		frame, _ := frames.Next()
-		if (!strings.HasPrefix(frame.File, gobatisSourceDir) ||
+		if (!strings.HasPrefix(frame.File, gbatisSourceDir) ||
 			strings.HasSuffix(frame.File, "_test.go")) && !strings.HasSuffix(frame.File, ".gen.go") {
 			return string(strconv.AppendInt(append([]byte(frame.File), ':'), int64(frame.Line), 10))
 		}

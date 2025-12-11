@@ -9,8 +9,8 @@ import (
 	"strings"
 	"sync"
 
-	"gitee.com/gobatis/gobatis/clause"
-	"gitee.com/gobatis/gobatis/logger"
+	"gitee.com/gbatis/gbatis/clause"
+	"gitee.com/gbatis/gbatis/logger"
 )
 
 type callbackType string
@@ -313,10 +313,10 @@ func ParseWithSpecialTableName(dest interface{}, cacheStore *sync.Map, namer Nam
 	for _, cbName := range callbackTypes {
 		if methodValue := callBackToMethodValue(modelValue, cbName); methodValue.IsValid() {
 			switch methodValue.Type().String() {
-			case "func(*gobatis.DB) error": // TODO hack
+			case "func(*gbatis.DB) error": // TODO hack
 				reflect.Indirect(reflect.ValueOf(schema)).FieldByName(string(cbName)).SetBool(true)
 			default:
-				logger.Default.Warn(context.Background(), "Model %v don't match %vInterface, should be `%v(*gobatis.DB) error`. Please see https://gobatis.io/docs/hooks.html", schema, cbName, cbName)
+				logger.Default.Warn(context.Background(), "Model %v don't match %vInterface, should be `%v(*gbatis.DB) error`. Please see https://gbatis.io/docs/hooks.html", schema, cbName, cbName)
 			}
 		}
 	}

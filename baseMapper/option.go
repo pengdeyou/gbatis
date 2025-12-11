@@ -17,10 +17,10 @@
 
 package baseMapper
 
-import "gitee.com/gobatis/gobatis"
+import "gitee.com/gbatis/gbatis"
 
 type Option struct {
-	Db          *gobatis.DB
+	Db          *gbatis.DB
 	Selects     []any
 	Omits       []any
 	IgnoreTotal bool
@@ -29,14 +29,14 @@ type Option struct {
 type OptionFunc func(*Option)
 
 // Db 使用传入的Db对象
-func Db(db *gobatis.DB) OptionFunc {
+func Db(db *gbatis.DB) OptionFunc {
 	return func(o *Option) {
 		o.Db = db
 	}
 }
 
 // Session 创建回话
-func Session(session *gobatis.Session) OptionFunc {
+func Session(session *gbatis.Session) OptionFunc {
 	return func(o *Option) {
 		o.Db = globalDb.Session(session)
 	}
@@ -56,7 +56,7 @@ func Omit(columns ...any) OptionFunc {
 	}
 }
 
-// IgnoreTotal 分页查询忽略总数 issue: https://gitee.com/gobatis/gobatis/issues/37
+// IgnoreTotal 分页查询忽略总数 issue: https://gitee.com/gbatis/gbatis/issues/37
 func IgnoreTotal() OptionFunc {
 	return func(o *Option) {
 		o.IgnoreTotal = true

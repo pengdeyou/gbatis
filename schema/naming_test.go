@@ -24,7 +24,7 @@ func TestToDBName(t *testing.T) {
 		"HTTP_URL":                  "http_url",
 		"SHA256Hash":                "sha256_hash",
 		"SHA256HASH":                "sha256_hash",
-		"ThisIsActuallyATestSoWeMayBeAbleToUseThisCodeInGobatisPackageAlsoIdCanBeUsedAtTheEndAsID": "this_is_actually_a_test_so_we_may_be_able_to_use_this_code_in_gobatis_package_also_id_can_be_used_at_the_end_as_id",
+		"ThisIsActuallyATestSoWeMayBeAbleToUseThisCodeInGobatisPackageAlsoIdCanBeUsedAtTheEndAsID": "this_is_actually_a_test_so_we_may_be_able_to_use_this_code_in_gbatis_package_also_id_can_be_used_at_the_end_as_id",
 	}
 
 	ns := NamingStrategy{}
@@ -46,7 +46,7 @@ func TestToDBName(t *testing.T) {
 		"uuid":                           "UUID",
 		"http_url":                       "HTTPURL",
 		"sha256_hash":                    "Sha256Hash",
-		"this_is_actually_a_test_so_we_may_be_able_to_use_this_code_in_gobatis_package_also_id_can_be_used_at_the_end_as_id": "ThisIsActuallyATestSoWeMayBeAbleToUseThisCodeInGobatisPackageAlsoIDCanBeUsedAtTheEndAsID",
+		"this_is_actually_a_test_so_we_may_be_able_to_use_this_code_in_gbatis_package_also_id_can_be_used_at_the_end_as_id": "ThisIsActuallyATestSoWeMayBeAbleToUseThisCodeInGobatisPackageAlsoIDCanBeUsedAtTheEndAsID",
 	}
 	for key, value := range maps {
 		if ns.SchemaName(key) != value {

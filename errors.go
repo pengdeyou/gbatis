@@ -1,9 +1,9 @@
-package gobatis
+package gbatis
 
 import (
 	"errors"
 
-	"gitee.com/gobatis/gobatis/logger"
+	"gitee.com/gbatis/gbatis/logger"
 )
 
 var (

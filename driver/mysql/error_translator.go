@@ -3,14 +3,14 @@ package mysql
 import (
 	"github.com/go-sql-driver/mysql"
 
-	"gitee.com/gobatis/gobatis"
+	"gitee.com/gbatis/gbatis"
 )
 
-// The error codes to map mysql errors to gobatis errors, here is the mysql error codes reference https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html.
+// The error codes to map mysql errors to gbatis errors, here is the mysql error codes reference https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html.
 var errCodes = map[uint16]error{
-	1062: gobatis.ErrDuplicatedKey,
-	1451: gobatis.ErrForeignKeyViolated,
-	1452: gobatis.ErrForeignKeyViolated,
+	1062: gbatis.ErrDuplicatedKey,
+	1451: gbatis.ErrForeignKeyViolated,
+	1452: gbatis.ErrForeignKeyViolated,
 }
 
 func (dialector Dialector) Translate(err error) error {

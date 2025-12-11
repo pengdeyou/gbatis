@@ -4,15 +4,15 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestCustomizeColumn(t *testing.T) {
 	type CustomizeColumn struct {
-		ID   int64      `gobatis:"column:mapped_id; primary_key:yes"`
-		Name string     `gobatis:"column:mapped_name"`
-		Date *time.Time `gobatis:"column:mapped_time"`
+		ID   int64      `gbatis:"column:mapped_id; primary_key:yes"`
+		Name string     `gbatis:"column:mapped_name"`
+		Date *time.Time `gbatis:"column:mapped_time"`
 	}
 
 	DB.Migrator().DropTable(&CustomizeColumn{})
@@ -47,8 +47,8 @@ func TestCustomColumnAndIgnoredFieldClash(t *testing.T) {
 	// Make sure an ignored field does not interfere with another field's custom
 	// column name that matches the ignored field.
 	type CustomColumnAndIgnoredFieldClash struct {
-		Body    string `gobatis:"-"`
-		RawBody string `gobatis:"column:body"`
+		Body    string `gbatis:"-"`
+		RawBody string `gbatis:"column:body"`
 	}
 
 	DB.Migrator().DropTable(&CustomColumnAndIgnoredFieldClash{})
@@ -60,21 +60,21 @@ func TestCustomColumnAndIgnoredFieldClash(t *testing.T) {
 
 func TestCustomizeField(t *testing.T) {
 	type CustomizeFieldStruct struct {
-		gobatis.Model
+		gbatis.Model
 		Name                    string
-		FieldAllowCreate        string `gobatis:"<-:create"`
-		FieldAllowUpdate        string `gobatis:"<-:update"`
-		FieldAllowSave          string `gobatis:"<-"`
-		FieldAllowSave2         string `gobatis:"<-:create,update"`
-		FieldAllowSave3         string `gobatis:"->:false;<-:create"`
-		FieldReadonly           string `gobatis:"->"`
-		FieldIgnore             string `gobatis:"-"`
-		AutoUnixCreateTime      int32  `gobatis:"autocreatetime"`
-		AutoUnixMilliCreateTime int    `gobatis:"autocreatetime:milli"`
-		AutoUnixNanoCreateTime  int64  `gobatis:"autocreatetime:nano"`
-		AutoUnixUpdateTime      uint32 `gobatis:"autoupdatetime"`
-		AutoUnixMilliUpdateTime int    `gobatis:"autoupdatetime:milli"`
-		AutoUnixNanoUpdateTime  uint64 `gobatis:"autoupdatetime:nano"`
+		FieldAllowCreate        string `gbatis:"<-:create"`
+		FieldAllowUpdate        string `gbatis:"<-:update"`
+		FieldAllowSave          string `gbatis:"<-"`
+		FieldAllowSave2         string `gbatis:"<-:create,update"`
+		FieldAllowSave3         string `gbatis:"->:false;<-:create"`
+		FieldReadonly           string `gbatis:"->"`
+		FieldIgnore             string `gbatis:"-"`
+		AutoUnixCreateTime      int32  `gbatis:"autocreatetime"`
+		AutoUnixMilliCreateTime int    `gbatis:"autocreatetime:milli"`
+		AutoUnixNanoCreateTime  int64  `gbatis:"autocreatetime:nano"`
+		AutoUnixUpdateTime      uint32 `gbatis:"autoupdatetime"`
+		AutoUnixMilliUpdateTime int    `gbatis:"autoupdatetime:milli"`
+		AutoUnixNanoUpdateTime  uint64 `gbatis:"autoupdatetime:nano"`
 	}
 
 	DB.Migrator().DropTable(&CustomizeFieldStruct{})

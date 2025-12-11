@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/clause"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/clause"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestScannerValuer(t *testing.T) {
@@ -141,7 +141,7 @@ func TestInvalidValuer(t *testing.T) {
 }
 
 type ScannerValuerStruct struct {
-	gobatis.Model
+	gbatis.Model
 	Name             sql.NullString
 	Gender           *sql.NullString
 	Age              sql.NullInt64
@@ -271,7 +271,7 @@ func (l *StructsSlice) Scan(input interface{}) error {
 }
 
 type Role struct {
-	Name string `gobatis:"size:256"`
+	Name string `gbatis:"size:256"`
 }
 
 func (role *Role) Scan(value interface{}) error {
@@ -318,7 +318,7 @@ func (point Point) GoBatisDataType() string {
 	return "geo"
 }
 
-func (point Point) GobatisValue(ctx context.Context, db *gobatis.DB) clause.Expr {
+func (point Point) GobatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
 	return clause.Expr{
 		SQL:  "ST_PointFromText(?)",
 		Vars: []interface{}{fmt.Sprintf("POINT(%d %d)", point.X, point.Y)},
@@ -331,7 +331,7 @@ func TestGoBatisValuer(t *testing.T) {
 		Point Point
 	}
 
-	dryRunDB := DB.Session(&gobatis.Session{DryRun: true})
+	dryRunDB := DB.Session(&gbatis.Session{DryRun: true})
 
 	stmt := dryRunDB.Create(&UserWithPoint{
 		Name:  "jinzhu",
@@ -376,7 +376,7 @@ func TestGoBatisValuer(t *testing.T) {
 		t.Errorf("generated vars is not equal, got %v", stmt.Vars)
 	}
 
-	stmt = dryRunDB.Session(&gobatis.Session{
+	stmt = dryRunDB.Session(&gbatis.Session{
 		AllowGlobalUpdate: true,
 	}).Model(&UserWithPoint{}).Updates(UserWithPoint{
 		Name:  "jinzhu",

@@ -3,9 +3,9 @@ services:
     server:
       image: yandex/clickhouse-server:latest
       environment:
-        - CLICKHOUSE_DB=gobatis
-        - CLICKHOUSE_USER=gobatis
-        - CLICKHOUSE_PASSWORD=gobatis
+        - CLICKHOUSE_DB=gbatis
+        - CLICKHOUSE_USER=gbatis
+        - CLICKHOUSE_PASSWORD=gbatis
       ports:
       - "9941:8123"
       - "9942:9000"

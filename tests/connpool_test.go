@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"testing"
 
-	"gitee.com/gobatis/gobatis"
-	"gitee.com/gobatis/gobatis/driver/mysql"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/driver/mysql"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 type wrapperTx struct {
@@ -53,8 +53,8 @@ func (c *wrapperConnPool) Ping() error {
 //		 return c.db.BeginTx(ctx, opts)
 //	}
 //
-// You should use BeginTx returned gobatis.Tx which could wrap *sql.Tx then you can record all queries.
-func (c *wrapperConnPool) BeginTx(ctx context.Context, opts *sql.TxOptions) (gobatis.ConnPool, error) {
+// You should use BeginTx returned gbatis.Tx which could wrap *sql.Tx then you can record all queries.
+func (c *wrapperConnPool) BeginTx(ctx context.Context, opts *sql.TxOptions) (gbatis.ConnPool, error) {
 	tx, err := c.db.BeginTx(ctx, opts)
 	if err != nil {
 		return nil, err
@@ -90,7 +90,7 @@ func TestConnPoolWrapper(t *testing.T) {
 
 	dbDSN := os.Getenv("GoBatis_DSN")
 	if dbDSN == "" {
-		dbDSN = "gobatis:gobatis@tcp(localhost:9910)/gobatis?charset=utf8&parseTime=True&loc=Local"
+		dbDSN = "gbatis:gbatis@tcp(localhost:9910)/gbatis?charset=utf8&parseTime=True&loc=Local"
 	}
 	nativeDB, err := sql.Open("mysql", dbDSN)
 	if err != nil {
@@ -118,7 +118,7 @@ func TestConnPoolWrapper(t *testing.T) {
 		}
 	}()
 
-	db, err := gobatis.Open(mysql.New(mysql.Config{Conn: conn, DisableWithReturning: true}))
+	db, err := gbatis.Open(mysql.New(mysql.Config{Conn: conn, DisableWithReturning: true}))
 	if err != nil {
 		t.Fatalf("Should open db success, but got %v", err)
 	}
@@ -144,7 +144,7 @@ func TestConnPoolWrapper(t *testing.T) {
 		t.Fatalf("Should find saved record, but got %v", err)
 	}
 
-	if sqlTx, ok := tx.Statement.ConnPool.(gobatis.TxCommitter); !ok || sqlTx == nil {
+	if sqlTx, ok := tx.Statement.ConnPool.(gbatis.TxCommitter); !ok || sqlTx == nil {
 		t.Fatalf("Should return the underlying sql.Tx")
 	}
 
@@ -155,7 +155,7 @@ func TestConnPoolWrapper(t *testing.T) {
 	}
 
 	txDB := db.Where("fake_name = ?", "fake_name")
-	tx2 := txDB.Session(&gobatis.Session{NewDB: true}).Begin()
+	tx2 := txDB.Session(&gbatis.Session{NewDB: true}).Begin()
 	user2 := *GetUser("transaction-2", Config{})
 	if err = tx2.Save(&user2).Error; err != nil {
 		t.Fatalf("No error should raise, but got %v", err)

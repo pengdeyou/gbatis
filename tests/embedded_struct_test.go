@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/gobatis/gobatis"
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	"gitee.com/gbatis/gbatis"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func TestEmbeddedStruct(t *testing.T) {
@@ -32,13 +32,13 @@ func TestEmbeddedStruct(t *testing.T) {
 
 	type HNPost struct {
 		BasePost
-		Author  `gobatis:"EmbeddedPrefix:user_"` // Embedded struct
+		Author  `gbatis:"EmbeddedPrefix:user_"` // Embedded struct
 		Upvotes int32
 	}
 
 	type EngadgetPost struct {
-		BasePost BasePost `gobatis:"Embedded"`
-		Author   *Author  `gobatis:"Embedded;EmbeddedPrefix:author_"` // Embedded struct
+		BasePost BasePost `gbatis:"Embedded"`
+		Author   *Author  `gbatis:"Embedded;EmbeddedPrefix:author_"` // Embedded struct
 		ImageUrl string
 	}
 
@@ -53,7 +53,7 @@ func TestEmbeddedStruct(t *testing.T) {
 		}
 	}
 
-	stmt := gobatis.Statement{DB: DB}
+	stmt := gbatis.Statement{DB: DB}
 	if err := stmt.Parse(&EngadgetPost{}); err != nil {
 		t.Fatalf("failed to parse embedded struct")
 	} else if len(stmt.Schema.PrimaryFields) != 1 {
@@ -119,7 +119,7 @@ func TestEmbeddedPointerTypeStruct(t *testing.T) {
 	type HNPost struct {
 		*BasePost
 		Upvotes int32
-		*Author `gobatis:"EmbeddedPrefix:user_"` // Embedded struct
+		*Author `gbatis:"EmbeddedPrefix:user_"` // Embedded struct
 	}
 
 	DB.Migrator().DropTable(&HNPost{})
@@ -186,7 +186,7 @@ func TestEmbeddedPointerTypeStruct(t *testing.T) {
 }
 
 type Content struct {
-	Content interface{} `gobatis:"type:String"`
+	Content interface{} `gbatis:"type:String"`
 }
 
 func (c Content) Value() (driver.Value, error) {
@@ -219,7 +219,7 @@ func (c *Content) Scan(src interface{}) error {
 
 func TestEmbeddedScanValuer(t *testing.T) {
 	type HNPost struct {
-		gobatis.Model
+		gbatis.Model
 		Content
 	}
 
@@ -237,14 +237,14 @@ func TestEmbeddedScanValuer(t *testing.T) {
 
 func TestEmbeddedRelations(t *testing.T) {
 	type EmbUser struct {
-		gobatis.Model
+		gbatis.Model
 		Name      string
 		Age       uint
-		Languages []Language `gobatis:"many2many:EmbUserSpeak;"`
+		Languages []Language `gbatis:"many2many:EmbUserSpeak;"`
 	}
 
 	type AdvancedUser struct {
-		EmbUser  `gobatis:"embedded"`
+		EmbUser  `gbatis:"embedded"`
 		Advanced bool
 	}
 
@@ -259,15 +259,15 @@ func TestEmbeddedRelations(t *testing.T) {
 
 func TestEmbeddedTagSetting(t *testing.T) {
 	type Tag1 struct {
-		Id int64 `gobatis:"autoIncrement"`
+		Id int64 `gbatis:"autoIncrement"`
 	}
 	type Tag2 struct {
 		Id int64
 	}
 
 	type EmbeddedTag struct {
-		Tag1 Tag1 `gobatis:"Embedded;"`
-		Tag2 Tag2 `gobatis:"Embedded;EmbeddedPrefix:t2_"`
+		Tag1 Tag1 `gbatis:"Embedded;"`
+		Tag2 Tag2 `gbatis:"Embedded;EmbeddedPrefix:t2_"`
 		Name string
 	}
 

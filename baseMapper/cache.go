@@ -21,7 +21,7 @@ import (
 	"reflect"
 	"sync"
 
-	"gitee.com/gobatis/gobatis/schema"
+	"gitee.com/gbatis/gbatis/schema"
 )
 
 // 缓存项目中所有实体字段名，储存格式：key为字段指针值，value为字段名
@@ -107,7 +107,7 @@ func getSubFieldColumnNameMap(valueOf reflect.Value, field reflect.StructField) 
 
 // 解析字段名称
 func parseColumnName(field reflect.StructField) string {
-	tagSetting := schema.ParseTagSetting(field.Tag.Get("gobatis"), ";")
+	tagSetting := schema.ParseTagSetting(field.Tag.Get("gbatis"), ";")
 	name, ok := tagSetting["COLUMN"]
 	if ok {
 		return name

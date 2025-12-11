@@ -10,15 +10,15 @@
 ### 第一步：安装 GoBatis
 
 ```bash
-go get gitee.com/gobatis/gobatis
+go get gitee.com/gbatis/gbatis
 ```
 
 ### 第二步：创建 Go 项目
 
 ```bash
-mkdir my-gobatis-project
-cd my-gobatis-project
-go mod init my-gobatis-project
+mkdir my-gbatis-project
+cd my-gbatis-project
+go mod init my-gbatis-project
 ```
 
 ### 第三步：创建模型和主程序
@@ -31,13 +31,13 @@ package models
 import "time"
 
 type User struct {
-    ID        uint      `gobatis:"primaryKey;column:id"`
-    Name      string    `gobatis:"column:name;size:100"`
-    Email     string    `gobatis:"column:email;size:100;uniqueIndex"`
-    Age       int       `gobatis:"column:age"`
-    Status    int       `gobatis:"column:status;default:1"`
-    CreatedAt time.Time `gobatis:"column:created_at;autoCreateTime"`
-    UpdatedAt time.Time `gobatis:"column:updated_at;autoUpdateTime"`
+    ID        uint      `gbatis:"primaryKey;column:id"`
+    Name      string    `gbatis:"column:name;size:100"`
+    Email     string    `gbatis:"column:email;size:100;uniqueIndex"`
+    Age       int       `gbatis:"column:age"`
+    Status    int       `gbatis:"column:status;default:1"`
+    CreatedAt time.Time `gbatis:"column:created_at;autoCreateTime"`
+    UpdatedAt time.Time `gbatis:"column:updated_at;autoUpdateTime"`
 }
 ```
 
@@ -50,15 +50,15 @@ import (
     "fmt"
     "log"
 
-    "gitee.com/gobatis/gobatis"
-    "gitee.com/gobatis/gobatis/baseMapper"
-    "gitee.com/gobatis/gobatis/driver/sqlite"
-    "my-gobatis-project/models"
+    "gitee.com/gbatis/gbatis"
+    "gitee.com/gbatis/gbatis/baseMapper"
+    "gitee.com/gbatis/gbatis/driver/sqlite"
+    "my-gbatis-project/models"
 )
 
 func main() {
     // 1. 连接数据库（使用内存 SQLite 进行演示）
-    db, err := gobatis.Open(sqlite.Open("file::memory:?cache=shared"), &gobatis.Config{})
+    db, err := gbatis.Open(sqlite.Open("file::memory:?cache=shared"), &gbatis.Config{})
     if err != nil {
         log.Fatal("Failed to connect database:", err)
     }
@@ -137,37 +137,37 @@ go run main.go
 ### MySQL
 
 ```go
-import "gitee.com/gobatis/gobatis/driver/mysql"
+import "gitee.com/gbatis/gbatis/driver/mysql"
 
-db, err := gobatis.Open(mysql.Open("user:password@tcp(localhost:3306)/dbname?charset=utf8&parseTime=True&loc=Local"), &gobatis.Config{})
+db, err := gbatis.Open(mysql.Open("user:password@tcp(localhost:3306)/dbname?charset=utf8&parseTime=True&loc=Local"), &gbatis.Config{})
 ```
 
 ### PostgreSQL
 
 ```go
-import "gitee.com/gobatis/gobatis/driver/postgres"
+import "gitee.com/gbatis/gbatis/driver/postgres"
 
-db, err := gobatis.Open(postgres.Open("host=localhost user=gobatis password=gobatis dbname=gobatis port=9920 sslmode=disable TimeZone=Asia/Shanghai"), &gobatis.Config{})
+db, err := gbatis.Open(postgres.Open("host=localhost user=gbatis password=gbatis dbname=gbatis port=9920 sslmode=disable TimeZone=Asia/Shanghai"), &gbatis.Config{})
 ```
 
 ### SQLite
 
 ```go
-import "gitee.com/gobatis/gobatis/driver/sqlite"
+import "gitee.com/gbatis/gbatis/driver/sqlite"
 
 // 内存数据库
-db, err := gobatis.Open(sqlite.Open("file::memory:?cache=shared"), &gobatis.Config{})
+db, err := gbatis.Open(sqlite.Open("file::memory:?cache=shared"), &gbatis.Config{})
 
 // 文件数据库
-db, err := gobatis.Open(sqlite.Open("test.db"), &gobatis.Config{})
+db, err := gbatis.Open(sqlite.Open("test.db"), &gbatis.Config{})
 ```
 
 ### SQL Server
 
 ```go
-import "gitee.com/gobatis/gobatis/driver/sqlserver"
+import "gitee.com/gbatis/gbatis/driver/sqlserver"
 
-db, err := gobatis.Open(sqlserver.Open("sqlserver://user:password@localhost:1433?database=dbname"), &gobatis.Config{})
+db, err := gbatis.Open(sqlserver.Open("sqlserver://user:password@localhost:1433?database=dbname"), &gbatis.Config{})
 ```
 
 ## 🔧 常用操作
@@ -217,7 +217,7 @@ q.In("city", []string{"北京", "上海"}).
 users, _ := userMapper.SelectList(q)
 
 // 分页查询
-import "gitee.com/gobatis/gobatis/metadata"
+import "gitee.com/gbatis/gbatis/metadata"
 
 page := &metadata.Page[models.User]{
     Current: 1,
@@ -251,15 +251,15 @@ package main
 import (
     "testing"
 
-    "gitee.com/gobatis/gobatis"
-    "gitee.com/gobatis/gobatis/baseMapper"
-    "gitee.com/gobatis/gobatis/driver/sqlite"
-    "my-gobatis-project/models"
+    "gitee.com/gbatis/gbatis"
+    "gitee.com/gbatis/gbatis/baseMapper"
+    "gitee.com/gbatis/gbatis/driver/sqlite"
+    "my-gbatis-project/models"
 )
 
 func TestUserOperations(t *testing.T) {
     // 设置测试数据库
-    db, err := gobatis.Open(sqlite.Open(":memory:"), &gobatis.Config{})
+    db, err := gbatis.Open(sqlite.Open(":memory:"), &gbatis.Config{})
     if err != nil {
         t.Fatalf("Failed to connect database: %v", err)
     }
@@ -308,7 +308,7 @@ func TestUserOperations(t *testing.T) {
 }
 
 func TestLambdaQuery(t *testing.T) {
-    db, err := gobatis.Open(sqlite.Open(":memory:"), &gobatis.Config{})
+    db, err := gbatis.Open(sqlite.Open(":memory:"), &gbatis.Config{})
     if err != nil {
         t.Fatalf("Failed to connect database: %v", err)
     }
@@ -358,7 +358,7 @@ go test -v
 - **[完整使用指南](USAGE.md)** - 详细的使用说明
 - **[QueryWrapper 指南](QUERY_WRAPPER_GUIDE.md)** - QueryWrapper 详细使用方法
 - **[功能对比总结](QUERY_WRAPPER_SUMMARY.md)** - 与 MyBatis Plus 的功能对比
-- **[API 文档](https://pkg.go.dev/gitee.com/gobatis/gobatis)** - 完整的 API 参考
+- **[API 文档](https://pkg.go.dev/gitee.com/gbatis/gbatis)** - 完整的 API 参考
 
 ## 🤔 常见问题
 
@@ -400,7 +400,7 @@ A: GoBatis 提供完整的事务支持：
 
 ```go
 // 自动事务
-err := db.Transaction(func(tx *gobatis.DB) error {
+err := db.Transaction(func(tx *gbatis.DB) error {
     // 在事务中执行操作
     if err := tx.Create(&user).Error; err != nil {
         return err // 自动回滚
@@ -438,4 +438,4 @@ db.Preload("Orders", "amount > ?", 100).Find(&users)
 3. 🧪 浏览 [测试用例](../tests/) 学习最佳实践
 4. 🏗️ 开始构建你的项目！
 
-如果遇到问题，请查看 [常见问题](https://github.com/go-gobatis/gobatis/issues) 或提交新的 Issue。
+如果遇到问题，请查看 [常见问题](https://github.com/go-gbatis/gbatis/issues) 或提交新的 Issue。

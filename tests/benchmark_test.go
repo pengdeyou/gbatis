@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	. "gitee.com/gobatis/gobatis/utils/tests"
+	. "gitee.com/gbatis/gbatis/utils/tests"
 )
 
 func BenchmarkCreate(b *testing.B) {

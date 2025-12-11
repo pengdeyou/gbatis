@@ -2,7 +2,7 @@ package migrator
 
 import "database/sql"
 
-// Index implements gobatis.Index interface
+// Index implements gbatis.Index interface
 type Index struct {
 	TableName       string
 	NameValue       string

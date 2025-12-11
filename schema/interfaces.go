@@ -1,7 +1,7 @@
 package schema
 
 import (
-	"gitee.com/gobatis/gobatis/clause"
+	"gitee.com/gbatis/gbatis/clause"
 )
 
 // ConstraintInterface database constraint interface
@@ -10,7 +10,7 @@ type ConstraintInterface interface {
 	Build() (sql string, vars []interface{})
 }
 
-// GoBatisDataTypeInterface gobatis data type interface
+// GoBatisDataTypeInterface gbatis data type interface
 type GoBatisDataTypeInterface interface {
 	GoBatisDataType() string
 }

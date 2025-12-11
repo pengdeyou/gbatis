@@ -8,7 +8,6 @@ import (
 	"sort"
 	"sync"
 	"time"
-
 	"gitee.com/gbatis/gbatis/clause"
 	"gitee.com/gbatis/gbatis/logger"
 	"gitee.com/gbatis/gbatis/schema"

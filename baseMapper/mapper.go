@@ -540,3 +540,45 @@ func getPkColumnName[T any]() string {
 	}
 	return columnName
 }
+
+// getColumnNameMap 从实体获取字段名到列名的映射
+func getColumnNameMap(entity any) map[string]string {
+	columnNameMap := make(map[string]string)
+	entityValue := reflect.ValueOf(entity)
+	entityType := entityValue.Type()
+
+	// 如果是指针，获取指向的类型
+	if entityType.Kind() == reflect.Ptr {
+		entityValue = entityValue.Elem()
+		entityType = entityValue.Type()
+	}
+
+	// 只处理结构体
+	if entityType.Kind() != reflect.Struct {
+		return columnNameMap
+	}
+
+	numField := entityType.NumField()
+	namingStrategy := schema.NamingStrategy{}
+
+	for i := 0; i < numField; i++ {
+		field := entityType.Field(i)
+		// 跳过非导出字段
+		if !field.IsExported() {
+			continue
+		}
+
+		tagSetting := schema.ParseTagSetting(field.Tag.Get("gbatis"), ";")
+		var columnName string
+
+		if name, ok := tagSetting["COLUMN"]; ok {
+			columnName = name
+		} else {
+			columnName = namingStrategy.ColumnName("", field.Name)
+		}
+
+		columnNameMap[field.Name] = columnName
+	}
+
+	return columnNameMap
+}

@@ -1302,7 +1302,7 @@ func (t *DoubleInt64) Scan(val interface{}) error {
 	}
 }
 
-// https://github.com/go-gbatis/gbatis/issues/5091
+// https://gitee.com/gbatis/gbatis/issues/5091
 func TestQueryScannerWithSingleColumn(t *testing.T) {
 	user := User{Name: "scanner_raw_1", Age: 10}
 	DB.Create(&user)

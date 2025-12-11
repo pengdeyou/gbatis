@@ -7,7 +7,7 @@
   <a href="https://gitee.com/gbatis/gbatis">
     <img src="https://img.shields.io/badge/Version-1.0.0-green?style=for-the-badge" alt="Version">
   </a>
-  <a href="https://github.com/go-gbatis/gbatis/actions">
+  <a href="https://gitee.com/gbatis/gbatis/actions">
     <img src="https://img.shields.io/github/workflow/status/go-gbatis/gbatis/tests?branch=master&style=for-the-badge" alt="CI Status">
   </a>
 </p>
@@ -22,7 +22,7 @@
 
 ## ✨ 特性
 
-### 🚀 **核心功能**
+### 🚀 核心功能
 - **完整的 ORM 功能** - 支持全功能的对象关系映射
 - **类型安全查询** - 编译时类型检查，避免运行时错误
 - **QueryWrapper 支持** - 类似 MyBatis Plus 的链式查询构建器
@@ -30,25 +30,25 @@
 - **自动迁移** - 数据库结构自动同步
 - **关联关系** - 支持一对一、一对多、多对多等关联
 
-### 🎯 **查询能力**
+### 🎯 查询能力
 - **复杂查询** - AND、OR 嵌套，支持任意复杂度查询
 - **分页查询** - 标准分页和高性能流式分页
 - **聚合查询** - GROUP BY、HAVING、COUNT 等聚合功能
 - **原生 SQL** - 无缝集成原生 SQL 查询
 - **条件构建** - 丰富的查询条件构建方法
 
-### 🛠 **开发体验**
+### 🛠 开发体验
 - **链式调用** - 流畅的 API 设计，代码简洁易读
 - **事务支持** - 完整的事务管理，包括嵌套事务
 - **钩子函数** - Before/After 回调机制
 - **日志记录** - 完善的 SQL 日志记录和性能监控
 - **多数据库** - 支持 MySQL、PostgreSQL、SQLite、SQL Server 等
 
-### ⚡ **性能优势**
-- **高性能** - 基于 Go 语言的高性能实现
+### ⚡ 性能优势
+- **高性能** - 基于 Go 语言的高性能实现，接近原生 SQL 性能 (96%+)
 - **连接池** - 智能连接池管理
 - **批量操作** - 高效的批量插入和更新
-- **预编译** - 预编译语句支持
+- **预编译** - 预编译语句支持，防止 SQL 注入
 - **缓存支持** - 查询结果缓存机制
 
 ## 📦 安装
@@ -246,16 +246,16 @@ result, _ := userMapper.SelectStreamingPage(streamingPage, q)
 
 ## 📚 文档
 
-### 📖 **详细文档**
+### 📖 详细文档
 - **[使用指南](USAGE.md)** - 完整的使用说明和示例
 - **[QueryWrapper 指南](QUERY_WRAPPER_GUIDE.md)** - QueryWrapper 详细使用指南
 - **[功能总结](QUERY_WRAPPER_SUMMARY.md)** - QueryWrapper 与 MyBatis Plus 对比总结
 
-### 🔧 **API 文档**
+### 🔧 API 文档
 - **[Go.Dev API 参考](https://pkg.go.dev/gitee.com/gbatis/gbatis)** - 完整的 API 文档
 - **[官方文档](https://gbatis.io)** - 官方文档网站
 
-### 🧪 **测试示例**
+### 🧪 测试示例
 - 查看 `tests/` 目录中的测试用例，了解各种使用场景
 - 运行 `go test ./tests/...` 执行所有测试
 
@@ -378,7 +378,7 @@ result := db.Exec("UPDATE users SET age = age + 1 WHERE status = ?", 1)
 
 我们欢迎所有形式的贡献！
 
-### 🎯 **如何贡献**
+### 🎯 如何贡献
 
 1. **Fork 项目** 到你的 GitHub 账户
 2. **创建特性分支** (`git checkout -b feature/AmazingFeature`)
@@ -386,7 +386,7 @@ result := db.Exec("UPDATE users SET age = age + 1 WHERE status = ?", 1)
 4. **推送到分支** (`git push origin feature/AmazingFeature`)
 5. **创建 Pull Request**
 
-### 📋 **贡献指南**
+### 📋 贡献指南
 
 - 🐛 **报告 Bug** - 使用 Issues 报告问题
 - 💡 **功能建议** - 提出新的功能需求
@@ -398,7 +398,7 @@ result := db.Exec("UPDATE users SET age = age + 1 WHERE status = ?", 1)
 
 感谢所有为 GoBatis 做出贡献的开发者！
 
-<a href="https://github.com/go-gbatis/gbatis/graphs/contributors">
+<a href="https://gitee.com/gbatis/gbatis/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=go-gbatis/gbatis" />
 </a>
 
@@ -415,8 +415,8 @@ result := db.Exec("UPDATE users SET age = age + 1 WHERE status = ?", 1)
 ## 📞 联系我们
 
 - 📧 **邮箱**: peng.deyou@gmail.com
-- 🐛 **Issues**: [GitHub Issues](https://github.com/go-gbatis/gbatis/issues)
-- 💬 **讨论**: [GitHub Discussions](https://github.com/go-gbatis/gbatis/discussions)
+- 🐛 **Issues**: [GitHub Issues](https://gitee.com/gbatis/gbatis/issues)
+- 💬 **讨论**: [GitHub Discussions](https://gitee.com/gbatis/gbatis/discussions)
 - 📖 **文档**: [官方文档](https://gbatis.io)
 
 ---

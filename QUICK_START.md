@@ -438,4 +438,4 @@ db.Preload("Orders", "amount > ?", 100).Find(&users)
 3. 🧪 浏览 [测试用例](../tests/) 学习最佳实践
 4. 🏗️ 开始构建你的项目！
 
-如果遇到问题，请查看 [常见问题](https://github.com/go-gbatis/gbatis/issues) 或提交新的 Issue。
+如果遇到问题，请查看 [常见问题](https://gitee.com/gbatis/gbatis/issues) 或提交新的 Issue。

@@ -706,7 +706,7 @@ type DynamicUser struct {
 }
 
 // To test auto migrate crate indexes for dynamic table name
-// https://github.com/go-gbatis/gbatis/issues/4752
+// https://gitee.com/gbatis/gbatis/issues/4752
 func TestMigrateIndexesWithDynamicTableName(t *testing.T) {
 	// Create primary table
 	if err := DB.AutoMigrate(&DynamicUser{}); err != nil {
@@ -739,7 +739,7 @@ func TestMigrateIndexesWithDynamicTableName(t *testing.T) {
 }
 
 // check column order after migration, flaky test
-// https://github.com/go-gbatis/gbatis/issues/4351
+// https://gitee.com/gbatis/gbatis/issues/4351
 func TestMigrateColumnOrder(t *testing.T) {
 	type UserMigrateColumn struct {
 		ID uint
@@ -808,7 +808,7 @@ func TestMigrateColumnOrder(t *testing.T) {
 	}
 }
 
-// https://github.com/go-gbatis/gbatis/issues/5047
+// https://gitee.com/gbatis/gbatis/issues/5047
 func TestMigrateSerialColumn(t *testing.T) {
 	if DB.Dialector.Name() != "postgres" {
 		return
@@ -870,7 +870,7 @@ func TestMigrateSerialColumn(t *testing.T) {
 	}
 }
 
-// https://github.com/go-gbatis/gbatis/issues/5300
+// https://gitee.com/gbatis/gbatis/issues/5300
 func TestMigrateWithSpecialName(t *testing.T) {
 	var err error
 	err = DB.AutoMigrate(&Coupon{})
@@ -891,7 +891,7 @@ func TestMigrateWithSpecialName(t *testing.T) {
 	AssertEqual(t, true, DB.Migrator().HasTable("coupon_product_2"))
 }
 
-// https://github.com/go-gbatis/gbatis/issues/4760
+// https://gitee.com/gbatis/gbatis/issues/4760
 func TestMigrateAutoIncrement(t *testing.T) {
 	type AutoIncrementStruct struct {
 		ID     int64   `gbatis:"primarykey;autoIncrement"`
@@ -933,7 +933,7 @@ func TestMigrateAutoIncrement(t *testing.T) {
 	AssertEqual(t, newRow.ID, lastID+1)
 }
 
-// https://github.com/go-gbatis/gbatis/issues/5320
+// https://gitee.com/gbatis/gbatis/issues/5320
 func TestPrimarykeyID(t *testing.T) {
 	if DB.Dialector.Name() != "postgres" {
 		return
@@ -1914,7 +1914,7 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 		// In SQLServer, If an index or constraint depends on the column,
 		// this column will not be able to run ALTER
 		// see https://stackoverflow.com/questions/19460912/the-object-df-is-dependent-on-column-changing-int-to-double/19461205#19461205
-		// may we need to create another PR to fix it, see https://github.com/go-gbatis/sqlserver/pull/106
+		// may we need to create another PR to fix it, see https://gitee.com/gbatis/sqlserver/pull/106
 		tests = []TestCase{
 			{name: "unique to notUnique", from: &UniqueStruct3{}, to: &UniqueStruct1{}, checkFunc: checkNotUnique},
 			{name: "uniqueIndex to notUnique", from: &UniqueStruct5{}, to: &UniqueStruct2{}, checkFunc: checkNotUnique},

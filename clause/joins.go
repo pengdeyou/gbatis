@@ -1,6 +1,6 @@
 package clause
 
-import "gorm.io/gorm/utils"
+import "gitee.com/gbatis/gbatis/utils"
 
 type JoinType string
 

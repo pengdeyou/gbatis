@@ -24,13 +24,13 @@ var (
 )
 
 type (
-	// DataType GoBatis data type
+	// DataType GBatis data type
 	DataType string
-	// TimeType GoBatis time type
+	// TimeType GBatis time type
 	TimeType int64
 )
 
-// GoBatis time types
+// GBatis time types
 const (
 	UnixTime        TimeType = 1
 	UnixSecond      TimeType = 2
@@ -38,7 +38,7 @@ const (
 	UnixNanosecond  TimeType = 4
 )
 
-// GoBatis fields types
+// GBatis fields types
 const (
 	Bool   DataType = "bool"
 	Int    DataType = "int"
@@ -58,7 +58,7 @@ type Field struct {
 	BindNames              []string
 	EmbeddedBindNames      []string
 	DataType               DataType
-	GoBatisDataType        DataType
+	GBatisDataType         DataType
 	PrimaryKey             bool
 	AutoIncrement          bool
 	AutoIncrementIncrement int64
@@ -145,7 +145,7 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 	// if field is valuer, used its value or first field as data type
 	valuer, isValuer := fieldValue.Interface().(driver.Valuer)
 	if isValuer {
-		if _, ok := fieldValue.Interface().(GoBatisDataTypeInterface); !ok {
+		if _, ok := fieldValue.Interface().(GBatisDataTypeInterface); !ok {
 			if v, err := valuer.Value(); reflect.ValueOf(v).IsValid() && err == nil {
 				fieldValue = reflect.ValueOf(v)
 			}
@@ -290,8 +290,8 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 		}
 	}
 
-	if dataTyper, ok := fieldValue.Interface().(GoBatisDataTypeInterface); ok {
-		field.DataType = DataType(dataTyper.GoBatisDataType())
+	if dataTyper, ok := fieldValue.Interface().(GBatisDataTypeInterface); ok {
+		field.DataType = DataType(dataTyper.GBatisDataType())
 	}
 
 	if v, ok := field.TagSettings["AUTOCREATETIME"]; (ok && utils.CheckTruth(v)) || (!ok && field.Name == "CreatedAt" && (field.DataType == Time || field.DataType == Int || field.DataType == Uint)) {
@@ -318,8 +318,8 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 		}
 	}
 
-	if field.GoBatisDataType == "" {
-		field.GoBatisDataType = field.DataType
+	if field.GBatisDataType == "" {
+		field.GBatisDataType = field.DataType
 	}
 
 	if val, ok := field.TagSettings["TYPE"]; ok {
@@ -390,7 +390,7 @@ func (schema *Schema) ParseField(fieldStruct reflect.StructField) *Field {
 	}
 
 	// Normal anonymous field or having `EMBEDDED` tag
-	if _, ok := field.TagSettings["EMBEDDED"]; ok || (field.GoBatisDataType != Time && field.GoBatisDataType != Bytes && !isValuer &&
+	if _, ok := field.TagSettings["EMBEDDED"]; ok || (field.GBatisDataType != Time && field.GBatisDataType != Bytes && !isValuer &&
 		fieldStruct.Anonymous && (field.Creatable || field.Updatable || field.Readable)) {
 		kind := reflect.Indirect(fieldValue).Kind()
 		switch kind {

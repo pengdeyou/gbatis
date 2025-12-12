@@ -29,13 +29,13 @@ func newTime(hour, min, sec, nsec int) Time {
 	)
 }
 
-// GoBatisDataType returns gbatis common data type. This type is used for the field's column type.
-func (Time) GoBatisDataType() string {
+// GBatisDataType returns gbatis common data type. This type is used for the field's column type.
+func (Time) GBatisDataType() string {
 	return "time"
 }
 
-// GoBatisDBDataType returns gbatis DB data type based on the current using database.
-func (Time) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
+// GBatisDBDataType returns gbatis DB data type based on the current using database.
+func (Time) GBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	switch db.Dialector.Name() {
 	case "mysql":
 		return "TIME"

@@ -8,7 +8,7 @@ import (
 	"gitee.com/gbatis/gbatis/schema"
 )
 
-// Dialector GoBatis database dialector
+// Dialector GBatis database dialector
 type Dialector interface {
 	Name() string
 	Initialize(*DB) error
@@ -20,7 +20,7 @@ type Dialector interface {
 	Explain(sql string, vars ...interface{}) string
 }
 
-// Plugin GoBatis plugin interface
+// Plugin GBatis plugin interface
 type Plugin interface {
 	Name() string
 	Initialize(*DB) error

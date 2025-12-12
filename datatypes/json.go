@@ -69,13 +69,13 @@ func (j JSON) String() string {
 	return string(j)
 }
 
-// GoBatisDataType gbatis common data type
-func (JSON) GoBatisDataType() string {
+// GBatisDataType gbatis common data type
+func (JSON) GBatisDataType() string {
 	return "json"
 }
 
-// GoBatisDBDataType gbatis db data type
-func (JSON) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
+// GBatisDBDataType gbatis db data type
+func (JSON) GBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	switch db.Dialector.Name() {
 	case "sqlite":
 		return "JSON"
@@ -87,7 +87,7 @@ func (JSON) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	return ""
 }
 
-func (js JSON) GoBatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
+func (js JSON) GBatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
 	if len(js) == 0 {
 		return gbatis.Expr("NULL")
 	}

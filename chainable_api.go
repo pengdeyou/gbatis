@@ -102,7 +102,7 @@ func (db *DB) Distinct(args ...interface{}) (tx *DB) {
 
 // Select specify fields that you want when querying, creating, updating
 //
-// Use Select when you only want a subset of the fields. By default, GoBatis will select all fields.
+// Use Select when you only want a subset of the fields. By default, GBatis will select all fields.
 // Select accepts both string arguments and arrays.
 //
 //	// Select name and age of user using multiple arguments
@@ -436,7 +436,7 @@ func (db *DB) Assign(attrs ...interface{}) (tx *DB) {
 }
 
 // Unscoped disables the global scope of soft deletion in a query.
-// By default, GoBatis uses soft deletion, marking records as "deleted"
+// By default, GBatis uses soft deletion, marking records as "deleted"
 // by setting a timestamp on a specific field (e.g., `deleted_at`).
 // Unscoped allows queries to include records marked as deleted,
 // overriding the soft deletion behavior.

@@ -52,8 +52,8 @@ func (l *printSQLLogger) Trace(ctx context.Context, begin time.Time, fc func() (
 	l.Interface.Trace(ctx, begin, fc, err)
 }
 
-// GoBatisDataTypeInterface gbatis data type interface
-type GoBatisDataTypeInterface interface {
+// GBatisDataTypeInterface gbatis data type interface
+type GBatisDataTypeInterface interface {
 	GobatisDBDataType(*gbatis.DB, *schema.Field) string
 }
 
@@ -77,7 +77,7 @@ func (m Migrator) RunWithValue(value interface{}, fc func(*gbatis.Statement) err
 // DataTypeOf return field's db data type
 func (m Migrator) DataTypeOf(field *schema.Field) string {
 	fieldValue := reflect.New(field.IndirectFieldType)
-	if dataTyper, ok := fieldValue.Interface().(GoBatisDataTypeInterface); ok {
+	if dataTyper, ok := fieldValue.Interface().(GBatisDataTypeInterface); ok {
 		if dataType := dataTyper.GobatisDBDataType(m.DB, field); dataType != "" {
 			return dataType
 		}
@@ -541,7 +541,7 @@ func (m Migrator) MigrateColumn(value interface{}, field *schema.Field, columnTy
 			// null -> default value
 			alterColumn = true
 		} else if currentDefaultNotNull || dvNotNull {
-			switch field.GoBatisDataType {
+			switch field.GBatisDataType {
 			case schema.Time:
 				if !strings.EqualFold(strings.TrimSuffix(dv, "()"), strings.TrimSuffix(field.DefaultValue, "()")) {
 					alterColumn = true

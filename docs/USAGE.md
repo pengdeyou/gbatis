@@ -1,4 +1,4 @@
-# GoBatis 使用说明文档
+# GBatis 使用说明文档
 
 ## 目录
 1. [快速开始](#快速开始)
@@ -110,7 +110,7 @@ type User struct {
 
 ### 字段标签说明
 
-GoBatis 支持多种字段标签来定义模型属性：
+GBatis 支持多种字段标签来定义模型属性：
 
 | 标签 | 说明 | 示例 |
 |------|------|------|
@@ -902,7 +902,7 @@ go test ./tests/create_test.go
 
 ## 总结
 
-GoBatis 提供了强大而灵活的 ORM 功能，支持：
+GBatis 提供了强大而灵活的 ORM 功能，支持：
 - 多数据库类型
 - 丰富的查询API
 - 高性能的 BaseMapper

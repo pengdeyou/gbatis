@@ -68,13 +68,13 @@ func (m *JSONMap) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// GoBatisDataType gbatis common data type
-func (m JSONMap) GoBatisDataType() string {
+// GBatisDataType gbatis common data type
+func (m JSONMap) GBatisDataType() string {
 	return "jsonmap"
 }
 
-// GoBatisDBDataType gbatis db data type
-func (JSONMap) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
+// GBatisDBDataType gbatis db data type
+func (JSONMap) GBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	switch db.Dialector.Name() {
 	case "sqlite":
 		return "JSON"
@@ -88,7 +88,7 @@ func (JSONMap) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	return ""
 }
 
-func (jm JSONMap) GoBatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
+func (jm JSONMap) GBatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
 	data, _ := jm.MarshalJSON()
 	switch db.Dialector.Name() {
 	case "mysql":

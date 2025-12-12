@@ -20,8 +20,8 @@ func (date Date) Value() (driver.Value, error) {
 	return time.Date(y, m, d, 0, 0, 0, 0, time.Time(date).Location()), nil
 }
 
-// GoBatisDataType gbatis common data type
-func (date Date) GoBatisDataType() string {
+// GBatisDataType gbatis common data type
+func (date Date) GBatisDataType() string {
 	return "date"
 }
 

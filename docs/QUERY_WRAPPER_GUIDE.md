@@ -1,12 +1,12 @@
-# GoBatis QueryWrapper 使用指南
+# GBatis QueryWrapper 使用指南
 
 ## 概述
 
-GoBatis 的 QueryWrapper 提供了与 MyBatis Plus QueryWrapper 相似的功能，支持链式调用和类型安全的查询构建。
+GBatis 的 QueryWrapper 提供了与 MyBatis Plus QueryWrapper 相似的功能，支持链式调用和类型安全的查询构建。
 
 ## 功能对比
 
-| 功能 | MyBatis Plus | GoBatis | 状态 |
+| 功能 | MyBatis Plus | GBatis | 状态 |
 |------|-------------|---------|------|
 | 等于查询 | `eq()` | `Eq()` | ✅ 支持 |
 | 不等于查询 | `ne()` | `Ne()` | ✅ 支持 |
@@ -304,7 +304,7 @@ func UpdateExamples() {
 
 ## Lambda QueryWrapper
 
-GoBatis 还提供了类型安全的 Lambda QueryWrapper，类似于 MyBatis Plus 的 LambdaQueryWrapper：
+GBatis 还提供了类型安全的 Lambda QueryWrapper，类似于 MyBatis Plus 的 LambdaQueryWrapper：
 
 ### 1. 创建 Lambda QueryWrapper
 
@@ -347,14 +347,14 @@ resultPage, _ := userMapper.SelectPage(page, lambdaQuery.GetQueryCond())
 4. **排序分组**: 都支持 ORDER BY 和 GROUP BY
 5. **类型安全**: 都提供 Lambda 方式的类型安全查询
 
-### GoBatis 的优势
+### GBatis 的优势
 1. **编译时检查**: Go 的静态类型检查提供更好的安全性
 2. **泛型支持**: 利用 Go 1.18+ 的泛型特性
 3. **性能**: 编译型语言，性能更优
 4. **集成度**: 与 Go 生态系统无缝集成
 
 ### 功能差异
-1. **字段访问**: MyBatis Plus 使用 Lambda 表达式，GoBatis 使用函数指针
+1. **字段访问**: MyBatis Plus 使用 Lambda 表达式，GBatis 使用函数指针
 2. **条件表达式**: MyBatis Plus 支持更多复杂表达式
 3. **缓存机制**: 两者都有但实现方式不同
 
@@ -409,7 +409,7 @@ if db.Error != nil {
 
 ## 实际运行示例
 
-GoBatis 提供了完整的 QueryWrapper 演示程序，您可以运行以下命令查看所有功能：
+GBatis 提供了完整的 QueryWrapper 演示程序，您可以运行以下命令查看所有功能：
 
 ```bash
 # 运行演示程序
@@ -431,7 +431,7 @@ go run query_wrapper_demo.go
 
 ## 完整功能对比表
 
-| 功能分类 | MyBatis Plus | GoBatis | 示例代码 |
+| 功能分类 | MyBatis Plus | GBatis | 示例代码 |
 |----------|-------------|---------|----------|
 | **基础比较** |  |  |  |
 | 等于 | `eq("name", "张三")` | `Eq("name", "张三")` | ✅ |
@@ -471,7 +471,7 @@ go run query_wrapper_demo.go
 | Lambda查询 | `lambdaQuery().eq(User::getName, "张三")` | `LambdaQuery().Eq(func(u *User) string { return u.Name }, "张三")` | ✅ |
 | Lambda排序 | `lambdaQuery().orderByAsc(User::getAge)` | `LambdaQuery().OrderByAsc(func(u *User) int { return u.Age })` | ✅ |
 
-## GoBatis 独有优势
+## GBatis 独有优势
 
 ### 1. 泛型支持
 ```go
@@ -487,7 +487,7 @@ orderQuery, _ := QueryWrapper[Order]()
 
 ### 2. 更强的类型安全
 ```go
-// GoBatis 提供编译时类型检查
+// GBatis 提供编译时类型检查
 lambda, _ := baseMapper.LambdaQuery[User]()
 query := lambda.
     Eq(func(u *User) string { return u.Name }, "张三"). // 编译时检查字段类型
@@ -496,14 +496,14 @@ query := lambda.
 
 ### 3. 流式分页
 ```go
-// GoBatis 独有的流式分页，性能更好
+// GBatis 独有的流式分页，性能更好
 streamingPage := baseMapper.NewStreamingPage[User, uint]("id", 100, 10)
 result, _ := userMapper.SelectStreamingPage(streamingPage, query)
 ```
 
 ### 4. 自动填充
 ```go
-// GoBatis 支持自动字段填充
+// GBatis 支持自动字段填充
 baseMapper.RegisterFill(&User{}, &baseMapper.FillMeta{
     FieldName: "CreatedAt",
     FillType:  baseMapper.INSERT,
@@ -513,7 +513,7 @@ baseMapper.RegisterFill(&User{}, &baseMapper.FillMeta{
 
 ## 迁移指南
 
-### 从 MyBatis Plus 到 GoBatis
+### 从 MyBatis Plus 到 GBatis
 
 **1. 查询条件迁移**
 ```java
@@ -525,7 +525,7 @@ query.eq("name", "张三")
 ```
 
 ```go
-// GoBatis
+// GBatis
 q, _ := userMapper.QueryWrapper()
 q.Eq("name", "张三")
  .Gt("age", 25)
@@ -541,7 +541,7 @@ lambda.eq(User::getName, "张三")
 ```
 
 ```go
-// GoBatis
+// GBatis
 lambda, _ := baseMapper.LambdaQuery[User]()
 query := lambda.
     Eq(func(u *User) string { return u.Name }, "张三").
@@ -556,14 +556,14 @@ IPage<User> result = userMapper.selectPage(page, query);
 ```
 
 ```go
-// GoBatis
+// GBatis
 page := &metadata.Page[User]{Current: 1, Size: 10}
 resultPage, _ := userMapper.SelectPage(page, query)
 ```
 
 ## 总结
 
-GoBatis 的 QueryWrapper 功能完全满足日常开发需求，提供了与 MyBatis Plus 相似的使用体验，同时具备以下 Go 语言的优势：
+GBatis 的 QueryWrapper 功能完全满足日常开发需求，提供了与 MyBatis Plus 相似的使用体验，同时具备以下 Go 语言的优势：
 
 ### ✅ **完整功能覆盖**
 - 涵盖了 MyBatis Plus QueryWrapper 的所有主要功能
@@ -589,4 +589,4 @@ GoBatis 的 QueryWrapper 功能完全满足日常开发需求，提供了与 MyB
 - 与 Go 生态系统无缝集成
 - 支持各种 Go 数据库驱动
 
-对于熟悉 MyBatis Plus 的开发者来说，可以快速上手 GoBatis 的 QueryWrapper，享受 Go 语言带来的性能和安全优势。GoBatis 不仅提供了与 MyBatis Plus 相似的功能，还在某些方面有所超越，特别是在类型安全和性能方面。
+对于熟悉 MyBatis Plus 的开发者来说，可以快速上手 GBatis 的 QueryWrapper，享受 Go 语言带来的性能和安全优势。GBatis 不仅提供了与 MyBatis Plus 相似的功能，还在某些方面有所超越，特别是在类型安全和性能方面。

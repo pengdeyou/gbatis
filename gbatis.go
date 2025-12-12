@@ -8,6 +8,7 @@ import (
 	"sort"
 	"sync"
 	"time"
+
 	"gitee.com/gbatis/gbatis/clause"
 	"gitee.com/gbatis/gbatis/logger"
 	"gitee.com/gbatis/gbatis/schema"
@@ -16,9 +17,9 @@ import (
 // for Config.cacheStore store PreparedStmtDB key
 const preparedStmtDBKey = "preparedStmt"
 
-// Config GoBatis config
+// Config GBatis config
 type Config struct {
-	// GoBatis perform single create, update, delete operations in transactions by default to ensure database data integrity
+	// GBatis perform single create, update, delete operations in transactions by default to ensure database data integrity
 	// You can disable it by setting `SkipDefaultTransaction` to true
 	SkipDefaultTransaction bool
 	// NamingStrategy tables, columns naming strategy
@@ -89,7 +90,7 @@ type Option interface {
 	AfterInitialize(*DB) error
 }
 
-// DB GoBatis DB definition
+// DB GBatis DB definition
 type DB struct {
 	*Config
 	Error        error
@@ -458,7 +459,7 @@ func (db *DB) SetupJoinTable(model interface{}, field string, joinTable interfac
 		}
 
 		f.DataType = ref.ForeignKey.DataType
-		f.GoBatisDataType = ref.ForeignKey.GoBatisDataType
+		f.GBatisDataType = ref.ForeignKey.GBatisDataType
 		if f.Size == 0 {
 			f.Size = ref.ForeignKey.Size
 		}

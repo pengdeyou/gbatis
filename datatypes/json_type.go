@@ -59,13 +59,13 @@ func (j *JSONType[T]) UnmarshalJSON(b []byte) error {
 	return json.Unmarshal(b, &j.data)
 }
 
-// GoBatisDataType gbatis common data type
-func (JSONType[T]) GoBatisDataType() string {
+// GBatisDataType gbatis common data type
+func (JSONType[T]) GBatisDataType() string {
 	return "json"
 }
 
-// GoBatisDBDataType gbatis db data type
-func (JSONType[T]) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
+// GBatisDBDataType gbatis db data type
+func (JSONType[T]) GBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	switch db.Dialector.Name() {
 	case "sqlite":
 		return "JSON"
@@ -77,7 +77,7 @@ func (JSONType[T]) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string 
 	return ""
 }
 
-func (js JSONType[T]) GoBatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
+func (js JSONType[T]) GBatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
 	data, _ := js.MarshalJSON()
 
 	switch db.Dialector.Name() {
@@ -116,13 +116,13 @@ func (j *JSONSlice[T]) Scan(value interface{}) error {
 	return json.Unmarshal(bytes, &j)
 }
 
-// GoBatisDataType gbatis common data type
-func (JSONSlice[T]) GoBatisDataType() string {
+// GBatisDataType gbatis common data type
+func (JSONSlice[T]) GBatisDataType() string {
 	return "json"
 }
 
-// GoBatisDBDataType gbatis db data type
-func (JSONSlice[T]) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
+// GBatisDBDataType gbatis db data type
+func (JSONSlice[T]) GBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	switch db.Dialector.Name() {
 	case "sqlite":
 		return "JSON"
@@ -134,7 +134,7 @@ func (JSONSlice[T]) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string
 	return ""
 }
 
-func (j JSONSlice[T]) GoBatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
+func (j JSONSlice[T]) GBatisValue(ctx context.Context, db *gbatis.DB) clause.Expr {
 	data, _ := json.Marshal(j)
 
 	switch db.Dialector.Name() {

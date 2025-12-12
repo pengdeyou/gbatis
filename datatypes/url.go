@@ -36,11 +36,11 @@ func (u *URL) Scan(value interface{}) error {
 	return nil
 }
 
-func (URL) GoBatisDataType() string {
+func (URL) GBatisDataType() string {
 	return "url"
 }
 
-func (URL) GoBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
+func (URL) GBatisDBDataType(db *gbatis.DB, field *schema.Field) string {
 	return "TEXT"
 }
 

@@ -1,14 +1,14 @@
-# GoBatis QueryWrapper 功能总结
+# GBatis QueryWrapper 功能总结
 
 ## 答案：是的，完全可以实现类似 MyBatis Plus QueryWrapper 的功能
 
-GoBatis 提供了功能完整的 QueryWrapper 实现，与 MyBatis Plus 的 QueryWrapper 在功能上高度兼容，甚至在某些方面有所超越。
+GBatis 提供了功能完整的 QueryWrapper 实现，与 MyBatis Plus 的 QueryWrapper 在功能上高度兼容，甚至在某些方面有所超越。
 
 ## 核心功能验证
 
 ### ✅ 完整的方法支持
 
-| MyBatis Plus 方法 | GoBatis 方法 | 状态 |
+| MyBatis Plus 方法 | GBatis 方法 | 状态 |
 |------------------|---------------|------|
 | `eq()` | `Eq()` | ✅ 完全支持 |
 | `ne()` | `Ne()` | ✅ 完全支持 |
@@ -51,7 +51,7 @@ lambda.eq(User::getName, "张三")
        .orderByAsc(User::getAge);
 ```
 
-#### GoBatis (Go)
+#### GBatis (Go)
 ```go
 // 基础查询
 q, _ := userMapper.QueryWrapper()
@@ -69,7 +69,7 @@ query := lambda.
     OrderByAsc(func(u *User) int { return u.Age })
 ```
 
-## GoBatis 独有优势
+## GBatis 独有优势
 
 ### 1. **更强的类型安全**
 ```go
@@ -177,13 +177,13 @@ result, _ := userMapper.SelectStreamingPage(streamingPage, query)
 
 ## 性能对比
 
-| 特性 | MyBatis Plus | GoBatis | 优势 |
+| 特性 | MyBatis Plus | GBatis | 优势 |
 |------|-------------|---------|------|
-| 编译时检查 | ❌ 部分 | ✅ 完全 | GoBatis 更安全 |
-| 运行时性能 | JVM 性能 | 原生编译 | GoBatis 更快 |
-| 内存使用 | JVM 开销 | 低内存占用 | GoBatis 更省内存 |
-| 类型安全 | 反射调用 | 编译时检查 | GoBatis 更安全 |
-| 启动时间 | JVM 启动 | 快速启动 | GoBatis 更快 |
+| 编译时检查 | ❌ 部分 | ✅ 完全 | GBatis 更安全 |
+| 运行时性能 | JVM 性能 | 原生编译 | GBatis 更快 |
+| 内存使用 | JVM 开销 | 低内存占用 | GBatis 更省内存 |
+| 类型安全 | 反射调用 | 编译时检查 | GBatis 更安全 |
+| 启动时间 | JVM 启动 | 快速启动 | GBatis 更快 |
 
 ## 迁移成本
 
@@ -201,7 +201,7 @@ result, _ := userMapper.SelectStreamingPage(streamingPage, query)
 
 ## 结论
 
-**是的，GoBatis 完全可以实现类似 MyBatis Plus QueryWrapper 的功能，甚至在以下方面有所超越：**
+**是的，GBatis 完全可以实现类似 MyBatis Plus QueryWrapper 的功能，甚至在以下方面有所超越：**
 
 ### ✅ **功能完整性**
 - 覆盖了 MyBatis Plus QueryWrapper 的所有核心功能
@@ -223,4 +223,4 @@ result, _ := userMapper.SelectStreamingPage(streamingPage, query)
 - 基于 Go 泛型的类型安全扩展
 - 与 Go 生态系统无缝集成
 
-**推荐：** 对于需要高性能、类型安全、以及现代化 ORM 体验的 Go 项目，GoBatis 的 QueryWrapper 是一个绝佳的选择，它不仅满足所有 MyBatis Plus 的功能需求，还提供了额外的优势。
+**推荐：** 对于需要高性能、类型安全、以及现代化 ORM 体验的 Go 项目，GBatis 的 QueryWrapper 是一个绝佳的选择，它不仅满足所有 MyBatis Plus 的功能需求，还提供了额外的优势。

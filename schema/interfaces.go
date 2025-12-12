@@ -10,9 +10,9 @@ type ConstraintInterface interface {
 	Build() (sql string, vars []interface{})
 }
 
-// GoBatisDataTypeInterface gbatis data type interface
-type GoBatisDataTypeInterface interface {
-	GoBatisDataType() string
+// GBatisDataTypeInterface gbatis data type interface
+type GBatisDataTypeInterface interface {
+	GBatisDataType() string
 }
 
 // FieldNewValuePool field new scan value pool

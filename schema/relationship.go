@@ -248,7 +248,7 @@ func (schema *Schema) buildPolymorphicRelation(relation *Relationship, field *Fi
 		if copyableDataType(primaryKeyField.DataType) {
 			relation.Polymorphic.PolymorphicID.DataType = primaryKeyField.DataType
 		}
-		relation.Polymorphic.PolymorphicID.GoBatisDataType = primaryKeyField.GoBatisDataType
+		relation.Polymorphic.PolymorphicID.GBatisDataType = primaryKeyField.GBatisDataType
 		if relation.Polymorphic.PolymorphicID.Size == 0 {
 			relation.Polymorphic.PolymorphicID.Size = primaryKeyField.Size
 		}
@@ -398,7 +398,7 @@ func (schema *Schema) buildMany2ManyRelation(relation *Relationship, field *Fiel
 			if copyableDataType(fieldsMap[f.Name].DataType) {
 				f.DataType = fieldsMap[f.Name].DataType
 			}
-			f.GoBatisDataType = fieldsMap[f.Name].GoBatisDataType
+			f.GBatisDataType = fieldsMap[f.Name].GBatisDataType
 			if f.Size == 0 {
 				f.Size = fieldsMap[f.Name].Size
 			}
@@ -589,7 +589,7 @@ func (schema *Schema) guessRelation(relation *Relationship, field *Field, cgl gu
 		if copyableDataType(primaryFields[idx].DataType) {
 			foreignField.DataType = primaryFields[idx].DataType
 		}
-		foreignField.GoBatisDataType = primaryFields[idx].GoBatisDataType
+		foreignField.GBatisDataType = primaryFields[idx].GBatisDataType
 		if foreignField.Size == 0 {
 			foreignField.Size = primaryFields[idx].Size
 		}

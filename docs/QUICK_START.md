@@ -1,4 +1,4 @@
-# GoBatis 快速开始指南
+# GBatis 快速开始指南
 
 ## 📋 前提条件
 
@@ -7,7 +7,7 @@
 
 ## ⚡ 5分钟快速上手
 
-### 第一步：安装 GoBatis
+### 第一步：安装 GBatis
 
 ```bash
 go get gitee.com/gbatis/gbatis
@@ -365,7 +365,7 @@ go test -v
 
 ### Q: 如何处理数据库连接池？
 
-A: GoBatis 使用 Go 的标准 database/sql 包，可以通过以下方式配置：
+A: GBatis 使用 Go 的标准 database/sql 包，可以通过以下方式配置：
 
 ```go
 sqlDB, err := db.DB()
@@ -381,7 +381,7 @@ sqlDB.SetConnMaxLifetime(time.Hour) // 连接最大生存时间
 
 ### Q: 如何执行原生 SQL？
 
-A: GoBatis 支持原生 SQL 查询：
+A: GBatis 支持原生 SQL 查询：
 
 ```go
 // 查询
@@ -397,7 +397,7 @@ result := db.Exec("UPDATE users SET status = 1 WHERE age > ?", 18)
 
 ### Q: 如何处理事务？
 
-A: GoBatis 提供完整的事务支持：
+A: GBatis 提供完整的事务支持：
 
 ```go
 // 自动事务

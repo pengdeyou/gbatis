@@ -249,7 +249,7 @@ func (dialector Dialector) getSchemaCustomType(field *schema.Field) string {
 
 	if field.AutoIncrement && !strings.Contains(strings.ToLower(sqlType), "serial") {
 		size := field.Size
-		if field.GoBatisDataType == schema.Uint {
+		if field.GBatisDataType == schema.Uint {
 			size++
 		}
 		switch {

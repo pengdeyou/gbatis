@@ -1,8 +1,8 @@
-# GoBatis - 强大的 Go 语言 ORM 框架
+# GBatis - 强大的 Go 语言 ORM 框架
 
 <p align="center">
   <a href="https://gitee.com/gbatis/gbatis">
-    <img src="https://img.shields.io/badge/GoBatis-ORM%20Library-blue?style=for-the-badge&logo=go" alt="GoBatis">
+    <img src="https://img.shields.io/badge/GBatis-ORM%20Library-blue?style=for-the-badge&logo=go" alt="GBatis">
   </a>
   <a href="https://gitee.com/gbatis/gbatis">
     <img src="https://img.shields.io/badge/Version-1.0.0-green?style=for-the-badge" alt="Version">
@@ -19,7 +19,7 @@
 
 ## 🌟 简介
 
-GoBatis 是一款专为 Go 语言设计的现代化 ORM 框架，它结合了 MyBatis Plus 的易用性和 GORM 的灵活性，提供了强大的数据库操作能力。该框架专注于类型安全、高性能和开发者友好性，让数据库操作变得更加简单和可靠。
+GBatis 是一款专为 Go 语言设计的现代化 ORM 框架，它结合了 MyBatis Plus 的易用性和 GORM 的灵活性，提供了强大的数据库操作能力。该框架专注于类型安全、高性能和开发者友好性，让数据库操作变得更加简单和可靠。
 
 ### 核心优势
 
@@ -187,7 +187,7 @@ fmt.Printf("Lambda 查询到 %d 个用户\n", len(users))
 
 ## 🙏 致谢
 
-感谢所有为 GoBatis 项目做出贡献的人们！
+感谢所有为 GBatis 项目做出贡献的人们！
 ```
 
 /Users/dayu/go/gbatis/README.md
@@ -220,9 +220,9 @@ fmt.Printf("Lambda 查询到 %d 个用户\n", len(users))
 ---
 
 <p align="center">
-  <strong>如果 GoBatis 对你有帮助，请给我们一个 ⭐️ Star！</strong>
+  <strong>如果 GBatis 对你有帮助，请给我们一个 ⭐️ Star！</strong>
 </p>
 
 <p align="center">
-  Made with ❤️ by the GoBatis Team
+  Made with ❤️ by the GBatis Team
 </p>

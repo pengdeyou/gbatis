@@ -4,6 +4,8 @@ go 1.21
 
 toolchain go1.22.4
 
+replace gitee.com/gbatis/gbatis => ./
+
 require (
 	github.com/go-sql-driver/mysql v1.8.1
 	github.com/jinzhu/inflection v1.0.0

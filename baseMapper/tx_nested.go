@@ -19,6 +19,7 @@ package baseMapper
 
 import (
 	"database/sql"
+	"runtime"
 	"sync"
 
 	"gitee.com/gbatis/gbatis"

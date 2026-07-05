@@ -1,0 +1,111 @@
+// ==========================================
+// gbatis baseMapper - AutoCtx 自动上下文
+// ==========================================
+// 解决业务代码每次都要手动传 ctx 的问题
+//
+// 用法 (3 步):
+//   1. 用户注册 ctx 源 (项目自己选机制):
+//        gbatis.RegisterCtxProvider(func() context.Context {
+//            return myGoroutineCtx.Load()  // gin / goroutine-local / 透传 等
+//        })
+//
+//   2. 业务代码用 AutoCtx 代替原来传 ctx 的位置:
+//        baseMapper.SelectPage(page, query, baseMapper.AutoCtx())
+//        //                                                  ^^^^^^^^
+//        //                                                  不再需要 utils.AutoCtxSession()
+//
+//   3. 如果用户没注册, 默认返回 context.Background() (兼容老用法)
+//
+// 优势:
+//   - 业务代码更简洁: AutoCtx() 替代 utils.AutoCtxSession()
+//   - 解耦: gbatis 不强加具体 GLS 实现, 用户可自由选
+//   - 渐进式: 旧代码不动, 新代码用 AutoCtx()
+//   - 配合 DataScope Plugin 完美工作
+
+package baseMapper
+
+import (
+	"context"
+	"sync"
+
+	"gitee.com/gbatis/gbatis"
+)
+
+var (
+	ctxProviderMu sync.RWMutex
+	ctxProvider   func() context.Context
+)
+
+// RegisterCtxProvider 注册 ctx 来源
+// 用户在 main.go / 初始化时调用一次
+//
+// 推荐实现 (任选):
+//   - 简单:  从 gin.Context 拿 (web 框架专属)
+//   - 中等:  用 goroutine-local (跨框架)
+//   - 透传:  从 ctx 透传 (用 go 1.21+ 的 context.WithoutCancel 链)
+func RegisterCtxProvider(provider func() context.Context) {
+	ctxProviderMu.Lock()
+	defer ctxProviderMu.Unlock()
+	ctxProvider = provider
+}
+
+// UnregisterCtxProvider 注销 ctx 来源 (测试用)
+func UnregisterCtxProvider() {
+	ctxProviderMu.Lock()
+	defer ctxProviderMu.Unlock()
+	ctxProvider = nil
+}
+
+// CtxProvider 返回当前注册的 ctx provider
+// 未注册时返回 nil
+func CtxProvider() func() context.Context {
+	ctxProviderMu.RLock()
+	defer ctxProviderMu.RUnlock()
+	return ctxProvider
+}
+
+// currentCtx 拿当前 ctx (供内部使用)
+func currentCtx() context.Context {
+	provider := CtxProvider()
+	if provider == nil {
+		return context.Background()
+	}
+	ctx := provider()
+	if ctx == nil {
+		return context.Background()
+	}
+	return ctx
+}
+
+// AutoCtx 自动从注册的 CtxProvider 拿 ctx, 包装成 OptionFunc
+// 用于 baseMapper 调用时, 自动注入 ctx (供 gbatis callback 读 dataScope 等)
+//
+// 用法:
+//   baseMapper.SelectPage(page, q, baseMapper.AutoCtx())
+//   baseMapper.SelectList(q, baseMapper.AutoCtx())
+//   baseMapper.SelectOne(q, baseMapper.AutoCtx())
+//
+// 对比 (旧):
+//   baseMapper.SelectPage(page, q, utils.AutoCtxSession())
+//
+// 业务代码更简洁, 不依赖具体项目
+func AutoCtx() OptionFunc {
+	return func(o *Option) {
+		ctx := currentCtx()
+		// 用 gbatis.Session{Context: ctx} 是最干净的方式
+		o.Db = globalDb.Session(&gbatis.Session{Context: ctx})
+	}
+}
+
+// AutoCtxCompat 自动从注册的 CtxProvider 拿 ctx, 但保留已有 db
+// 适用于 Option 链中已经有 Db 设置的场景
+func AutoCtxCompat() OptionFunc {
+	return func(o *Option) {
+		ctx := currentCtx()
+		if o.Db == nil {
+			o.Db = globalDb
+		}
+		// 复制一个 db, 设置 ctx
+		o.Db = o.Db.Session(&gbatis.Session{Context: ctx})
+	}
+}

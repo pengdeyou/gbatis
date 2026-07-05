@@ -40,6 +40,8 @@ type QueryCond[T any] struct {
 	offset           int
 	updateMap        map[string]any
 	columnTypeMap    map[string]reflect.Type
+	// joins 新增：JOIN 子句列表（baseMapper/joins.go 写入，老代码零侵入）
+	joins []joinClause
 }
 
 func (q *QueryCond[T]) getSqlSegment() string {

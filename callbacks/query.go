@@ -242,11 +242,13 @@ func BuildQuerySQL(db *gbatis.DB) {
 						}
 					} else {
 						fromClause.Joins = append(fromClause.Joins, clause.Join{
+							Type:       join.JoinType, // 新增：raw SQL 场景下也透传 JoinType
 							Expression: clause.NamedExpr{SQL: join.Name, Vars: join.Conds},
 						})
 					}
 				} else {
 					fromClause.Joins = append(fromClause.Joins, clause.Join{
+						Type:       join.JoinType, // 新增：Schema 为 nil 时也透传
 						Expression: clause.NamedExpr{SQL: join.Name, Vars: join.Conds},
 					})
 				}

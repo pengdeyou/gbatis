@@ -368,11 +368,7 @@ func Begin(opts ...*sql.TxOptions) *gbatis.DB {
 	return db.Begin(opts...)
 }
 
-// Tx 事务
-func Tx(txFunc func(tx *gbatis.DB) error, opts ...OptionFunc) error {
-	db := getDb(opts...)
-	return db.Transaction(txFunc)
-}
+// Tx 事务 — 增强版（goroutine-local 嵌套识别）已迁移到 tx_nested.go
 
 // paginate offset分页
 func paginate[T any](p *metadata.Page[T]) func(db *gbatis.DB) *gbatis.DB {
@@ -522,6 +518,12 @@ func getDb(opts ...OptionFunc) *gbatis.DB {
 
 	if option.Db != nil {
 		db = option.Db.Clauses()
+		// 全局 AutoCtx 启用时, 给用户传入的 db 也注入 ctx (与 AutoCtx() 行为一致)
+		if AutoCtxEnabled() {
+			if ctx := currentCtx(); ctx != nil && ctx != context.Background() {
+				db = db.WithContext(ctx).Clauses()
+			}
+		}
 	}
 
 	// 设置需要忽略的字段

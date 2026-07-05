@@ -80,10 +80,15 @@ func currentCtx() context.Context {
 // AutoCtx 自动从注册的 CtxProvider 拿 ctx, 包装成 OptionFunc
 // 用于 baseMapper 调用时, 自动注入 ctx (供 gbatis callback 读 dataScope 等)
 //
+// 如果业务代码已通过 Db(db) 传入 db 实例, 在此基础上追加 ctx。
+// 否则回退到 globalDb.Session() (向后兼容老用法)。
+//
 // 用法:
+//   // 1. 标准用法 (依赖 globalDb)
 //   baseMapper.SelectPage(page, q, baseMapper.AutoCtx())
-//   baseMapper.SelectList(q, baseMapper.AutoCtx())
-//   baseMapper.SelectOne(q, baseMapper.AutoCtx())
+//
+//   // 2. 自定义 db
+//   baseMapper.SelectList(q, baseMapper.Db(myDB), baseMapper.AutoCtx())
 //
 // 对比 (旧):
 //   baseMapper.SelectPage(page, q, utils.AutoCtxSession())
@@ -93,6 +98,11 @@ func AutoCtx() OptionFunc {
 	return func(o *Option) {
 		ctx := currentCtx()
 		// 用 gbatis.Session{Context: ctx} 是最干净的方式
+		if o.Db != nil {
+			// 已指定 db, 在其上覆盖 ctx
+			o.Db = o.Db.WithContext(ctx)
+			return
+		}
 		o.Db = globalDb.Session(&gbatis.Session{Context: ctx})
 	}
 }
@@ -165,12 +175,15 @@ func applyAutoCtxIfEnabled(o *Option) {
 	if !AutoCtxEnabled() {
 		return
 	}
+	ctx := currentCtx()
 	// 如果 Option 链没有 Db option, o.Db == nil
-	// 自动从 CtxProvider 拿 ctx
+	// 自动从 CtxProvider 拿 ctx 并基于 globalDb 创建 session
 	if o.Db == nil {
-		ctx := currentCtx()
 		o.Db = globalDb.Session(&gbatis.Session{Context: ctx})
+		return
 	}
+	// 已经传入了 db, 在其上覆盖 ctx (与 AutoCtx() 行为一致)
+	o.Db = o.Db.WithContext(ctx)
 }
 
 // AutoCtxDb 是 AutoCtx 的别名, 但专门用于 "替换 Db"

@@ -52,6 +52,13 @@ func JoinTable(names ...string) Table {
 
 func (join Join) Build(builder Builder) {
 	if join.Expression != nil {
+		// 新增：raw SQL 场景下输出 JoinType 前缀。
+		// 策略：LEFT 不输出（保持 db.Joins 老的"裸 JOIN"行为，不破坏既有行为），
+		// INNER/RIGHT/CROSS 输出（这些是显式指定的，理应有前缀）。
+		if join.Type != "" && join.Type != LeftJoin {
+			builder.WriteString(string(join.Type))
+			builder.WriteByte(' ')
+		}
 		join.Expression.Build(builder)
 	} else {
 		if join.Type != "" {

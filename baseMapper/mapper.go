@@ -17,6 +17,7 @@
 package baseMapper
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"reflect"
@@ -345,6 +346,23 @@ func SelectGeneric[T any, R any](q *QueryCond[T], opts ...OptionFunc) (R, *gbati
 	return entity, resultDb.Scan(&entity)
 }
 
+// SelectListGeneric 根据传入的泛型返回列表
+//
+// 新增：与 SelectPageGeneric 对应的列表版本，便于 Join 查询后直接 Scan 到 VO 列表。
+// 老代码没有该函数，仅是新 API，老 SelectList 不受影响。
+//
+// 例（订单关联用户）：
+//   q, _ := baseMapper.QueryWrapper[entity.Order]()
+//   q.InnerJoins("user ON user.id = order.user_id").
+//     Eq(&column.Status, 1)
+//   list, db := baseMapper.SelectListGeneric[entity.Order, OrderVO](q)
+func SelectListGeneric[T any, R any](q *QueryCond[T], opts ...OptionFunc) ([]*R, *gbatis.DB) {
+	resultDb := buildCondition(q, opts...)
+	var results []*R
+	resultDb.Scan(&results)
+	return results, resultDb
+}
+
 func Begin(opts ...*sql.TxOptions) *gbatis.DB {
 	db := getDb()
 	return db.Begin(opts...)
@@ -414,6 +432,12 @@ func buildCondition[T any](q *QueryCond[T], opts ...OptionFunc) *gbatis.DB {
 			resultDb.Where(sqlBuilder.String(), q.queryArgs...)
 		}
 
+		// 新增：将 QueryCond 上的 JOIN 子句应用到 gbatis.DB
+		// 老 QueryCond 上 q.joins == nil，此分支天然跳过，零侵入
+		for _, j := range q.joins {
+			applyJoinToDb(resultDb, j)
+		}
+
 		if q.orderBuilder.Len() > 0 {
 			resultDb.Order(q.orderBuilder.String())
 		}
@@ -463,6 +487,18 @@ func buildSqlAndArgs[T any](expressions []any, sqlBuilder *strings.Builder, quer
 			// 递归处理条件
 			queryArgs = buildSqlAndArgs[T](segment.queryExpressions, sqlBuilder, queryArgs)
 			sqlBuilder.WriteString(config.RightBracket + " ")
+		case *rawSqlSegment:
+			// 新增：原始 SQL 段（用于 EXISTS/NOT EXISTS 子查询）
+			sqlBuilder.WriteString(segment.getSqlSegment() + " ")
+			if len(segment.args) > 0 {
+				queryArgs = append(queryArgs, segment.args...)
+			}
+		case *subquerySegment:
+			// 新增：子查询段（用于 IN 子查询、比较子查询等）
+			sqlBuilder.WriteString(segment.getSqlSegment() + " ")
+			if len(segment.args) > 0 {
+				queryArgs = append(queryArgs, segment.args...)
+			}
 		}
 	}
 	return queryArgs
@@ -472,6 +508,17 @@ func getDb(opts ...OptionFunc) *gbatis.DB {
 	option := getOption(opts)
 	// Clauses()目的是为了初始化Db，如果db已经被初始化了,会直接返回db
 	var db = globalDb.Clauses()
+
+	// ==========================================
+	// 全局 AutoCtx 模式: 用户没传 Db 时, 自动从 CtxProvider 拿 ctx
+	// 这样业务代码不需要 baseMapper.AutoCtx()
+	// ==========================================
+	if option.Db == nil && AutoCtxEnabled() {
+		ctx := currentCtx()
+		if ctx != nil && ctx != context.Background() {
+			db = globalDb.Session(&gbatis.Session{Context: ctx}).Clauses()
+		}
+	}
 
 	if option.Db != nil {
 		db = option.Db.Clauses()

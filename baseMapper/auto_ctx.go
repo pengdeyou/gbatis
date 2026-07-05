@@ -109,3 +109,72 @@ func AutoCtxCompat() OptionFunc {
 		o.Db = o.Db.Session(&gbatis.Session{Context: ctx})
 	}
 }
+
+// ==========================================
+// EnableAutoCtx 全局自动 ctx 模式
+// ==========================================
+// 业务代码完全不需要写 AutoCtx() 了
+//
+// 用法 (3 步):
+//   1. 注册 ctx 源
+//        baseMapper.RegisterCtxProvider(func() context.Context { ... })
+//
+//   2. 启用全局自动 ctx
+//        baseMapper.EnableAutoCtx(true)
+//
+//   3. 业务代码 - 完全不用传 AutoCtx
+//        baseMapper.SelectList(q)              // 自动拿 ctx
+//        baseMapper.SelectPage(page, q)        // 自动拿 ctx
+//        baseMapper.SelectOne(q)               // 自动拿 ctx
+//        baseMapper.UpdateById(entity)         // 自动拿 ctx
+//        baseMapper.DeleteById[T](id)          // 自动拿 ctx
+//
+// 优势:
+//   - 业务代码真正零侵入: 不用写任何 ctx 相关的代码
+//   - 配合 DataScope Plugin 完美工作
+//   - 可以随时关闭 (EnableAutoCtx(false)), 回到手动模式
+//
+// 旧代码兼容:
+//   - 关闭状态 (默认): 行为与 v1.0.24 一致
+//   - 开启状态: 所有 baseMapper 自动从 CtxProvider 拿 ctx
+//   - 用户手动传的 Db(...) 优先
+
+var (
+	autoCtxMu      sync.RWMutex
+	autoCtxEnabled bool
+)
+
+// EnableAutoCtx 启用/禁用全局自动 ctx 模式
+// 启用后, 所有 baseMapper 调用自动从 CtxProvider 拿 ctx
+func EnableAutoCtx(enabled bool) {
+	autoCtxMu.Lock()
+	defer autoCtxMu.Unlock()
+	autoCtxEnabled = enabled
+}
+
+// AutoCtxEnabled 查当前是否启用全局自动 ctx
+func AutoCtxEnabled() bool {
+	autoCtxMu.RLock()
+	defer autoCtxMu.RUnlock()
+	return autoCtxEnabled
+}
+
+// applyAutoCtxIfEnabled 如果启用了全局 AutoCtx, 自动给 Option 注入 ctx
+// 这是内部函数, 在 getDb/buildCondition 链中调用
+func applyAutoCtxIfEnabled(o *Option) {
+	if !AutoCtxEnabled() {
+		return
+	}
+	// 如果 Option 链没有 Db option, o.Db == nil
+	// 自动从 CtxProvider 拿 ctx
+	if o.Db == nil {
+		ctx := currentCtx()
+		o.Db = globalDb.Session(&gbatis.Session{Context: ctx})
+	}
+}
+
+// AutoCtxDb 是 AutoCtx 的别名, 但专门用于 "替换 Db"
+// 等价于 AutoCtx(), 但语义更清晰
+func AutoCtxDb() OptionFunc {
+	return AutoCtx()
+}

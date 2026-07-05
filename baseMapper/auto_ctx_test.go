@@ -162,16 +162,16 @@ func TestDataScope_Tenant(t *testing.T) {
 	}
 }
 
-// 测试 7：DataScope Merchant — 看本商家
-func TestDataScope_Merchant(t *testing.T) {
+// 测试 7：DataScope Org — 看本组织
+func TestDataScope_Org(t *testing.T) {
 	db := setupASDB(t)
-	ctx := gbatis.WithDataScope(context.Background(), gbatis.DataScopeMerchant, 10, 200, 1)
+	ctx := gbatis.WithDataScope(context.Background(), gbatis.DataScopeOrg, 10, 200, 1)
 	d := db.WithContext(ctx).Model(new(ASUser))
 	var list []*ASUser
 	d.Find(&list)
-	// tenant_id=10 AND mer_id=200 → bob
+	// tenant_id=10 AND org_id=200 → bob
 	if len(list) != 1 {
-		t.Fatalf("DataScopeMerchant=10/200 应返 1 条, got %d", len(list))
+		t.Fatalf("DataScopeOrg=10/200 应返 1 条, got %d", len(list))
 	}
 	if list[0].Name != "bob" {
 		t.Fatalf("want bob, got %s", list[0].Name)
@@ -185,7 +185,7 @@ func TestAutoCtx_WithDataScope(t *testing.T) {
 	defer EnableAutoCtx(false)
 
 	// 1. 模拟 web 框架：注册 ctx 源（带 DataScope 信息）
-	tenantCtx := gbatis.WithDataScope(context.Background(), gbatis.DataScopeMerchant, 10, 200, 1)
+	tenantCtx := gbatis.WithDataScope(context.Background(), gbatis.DataScopeOrg, 10, 200, 1)
 	RegisterCtxProvider(func() context.Context { return tenantCtx })
 
 	// 2. 启用全局 AutoCtx

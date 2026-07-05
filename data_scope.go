@@ -23,7 +23,7 @@
 // 字段名配置 (默认 tenant_id, org_id):
 //   gbatis.SetDataScopeColumns("tenant_id", "org_id")
 //
-// 兼容: v1.0.24 的 Merchant/MerId 别名仍可用 (deprecated)
+// 字段统一为 org_id/org（v1.0.24 之前的 mer_id/merchant 已废弃）
 
 package gbatis
 
@@ -39,22 +39,12 @@ const (
 	DataScopeOrg    = 6 // 本组织 (部门/团队/商家, 通用组织)
 )
 
-// 旧版兼容别名 (deprecated, 仍可用, 内部映射到 org)
-const (
-	DataScopeMerchant = DataScopeOrg // 旧版"商家" = 新版"组织"
-)
-
 // ctx 键名 (gbatis 标准, 避免冲突)
 const (
 	dataScopeCtxKey = "gbatis:dataScope"
 	tenantIdCtxKey  = "gbatis:tenantId"
 	orgIdCtxKey     = "gbatis:orgId"
 	userIdCtxKey    = "gbatis:userId"
-)
-
-// 旧版兼容 ctx key (deprecated)
-const (
-	merIdCtxKey = "gbatis:merId" // 旧 merId, 内部映射到 orgId
 )
 
 // DataScopeConfig 允许用户自定义字段名
@@ -95,16 +85,7 @@ func WithDataScope(ctx context.Context, dataScope int, tenantId, orgId, userId i
 	ctx = context.WithValue(ctx, tenantIdCtxKey, tenantId)
 	ctx = context.WithValue(ctx, orgIdCtxKey, orgId)
 	ctx = context.WithValue(ctx, userIdCtxKey, userId)
-	// 旧版兼容: 同步注入 merId ctx key (内部代码可能仍读)
-	ctx = context.WithValue(ctx, merIdCtxKey, orgId)
 	return ctx
-}
-
-// WithDataScopeMerchant 旧版 API (deprecated, 保留兼容)
-//
-// Deprecated: 用 WithDataScope 替代
-func WithDataScopeMerchant(ctx context.Context, dataScope int, tenantId, merId, userId int64) context.Context {
-	return WithDataScope(ctx, dataScope, tenantId, merId, userId)
 }
 
 // GetDataScope 从 ctx 读出 dataScope 信息 (v1.0.25+)
@@ -118,23 +99,12 @@ func GetDataScope(ctx context.Context) (dataScope int, tenantId, orgId, userId i
 	if v, ok := ctx.Value(tenantIdCtxKey).(int64); ok {
 		tenantId = v
 	}
-	// 优先读新 key, 兼容读旧 key
 	if v, ok := ctx.Value(orgIdCtxKey).(int64); ok {
-		orgId = v
-	} else if v, ok := ctx.Value(merIdCtxKey).(int64); ok {
 		orgId = v
 	}
 	if v, ok := ctx.Value(userIdCtxKey).(int64); ok {
 		userId = v
 	}
-	return
-}
-
-// GetDataScopeMerchant 旧版 API (deprecated, 保留兼容)
-//
-// Deprecated: 用 GetDataScope 替代
-func GetDataScopeMerchant(ctx context.Context) (dataScope int, tenantId, merId, userId int64) {
-	dataScope, tenantId, merId, userId = GetDataScope(ctx)
 	return
 }
 
@@ -286,11 +256,4 @@ func (db *DB) DataScopeOrg(ctx context.Context, tenantId, orgId int64) *DB {
 // DataScopeAll 便捷方法: 不过滤
 func (db *DB) DataScopeAll(ctx context.Context) *DB {
 	return db.DataScope(ctx, DataScopeAll, 0, 0)
-}
-
-// DataScopeMerchant 旧版 API (deprecated)
-//
-// Deprecated: 用 DataScopeOrg 替代
-func (db *DB) DataScopeMerchant(ctx context.Context, tenantId, merId int64) *DB {
-	return db.DataScopeOrg(ctx, tenantId, merId)
 }

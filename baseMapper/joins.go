@@ -21,7 +21,7 @@ import "gitee.com/gbatis/gbatis"
 
 // JoinType JOIN 类型
 //
-// 新增：与底层 gbatis.DB.Joins / InnerJoins / gorm-style "RIGHT JOIN ..." 字符串保持一致。
+// 新增：与底层 gbatis.DB.Joins / InnerJoins / gbatis-style "RIGHT JOIN ..." 字符串保持一致。
 // 不影响已有 API，老 QueryCond 没有此字段，对老代码完全透明。
 type JoinType string
 

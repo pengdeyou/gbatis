@@ -248,6 +248,21 @@ func (db *DB) InnerJoins(query string, args ...interface{}) (tx *DB) {
 	return joins(db, clause.InnerJoin, query, args...)
 }
 
+// RightJoins specify right joins conditions（新增：与 InnerJoins 对称）
+// db.RightJoins("JOIN orders ON orders.user_id = users.id").Find(&user)
+//
+// 新增：不修改现有 Joins/InnerJoins 行为，老代码零影响。
+// 与底层 clause.RightJoin 类型直接对接，无需走 LEFT JOIN + 手动 hack。
+func (db *DB) RightJoins(query string, args ...interface{}) (tx *DB) {
+	return joins(db, clause.RightJoin, query, args...)
+}
+
+// CrossJoins specify cross joins conditions（新增：与 InnerJoins 对称）
+// db.CrossJoins("JOIN tags").Find(&user)
+func (db *DB) CrossJoins(query string, args ...interface{}) (tx *DB) {
+	return joins(db, clause.CrossJoin, query, args...)
+}
+
 func joins(db *DB, joinType clause.JoinType, query string, args ...interface{}) (tx *DB) {
 	tx = db.getInstance()
 

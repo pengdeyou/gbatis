@@ -141,7 +141,7 @@ func Restore[T any](id any, opts ...OptionFunc) *gbatis.DB {
 	db := getDb(opts...)
 	entity := GetModel[T]()
 	col := getSoftDeleteColumn[T]()
-	// Select 强制让 nil 值字段被写入（gorm 默认会跳过零值）
+	// Select 强制让 nil 值字段被写入（gbatis 默认会跳过零值）
 	return db.Model(entity).Unscoped().
 		Where(getPkColumnName[T]()+` = ?`, id).
 		Select(col).
@@ -207,9 +207,6 @@ func getSoftDeleteColumn[T any]() string {
 	for i := 0; i < t.NumField(); i++ {
 		f := t.Field(i)
 		tag := f.Tag.Get("gbatis")
-		if tag == "" {
-			tag = f.Tag.Get("gorm")
-		}
 		if tag == "" {
 			continue
 		}

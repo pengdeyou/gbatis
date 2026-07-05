@@ -93,7 +93,7 @@ type Range struct {
 	To   interface{}
 }
 
-// RangeFilter 范围过滤 (gorm style)
+// RangeFilter 范围过滤 (gbatis chain style)
 func RangeFilter(from, to interface{}) map[string]interface{} {
 	return map[string]interface{}{
 		"range": map[string]interface{}{

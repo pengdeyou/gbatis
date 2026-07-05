@@ -1,6 +1,6 @@
 # gbatis 扩展功能指南 (v1.0.30+)
 
-本指南汇总 gbatis 在官方 gorm 基础上的扩展能力：
+本指南汇总 gbatis 在自身基础上的扩展能力：
 数据脱敏、国产数据库驱动、读写分离、分库分表方案建议。
 
 ---
@@ -58,21 +58,21 @@ type Card struct {
 
 ## 2. 国产数据库驱动
 
-提供 3 个驱动包，与 gorm 风格一致：
+提供 3 个驱动包，与 gbatis 风格一致：
 
 ### 2.1 OceanBase (MySQL 兼容)
 
 ```go
 import "gitee.com/gbatis/gbatis/driver/oceanbase"
 
-db, err := gorm.Open(oceanbase.Open("user:pass@tcp(ob-host:2881)/myapp?..."), &gorm.Config{})
+db, err := gbatis.Open(oceanbase.Open("user:pass@tcp(ob-host:2881)/myapp?..."), &gbatis.Config{})
 
 // 或自定义 Config
-db, err := gorm.Open(oceanbase.New(oceanbase.Config{
+db, err := gbatis.Open(oceanbase.New(oceanbase.Config{
     DSN:                  "user:pass@tcp(ob-host:2881)/myapp",
     DefaultStringSize:    1024,
     DisableDatetimePrecision: false,
-}), &gorm.Config{})
+}), &gbatis.Config{})
 ```
 
 底层复用 `github.com/go-sql-driver/mysql` (OceanBase MySQL 模式完全兼容)。
@@ -82,13 +82,13 @@ db, err := gorm.Open(oceanbase.New(oceanbase.Config{
 ```go
 import "gitee.com/gbatis/gbatis/driver/gaussdb"
 
-db, err := gorm.Open(gaussdb.Open("host=gauss host=localhost port=5432 user=postgres password=*** dbname=test sslmode=disable"), &gorm.Config{})
+db, err := gbatis.Open(gaussdb.Open("host=gauss host=localhost port=5432 user=postgres password=*** dbname=test sslmode=disable"), &gbatis.Config{})
 
-db, err := gorm.Open(gaussdb.New(gaussdb.Config{
+db, err := gbatis.Open(gaussdb.New(gaussdb.Config{
     DSN: "host=localhost port=5432 user=postgres password=*** dbname=test sslmode=disable",
     PreferSimpleProtocol: true,
     WithoutReturning:     false,
-}), &gorm.Config{})
+}), &gbatis.Config{})
 ```
 
 底层复用 `github.com/jackc/pgx/v5/stdlib`。
@@ -98,13 +98,13 @@ db, err := gorm.Open(gaussdb.New(gaussdb.Config{
 ```go
 import "gitee.com/gbatis/gbatis/driver/kingbase"
 
-db, err := gorm.Open(kingbase.Open("host=kb host=localhost port=54321 user=system password=*** dbname=test sslmode=disable"), &gorm.Config{})
+db, err := gbatis.Open(kingbase.Open("host=kb host=localhost port=54321 user=system password=*** dbname=test sslmode=disable"), &gbatis.Config{})
 
-db, err := gorm.Open(kingbase.New(kingbase.Config{
+db, err := gbatis.Open(kingbase.New(kingbase.Config{
     DSN: "host=localhost port=54321 user=system password=*** dbname=test sslmode=disable",
     PreferSimpleProtocol: false,
     WithoutReturning:     false,
-}), &gorm.Config{})
+}), &gbatis.Config{})
 ```
 
 底层复用 `github.com/jackc/pgx/v5/stdlib`。
@@ -116,7 +116,7 @@ db, err := gorm.Open(kingbase.New(kingbase.Config{
 
 ## 3. 读写分离 (ReadWrite Splitting)
 
-`ReadWritePlugin` 仿 gorm `dbresolver` 思路：一行 `db.Use()` 启用，业务代码零改动。
+`ReadWritePlugin` 自研实现：一行 `db.Use()` 启用，业务代码零改动。
 
 ### 3.1 启动配置
 
@@ -128,8 +128,8 @@ import (
 )
 
 func main() {
-    // 1. 主库 (Master) — 走 gorm 默认连接池
-    db, _ := gorm.Open(mysql.Open(masterDSN), &gorm.Config{})
+    // 1. 主库 (Master) — 走 gbatis 默认连接池
+    db, _ := gbatis.Open(mysql.Open(masterDSN), &gbatis.Config{})
 
     // 2. 注册从库 DSN 列表
     slaves := []string{
@@ -216,8 +216,8 @@ plugin.ResetMetrics()
 
 ### 4.1 决策说明
 
-gbatis (继承自 gorm) 在分库分表方面有**已知痛点**：
-- gorm 内置 sharding callback 与业务强耦合，分片键变更需重写
+gbatis 在分库分表方面有**已知痛点**（参考社区 ORM 通用问题）：
+- ORM 内置 sharding callback 与业务强耦合，分片键变更需重写
 - 跨分片事务、分布式 ID、广播表等场景，ORM 层很难做完整
 - 读写分离粒度粗，无法做到 `hint` 级路由
 
@@ -288,13 +288,13 @@ rules:
 
 ```go
 // 应用侧只看到一个 MySQL 端口, 跟平时一样写 ORM 代码
-db, _ := gorm.Open(mysql.Open("user:pass@tcp(ss-proxy:3307)/myapp_sharding"), &gorm.Config{})
+db, _ := gbatis.Open(mysql.Open("user:pass@tcp(ss-proxy:3307)/myapp_sharding"), &gbatis.Config{})
 
 db.Create(&Order{UserID: 42, OrderID: 9999})  // 自动路由到 ds_0.t_order_7
 db.Where("user_id = ?", 42).Find(&orders)     // 自动广播/单库
 ```
 
-### 4.5 备选方案：gorm sharding / gbatis 内置 sharding
+### 4.5 备选方案：gbatis 内置 sharding
 
 `gitee.com/gbatis/gbatis/sharding` 模块已存在 ORM 内置实现，可用于
 **轻量场景**（如单库分表、读多写少的简单分片）。但生产环境建议用 ShardingSphere。
@@ -329,5 +329,4 @@ db.Where("user_id = ?", 42).Find(&orders)     // 自动广播/单库
 ## 6. 版本
 
 - gbatis v1.0.30+
-- 对应 gorm v1.25.x
-- 测试用例：mask (15) + readwrite (10) + dept_scope (10) + data_scope (5)
+- 测试用例：mask (15) + readwrite (10) + dept_scope (10) + data_scope (5) + v130 (30+)

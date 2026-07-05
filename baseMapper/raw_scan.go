@@ -44,7 +44,7 @@ import (
 // RawScan 执行任意 SQL, 结果 Scan 到 R 类型的单行
 //
 // 泛型 R 是返回类型 (可任意 struct / map / 基本类型)
-// R 推荐用 struct (字段带 gorm tag) 或 map[string]any
+// R 推荐用 struct (字段带 gbatis tag) 或 map[string]any
 //
 // 用法:
 //   var user User

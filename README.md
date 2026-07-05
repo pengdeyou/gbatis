@@ -14,12 +14,12 @@
 
 <p align="center">
   <strong>一个功能强大、类型安全、高性能的 Go 语言 ORM 框架</strong><br>
-  融合 MyBatis Plus 的便捷性和 GORM 的强大功能
+  融合 MyBatis Plus 的便捷性和 gbatis 自研的核心能力
 </p>
 
 ## 🌟 简介
 
-GBatis 是一款专为 Go 语言设计的现代化 ORM 框架，它结合了 MyBatis Plus 的易用性和 GORM 的灵活性，提供了强大的数据库操作能力。该框架专注于类型安全、高性能和开发者友好性，让数据库操作变得更加简单和可靠。
+GBatis 是一款专为 Go 语言设计的现代化 ORM 框架，它结合了 MyBatis Plus 的易用性和主流 ORM 的灵活性，提供了强大的数据库操作能力。该框架专注于类型安全、高性能和开发者友好性，让数据库操作变得更加简单和可靠。
 
 ### 核心优势
 
@@ -206,7 +206,7 @@ fmt.Printf("Lambda 查询到 %d 个用户\n", len(users))
 
 ## 🙏 致谢
 
-- [GORM](https://gbatis.io/) - 设计灵感来源
+- [MyBatis Plus](https://baomidou.com/) - 设计灵感来源
 - [MyBatis Plus](https://baomidou.com/) - QueryWrapper 设计参考
 - Go 语言社区的所有贡献者
 

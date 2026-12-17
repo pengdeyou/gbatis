@@ -15,6 +15,7 @@ import (
 	"gitee.com/gbatis/gbatis/v2/engine"
 	"gitee.com/gbatis/gbatis/v2/expr"
 	"gitee.com/gbatis/gbatis/v2/idgen"
+	"gitee.com/gbatis/gbatis/v2/interceptor"
 	"gitee.com/gbatis/gbatis/v2/internal"
 	"gitee.com/gbatis/gbatis/v2/metadata"
 	"gitee.com/gbatis/gbatis/v2/query"
@@ -39,6 +40,10 @@ func Insert(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity
 
 	// belongsTo 关联自动回填外键
 	if err := fillRelationForeignKeys(meta, rv); err != nil {
+		return 0, err
+	}
+	// 自动填充（MetaObjectHandler）
+	if err := interceptor.ApplyInsertFill(ctx, meta, entity); err != nil {
 		return 0, err
 	}
 
@@ -101,6 +106,10 @@ func Insert(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity
 	sql := fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)",
 		d.Quote(meta.Table), strings.Join(cols, ", "), strings.Join(placeholders, ", "))
 
+	sql, args, err = engine.ApplyInterceptorsIfSupported(ctx, exec, sql, args, interceptor.KindExec)
+	if err != nil {
+		return 0, err
+	}
 	res, err := exec.ExecContext(ctx, sql, args...)
 	if err != nil {
 		return 0, fmt.Errorf("gbatis: 插入失败: %w", err)
@@ -183,6 +192,10 @@ func Update(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity
 	if err := fillRelationForeignKeys(meta, rv); err != nil {
 		return 0, err
 	}
+	// 自动填充（MetaObjectHandler）
+	if err := interceptor.ApplyUpdateFill(ctx, meta, entity); err != nil {
+		return 0, err
+	}
 
 	now := time.Now()
 	var sets []string
@@ -225,6 +238,10 @@ func Update(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity
 	sql := fmt.Sprintf("UPDATE %s SET %s WHERE %s",
 		d.Quote(meta.Table), strings.Join(sets, ", "), strings.Join(where, " AND "))
 
+	sql, args, err = engine.ApplyInterceptorsIfSupported(ctx, exec, sql, args, interceptor.KindExec)
+	if err != nil {
+		return 0, err
+	}
 	res, err := exec.ExecContext(ctx, sql, args...)
 	if err != nil {
 		return 0, fmt.Errorf("gbatis: 更新失败: %w", err)
@@ -258,6 +275,10 @@ func DeleteBy(ctx context.Context, exec engine.Executor, d dialect.Dialect, enti
 		args = append(args, internal.DerefValue(fv))
 	}
 	sql := fmt.Sprintf("DELETE FROM %s WHERE %s", d.Quote(meta.Table), strings.Join(where, " AND "))
+	sql, args, err = engine.ApplyInterceptorsIfSupported(ctx, exec, sql, args, interceptor.KindExec)
+	if err != nil {
+		return 0, err
+	}
 	res, err := exec.ExecContext(ctx, sql, args...)
 	if err != nil {
 		return 0, fmt.Errorf("gbatis: 删除失败: %w", err)
@@ -309,6 +330,10 @@ func UpdateWhere(ctx context.Context, exec engine.Executor, d dialect.Dialect, t
 	full := fmt.Sprintf("UPDATE %s SET %s", d.Quote(table), strings.Join(cols, ", "))
 	if where != "" {
 		full += " WHERE " + where
+	}
+	full, args, err = engine.ApplyInterceptorsIfSupported(ctx, exec, full, args, interceptor.KindExec)
+	if err != nil {
+		return 0, err
 	}
 	res, err := exec.ExecContext(ctx, full, args...)
 	if err != nil {

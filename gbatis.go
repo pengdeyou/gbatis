@@ -40,6 +40,7 @@ import (
 	"gitee.com/gbatis/gbatis/v2/engine"
 	"gitee.com/gbatis/gbatis/v2/expr"
 	"gitee.com/gbatis/gbatis/v2/idgen"
+	"gitee.com/gbatis/gbatis/v2/interceptor"
 	"gitee.com/gbatis/gbatis/v2/metadata"
 	"gitee.com/gbatis/gbatis/v2/migrator"
 	"gitee.com/gbatis/gbatis/v2/orm"
@@ -214,6 +215,8 @@ var (
 	WithCache = engine.WithCache
 	// WithCacheTTL 设置二级缓存过期时间。
 	WithCacheTTL = engine.WithCacheTTL
+	// WithInterceptors 注册 SQL 拦截器。
+	WithInterceptors = engine.WithInterceptors
 )
 
 // Open 按数据源字符串打开引擎。
@@ -482,3 +485,50 @@ func NewService[T any](e *Engine) *Service[T] { return service.NewService[T](e) 
 
 // NewServiceWithTx 创建绑定事务的服务。
 func NewServiceWithTx[T any](tx *Tx) *Service[T] { return service.NewServiceWithTx[T](tx) }
+
+// ---------- 拦截器与自动填充 ----------
+
+// Interceptor 是 SQL 拦截器。
+type Interceptor = interceptor.Interceptor
+
+// InterceptorContext 是拦截器可见的执行上下文。
+type InterceptorContext = interceptor.Context
+
+// MetaHandler 是自动填充处理器（对齐 MyBatis-Plus MetaObjectHandler）。
+type MetaHandler = interceptor.MetaHandler
+
+// MetaHandlerFunc 是以函数实现的 MetaHandler。
+type MetaHandlerFunc = interceptor.MetaHandlerFunc
+
+// 拦截器构造函数。
+var (
+	// NewTenantInterceptor 创建多租户拦截器。
+	NewTenantInterceptor = interceptor.NewTenantInterceptor
+	// NewBlockAttackInterceptor 创建全表更新 / 删除防护拦截器。
+	NewBlockAttackInterceptor = interceptor.NewBlockAttackInterceptor
+	// NewDynamicTableInterceptor 创建动态表名拦截器。
+	NewDynamicTableInterceptor = interceptor.NewDynamicTableInterceptor
+	// NewPaginationInterceptor 创建分页条数限制拦截器。
+	NewPaginationInterceptor = interceptor.NewPaginationInterceptor
+	// NewOptimisticLockInterceptor 创建乐观锁拦截器。
+	NewOptimisticLockInterceptor = interceptor.NewOptimisticLockInterceptor
+)
+
+// Tenant 描述多租户配置。
+type Tenant = interceptor.Tenant
+
+// SetMetaHandler 设置全局自动填充处理器。
+func SetMetaHandler(h MetaHandler) { interceptor.SetMetaHandler(h) }
+
+// GetMetaHandler 返回全局自动填充处理器。
+func GetMetaHandler() MetaHandler { return interceptor.GetMetaHandler() }
+
+// FillField 按列名给实体字段赋值。
+func FillField(entity any, column string, value any) error {
+	return interceptor.FillField(entity, column, value)
+}
+
+// FillFields 按列名批量赋值。
+func FillFields(entity any, values map[string]any) error {
+	return interceptor.FillFields(entity, values)
+}

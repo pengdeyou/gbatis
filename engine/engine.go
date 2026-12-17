@@ -14,6 +14,7 @@ import (
 
 	"gitee.com/gbatis/gbatis/v2/cache"
 	"gitee.com/gbatis/gbatis/v2/dialect"
+	"gitee.com/gbatis/gbatis/v2/interceptor"
 )
 
 // Config 是引擎配置。
@@ -34,6 +35,8 @@ type Config struct {
 	Cache cache.Cache
 	// CacheTTL 二级缓存过期时间，0 表示不过期。
 	CacheTTL time.Duration
+	// Interceptors SQL 拦截器链，按注册顺序生效。
+	Interceptors []interceptor.Interceptor
 }
 
 // Logger 是引擎日志接口。
@@ -61,6 +64,8 @@ type Engine struct {
 	mu      sync.RWMutex
 	// cache 二级缓存（命名空间组织，写入整表失效）
 	cache *cache.NamespaceCache
+	// interceptors SQL 拦截器链
+	interceptors *interceptor.Chain
 	// cacheTTL 二级缓存过期时间
 	cacheTTL time.Duration
 }
@@ -94,6 +99,7 @@ func Open(driverName, dsn string, opts ...Option) (*Engine, error) {
 	if cfg.Cache != nil {
 		e.cache = cache.NewNamespaceCache(cfg.Cache)
 	}
+	e.interceptors = interceptor.NewChain(cfg.Interceptors...)
 	return e, nil
 }
 
@@ -110,6 +116,7 @@ func NewEngine(db *sql.DB, dl dialect.Dialect, opts ...Option) *Engine {
 	if cfg.Cache != nil {
 		e.cache = cache.NewNamespaceCache(cfg.Cache)
 	}
+	e.interceptors = interceptor.NewChain(cfg.Interceptors...)
 	return e
 }
 
@@ -140,6 +147,11 @@ func WithCache(c cache.Cache) Option { return func(cfg *Config) { cfg.Cache = c 
 // WithCacheTTL 设置二级缓存过期时间。
 func WithCacheTTL(d time.Duration) Option { return func(cfg *Config) { cfg.CacheTTL = d } }
 
+// WithInterceptors 注册 SQL 拦截器（按注册顺序链式生效）。
+func WithInterceptors(items ...interceptor.Interceptor) Option {
+	return func(cfg *Config) { cfg.Interceptors = append(cfg.Interceptors, items...) }
+}
+
 // DialectFor 按驱动名推断方言。
 func DialectFor(driverName string) dialect.Dialect {
 	switch driverName {
@@ -163,6 +175,27 @@ func (e *Engine) Close() error { return e.db.Close() }
 
 // Cache 返回二级缓存，未启用时返回 nil。
 func (e *Engine) Cache() *cache.NamespaceCache { return e.cache }
+
+// Interceptors 返回拦截器链。
+func (e *Engine) Interceptors() *interceptor.Chain { return e.interceptors }
+
+// ApplyInterceptors 对 SQL 执行拦截器链改写。
+func (e *Engine) ApplyInterceptors(ctx context.Context, sql string, args []any, kind interceptor.Kind) (string, []any, error) {
+	if e.interceptors == nil || e.interceptors.Len() == 0 {
+		return sql, args, nil
+	}
+	c := &interceptor.Context{
+		SQL:     sql,
+		Args:    args,
+		Kind:    kind,
+		Table:   interceptor.ParseTable(sql),
+		Dialect: e.dialect,
+	}
+	if err := e.interceptors.Intercept(ctx, c); err != nil {
+		return "", nil, err
+	}
+	return c.SQL, c.Args, nil
+}
 
 // CacheTTL 返回二级缓存过期时间。
 func (e *Engine) CacheTTL() time.Duration { return e.cacheTTL }
@@ -255,6 +288,21 @@ func (t *Tx) Rollback() error {
 
 // Engine 返回事务所属引擎。
 func (t *Tx) Engine() *Engine { return t.engine }
+
+// ApplyInterceptors 对 SQL 执行拦截器链改写（委托所属引擎）。
+func (t *Tx) ApplyInterceptors(ctx context.Context, sql string, args []any, kind interceptor.Kind) (string, []any, error) {
+	return t.engine.ApplyInterceptors(ctx, sql, args, kind)
+}
+
+// ApplyInterceptorsIfSupported 在执行器支持拦截时改写 SQL，否则原样返回。
+func ApplyInterceptorsIfSupported(ctx context.Context, exec Executor, sql string, args []any, kind interceptor.Kind) (string, []any, error) {
+	if ap, ok := exec.(interface {
+		ApplyInterceptors(context.Context, string, []any, interceptor.Kind) (string, []any, error)
+	}); ok {
+		return ap.ApplyInterceptors(ctx, sql, args, kind)
+	}
+	return sql, args, nil
+}
 
 // ExecContext 在事务中执行 SQL。
 func (t *Tx) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {

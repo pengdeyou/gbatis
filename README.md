@@ -393,6 +393,60 @@ n,     err := svc.Remove(ctx, wrapper)
 > `UpdateById` / `Update` 只更新**非零字段**（与 MyBatis-Plus 默认策略一致）；
 > 事务中用 `gbatis.NewServiceWithTx[T](tx)`。
 
+## 🔌 拦截器链（MyBatis-Plus InnerInterceptor 体系）
+
+拦截器在 SQL 执行前统一改写 SQL 与参数，按注册顺序链式生效（前一���的输出是后一个的输入）。
+
+```go
+engine, _ := gbatis.Open("mysql", dsn,
+    gbatis.WithInterceptors(
+        gbatis.NewTenantInterceptor(gbatis.Tenant{Column: "tenant_id", Value: currentTenantID}),
+        gbatis.NewBlockAttackInterceptor(),
+    ))
+```
+
+内置拦截器：
+
+| 拦截器 | 作用 |
+| --- | --- |
+| `NewTenantInterceptor` | **多租户**：SELECT/UPDATE/DELETE 自动追加 `tenant_id = ?`，INSERT 自动补租户列 |
+| `NewBlockAttackInterceptor` | **全表操作防护**：拒绝没有 WHERE 的 UPDATE / DELETE |
+| `NewDynamicTableInterceptor` | **动态表名**：按上下文把表名改写为分表名 |
+| `NewPaginationInterceptor` | **分页上限**：限制单页最大条数（防止超大 LIMIT） |
+| `NewOptimisticLockInterceptor` | **乐观锁**：UPDATE 自动 `version = version + 1` 并把版本加入 WHERE |
+
+多租户用法：
+
+```go
+tenant := gbatis.NewTenantInterceptor(gbatis.Tenant{Column: "tenant_id", Value: 1001})
+// 切换租户
+tenant.SetTenant(1002)
+// 跳过某些表
+gbatis.NewTenantInterceptor(gbatis.Tenant{Value: 1, SkipTables: []string{"dict"}})
+```
+
+> 拦截器是 **SQL 层**改写，不回填 Go 实体字段；需要回填请用自动填充（见下）。
+
+## 🧩 自动填充（MetaObjectHandler）
+
+对齐 MyBatis-Plus 的 `MetaObjectHandler`，用于填充数据库无法生成的字段（创建人、租户 ID 等）：
+
+```go
+gbatis.SetMetaHandler(gbatis.MetaHandlerFunc{
+    InsertFillFunc: func(ctx context.Context, meta *gbatis.ModelMeta, entity any) error {
+        return gbatis.FillFields(entity, map[string]any{
+            "created_by": currentUser,
+            "tenant_id":  currentTenantID,
+        })
+    },
+    UpdateFillFunc: func(ctx context.Context, meta *gbatis.ModelMeta, entity any) error {
+        return gbatis.FillField(entity, "updated_by", currentUser)
+    },
+})
+```
+
+`FillField` / `FillFields` 按**列名**赋值，列不存在直接报错。
+
 ## 📋 查询能力
 
 ```go
@@ -444,6 +498,8 @@ gbatis.UpdateWhere(ctx, engine, dialect, "users", map[string]any{"status": 2}, e
 | **TypeHandler** | 自定义类型转换：内置 JSON / Base64 / Hex，可注册 AES-GCM 字段级加密 |
 | **Wrapper** | MyBatis-Plus 风格条件构造器：QueryWrapper / UpdateWrapper / Lambda 版本（Go 字段名） |
 | **Service** | MyBatis-Plus 风格服务层：List / GetById / Save / UpdateById / Remove 等 |
+| **拦截器链** | SQL 改写链：多租户 / 全表防护 / 动态表名 / 分页上限 / 乐观锁 |
+| **自动填充** | MetaObjectHandler：插入与更新前按列名回填字段 |
 
 ## 🧩 与旧版（v1）的关系
 

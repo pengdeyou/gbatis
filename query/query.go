@@ -16,6 +16,7 @@ import (
 	"gitee.com/gbatis/gbatis/v2/dialect"
 	"gitee.com/gbatis/gbatis/v2/engine"
 	"gitee.com/gbatis/gbatis/v2/expr"
+	"gitee.com/gbatis/gbatis/v2/interceptor"
 	"gitee.com/gbatis/gbatis/v2/mapper"
 	"gitee.com/gbatis/gbatis/v2/metadata"
 )
@@ -378,6 +379,10 @@ func (q *Query[T]) FindWith(ctx context.Context, exec engine.Executor, rowFunc f
 		d = dialect.MySQLDialect{}
 	}
 	sql, args := q.BuildSQL(d)
+	sql, args, err := engine.ApplyInterceptorsIfSupported(ctx, exec, sql, args, interceptor.KindQuery)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := exec.QueryContext(ctx, sql, args...)
 	if err != nil {
 		return nil, fmt.Errorf("gbatis: 查询失败: %w", err)

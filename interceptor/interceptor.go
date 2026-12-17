@@ -111,6 +111,13 @@ func (c *Chain) Intercept(ctx context.Context, c2 *Context) error {
 
 // ---------- 工具：解析表名 ----------
 
+// ReplaceTable 把 SQL 中的表名替换为新表名（只替换 FROM / INTO / UPDATE 之后的标识符）。
+//
+// 供分片（sharding）等需要在执行前改写物理表名的场景使用。
+func ReplaceTable(sql, old, new string) string {
+	return replaceTable(sql, old, new)
+}
+
 // ParseTable 从 SQL 中解析表名（尽力而为，取 FROM / INTO / UPDATE / DELETE FROM 后的标识符）。
 func ParseTable(sql string) string {
 	upper := strings.ToUpper(sql)

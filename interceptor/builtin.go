@@ -3,8 +3,10 @@ package interceptor
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // ---------- 多租户 ----------
@@ -198,6 +200,9 @@ func (d *DynamicTableInterceptor) Intercept(ctx context.Context, c *Context) err
 }
 
 // replaceTable 把 SQL 中的表名替换为新表名。
+//
+// 先按 FROM / INTO / UPDATE 关键字定位替换（精确、不误伤）；
+// 若 SQL 结构特殊（如表名出现在子查询里）定位不到，则退化为标识符级替换。
 func replaceTable(sql, old, new string) string {
 	// 仅替换标识符出现的位置（FROM/INTO/UPDATE 之后）
 	for _, kw := range []string{"FROM", "INTO", "UPDATE"} {
@@ -224,7 +229,28 @@ func replaceTable(sql, old, new string) string {
 			}
 		}
 	}
-	return sql
+	// 兜底：标识符级替换（词边界匹配，不会命中 users_1 这类更长的标识符）
+	return replaceIdent(sql, old, new)
+}
+
+// identRegexpCache 缓存表名对应的匹配正则。
+var identRegexpCache sync.Map // string -> *regexp.Regexp
+
+// replaceIdent 以词边界方式把 SQL 中的标识符 old 替换为 new。
+func replaceIdent(sql, old, new string) string {
+	if old == "" {
+		return sql
+	}
+	re, _ := identRegexpCache.Load(old)
+	if re == nil {
+		compiled, err := regexp.Compile(`(?i)\b` + regexp.QuoteMeta(old) + `\b`)
+		if err != nil {
+			return sql
+		}
+		identRegexpCache.Store(old, compiled)
+		re = compiled
+	}
+	return re.(*regexp.Regexp).ReplaceAllString(sql, new)
 }
 
 // ---------- 分页插件 ----------

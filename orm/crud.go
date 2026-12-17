@@ -493,8 +493,13 @@ func buildWhere(d dialect.Dialect, exprs []expr.Expr) (string, []any, error) {
 
 // invalidateTable 写入操作后清空该表的二级缓存。
 // 只在执行器是 engine.Engine 时生效（事务内的写入在提交时统一失效更安全）。
+//
+// 包装型执行器（如分片改写执行器）实现 InvalidateTable 接口即可透传失效。
 func invalidateTable(exec engine.Executor, table string) {
-	if e, ok := exec.(*engine.Engine); ok {
+	switch e := exec.(type) {
+	case *engine.Engine:
+		e.InvalidateTable(table)
+	case interface{ InvalidateTable(string) }:
 		e.InvalidateTable(table)
 	}
 }

@@ -578,6 +578,66 @@ gbatis.SetMetaHandler(gbatis.MetaHandlerFunc{
 
 `FillField` / `FillFields` 按**列名**赋值，列不存在直接报错。
 
+## 🧩 水平分表（分片）
+
+把一张逻辑表拆成多张物理表（`users_0` ~ `users_7`），写操作按**分片键**路由，
+不带分片键的读操作广播到全部分片并合并结果。
+
+```go
+import "gitee.com/gbatis/gbatis/v2/sharding"
+
+// 逻辑表 users，4 个分片，按 user_id 取模
+cfg := sharding.NewConfig(
+    sharding.NewTable("users", 4, sharding.ModRouter{}, "user_id"),
+)
+sh := sharding.New(engine, gbatis.MySQLDialect{}, cfg)
+
+// 建表：逻辑表 + 4 张物理表（结构一致，仅表名不同）
+sharding.CreateTables(ctx, engine, cfg, &User{})
+
+// 写入：按 user_id 落到 users_0 ~ users_3
+sharding.Insert(ctx, sh, &User{UserID: 42, Name: "张三"})
+
+// 查询：WHERE 带分片键 → 只查命中的分片
+sharding.FindBy[User](ctx, sh, gbatis.Eq("user_id", 42))
+
+// 查询：WHERE 不带分片键 → 广播全部分片并合并
+sharding.FindBy[User](ctx, sh, gbatis.Eq("status", 1))
+
+// 统计：各分片之和
+sharding.CountBy[User](ctx, sh)
+```
+
+支持的 API：`Insert` / `Save` / `Update` / `DeleteBy` / `BatchInsert` /
+`Get` / `FindBy` / `FindOneBy` / `CountBy` / `UpdateWhere` / `DeleteWhere`。
+未配置分片的表会**退化为普通 CRUD**，可以混用。
+
+### 路由算法
+
+| 路由器 | 说明 | 示例 |
+| --- | --- | --- |
+| `ModRouter` | 取模（整数直接取模，字符串按哈希取模） | `user_id=42` → `42 % 4 = 2` |
+| `HashRouter` | FNV-1a 哈希取模 | 字符串键分布更均匀 |
+| `RangeRouter` | 区间路由 | `Boundaries: []int64{0, 100, 500}` |
+| `TimeRouter` | 时间窗口（按天 / 月 / 年） | 订单表按天分表 |
+| `FuncRouter` | 自定义函数 | 任意策略 |
+
+```go
+sharding.NewTable("orders", 8, sharding.TimeRouter{}, "created_at")
+sharding.NewTable("users", 4, sharding.FuncRouter{Fn: func(key any, count int) (int, bool) {
+    return hashUser(key) % count, true
+}}, "user_id")
+```
+
+### 行为约定
+
+- 物理表名默认 `<逻辑表>_<序号>`，可用 `Pattern` 自定义（如 `t_{logical}_{index}`）
+- **表名改写发生在拦截器链之后** —— 多租户、动态表名等插件看到的仍是逻辑表名
+- 分片键零值是**合法取值**（照常路由）；实体缺少分片键列才报错
+- `IN` 条件按各值路由到对应分片后合并；`OR` 分支里的等值条件不算命中
+- 跨分片的 `ORDER BY` 只在分片内生效（全局排序需应用层处理）
+- 分库分表：`sh.WithEngines(engine1, engine2, ...)` 按分片序号选择连接
+
 ## 📋 查询能力
 
 ```go
@@ -637,6 +697,7 @@ gbatis.UpdateWhere(ctx, engine, dialect, "users", map[string]any{"status": 2}, e
 | **count 优化** | 分页统计自动剥离 ORDER BY、简单查询直接 `COUNT(*)`（对齐 MP optimizeCountSql） |
 | **字段策略** | `fill` 填充策略、`updateStrategy` / `insertStrategy` 写入策略（对齐 MP @TableField） |
 | **盲索引** | 加密字段的 HMAC 摘要列，可被 WHERE 精确命中 |
+| **水平分表** | `sharding` 包：分片键路由、跨分片广播合并、批量按分片分组 |
 
 ## 🧩 与旧版（v1）的关系
 
@@ -689,10 +750,10 @@ gbatis/
 ├── gbatis.go       门面层：重导出全部常用 API
 ├── internal/       底层工具（不对外承诺 API）
 ├── metadata/       实体元数据：tag 解析、表名推导、关联定义
-├── expr/           条件表达式体系
+├── expr/           条件表达式体系（含表达式内省）
 ├── dialect/        SQL 方言抽象与内置方言（MySQL/PG/SQLite）
 ├── mapper/         结果映射与类型转换
-├── engine/         引擎、连接池、事务
+├── engine/         引擎、连接池、事务、多数据源
 ├── cache/          一级 / 二级缓存
 ├── query/          链式查询构造器与关联预加载
 ├── orm/            增删改查、批量操作、软删除、乐观锁
@@ -700,6 +761,10 @@ gbatis/
 ├── migrator/       表结构迁移
 ├── idgen/          雪花 ID 生成器
 ├── typehandler/    内置类型转换器（JSON / Base64 / Hex / AES）
+├── interceptor/    SQL 拦截器链（多租户 / 全表防护 / 乐观锁 / 自动填充）
+├── wrapper/        MyBatis-Plus 风格条件构造器
+├── service/        MyBatis-Plus 风格服务层
+├── sharding/       水平分表：路由算法、物理表改写、跨分片聚合
 └── repository/     与存储形态无关的仓储契约
 ```
 
@@ -720,8 +785,8 @@ internal → metadata → dialect → expr
 
 四个实现（gbatis / jBatis / hbatis / pbatis）共享同一套**行为规范**与编号化行为测试：
 
-- 规范：[BEHAVIOR.md](BEHAVIOR.md)（B01~B30，覆盖表名推导、NULL 语义、软删除、乐观锁、
-  缓存键、表达式语义、关联预加载、字段加密等）
+- 规范：[BEHAVIOR.md](BEHAVIOR.md)（B01~B35，覆盖表名推导、NULL 语义、软删除、乐观锁、
+  缓存键、表达式语义、关联预加载、字段加密、水平分片等）
 - 对照脚本：`tools/check_behavior.sh` —— 逐条汇总各语言的通过情况
 
 ```bash
@@ -733,7 +798,7 @@ tools/check_behavior.sh go java  # 指定语言
 ITEM    go        java      php       python
 ------------------------------------------------
 B01     ✓         ?         -         ?
-B30     ✓         ?         -         ?
+B35     ✓         ?         -         ?
 ```
 
 各语言的行为测试用同一编号命名（Go: `TestBehavior_B01_*`、Java: `behavior_B01_*`），

@@ -24,12 +24,24 @@ func NewMigrator(e *engine.Engine) *Migrator { return &Migrator{engine: e} }
 
 // CreateTable 根据实体元数据生成并执行建表语句。
 func (m *Migrator) CreateTable(ctx context.Context, entity any) error {
+	return m.CreateTableAs(ctx, entity, "")
+}
+
+// CreateTableAs 按实体元数据建表，但使用指定表名。
+//
+// 分片场景用来创建物理表（逻辑表结构一致，表名不同）：
+//
+//	m.CreateTableAs(ctx, &User{}, "users_0")
+func (m *Migrator) CreateTableAs(ctx context.Context, entity any, table string) error {
 	meta, err := metadata.MetaOf(entity)
 	if err != nil {
 		return err
 	}
 	d := m.engine.Dialect()
-	sql, err := m.buildCreateTable(meta, d)
+	if table == "" {
+		table = meta.Table
+	}
+	sql, err := m.buildCreateTable(meta, d, table)
 	if err != nil {
 		return err
 	}
@@ -40,10 +52,10 @@ func (m *Migrator) CreateTable(ctx context.Context, entity any) error {
 }
 
 // buildCreateTable 生成建表 DDL。
-func (m *Migrator) buildCreateTable(meta *metadata.ModelMeta, d dialect.Dialect) (string, error) {
+func (m *Migrator) buildCreateTable(meta *metadata.ModelMeta, d dialect.Dialect, table string) (string, error) {
 	var b strings.Builder
 	b.WriteString("CREATE TABLE IF NOT EXISTS ")
-	b.WriteString(d.Quote(meta.Table))
+	b.WriteString(d.Quote(table))
 	b.WriteString(" (")
 
 	var defs []string
@@ -193,7 +205,19 @@ func (m *Migrator) DropTable(ctx context.Context, entity any) error {
 	if err != nil {
 		return err
 	}
-	sql := fmt.Sprintf("DROP TABLE IF EXISTS %s", m.engine.Dialect().Quote(meta.Table))
+	return m.DropTableAs(ctx, entity, meta.Table)
+}
+
+// DropTableAs 删除指定表名的表。
+func (m *Migrator) DropTableAs(ctx context.Context, entity any, table string) error {
+	if table == "" {
+		meta, err := metadata.MetaOf(entity)
+		if err != nil {
+			return err
+		}
+		table = meta.Table
+	}
+	sql := fmt.Sprintf("DROP TABLE IF EXISTS %s", m.engine.Dialect().Quote(table))
 	if _, err := m.engine.ExecContext(ctx, sql); err != nil {
 		return fmt.Errorf("gbatis: 删除表失败: %w", err)
 	}
@@ -206,6 +230,18 @@ func (m *Migrator) TableExists(ctx context.Context, entity any) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	return m.TableExistsAs(ctx, entity, meta.Table)
+}
+
+// TableExistsAs 判断指定表名的表是否存在。
+func (m *Migrator) TableExistsAs(ctx context.Context, entity any, table string) (bool, error) {
+	if table == "" {
+		meta, err := metadata.MetaOf(entity)
+		if err != nil {
+			return false, err
+		}
+		table = meta.Table
+	}
 	d := m.engine.Dialect()
 	var query string
 	switch d.(type) {
@@ -217,7 +253,7 @@ func (m *Migrator) TableExists(ctx context.Context, entity any) (bool, error) {
 		query = "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = ?"
 	}
 	var n int64
-	if err := m.engine.QueryRowContext(ctx, query, meta.Table).Scan(&n); err != nil {
+	if err := m.engine.QueryRowContext(ctx, query, table).Scan(&n); err != nil {
 		return false, fmt.Errorf("gbatis: 检查表是否存在失败: %w", err)
 	}
 	return n > 0, nil

@@ -10,11 +10,13 @@ package gbatis_test
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"gitee.com/gbatis/gbatis/v2"
+	"gitee.com/gbatis/gbatis/v2/sharding"
 
 	_ "modernc.org/sqlite"
 )
@@ -817,6 +819,211 @@ func TestBehavior_B30_FieldEncryption(t *testing.T) {
 	hit, _ := gbatis.FindBy[Row](ctx, e, e.Dialect(), gbatis.Eq("token_hash", h))
 	if len(hit) != 1 {
 		t.Errorf("B30 盲索引查询未命中: %d", len(hit))
+	}
+}
+
+// ---------- 分片测试实体 ----------
+
+// behaviorShardUser 是分片行为测试实体，分片键 user_id。
+type behaviorShardUser struct {
+	ID     int64  `gbatis:"column:id;primaryKey;autoIncrement"`
+	UserID int64  `gbatis:"column:user_id"`
+	Name   string `gbatis:"column:name"`
+}
+
+// TableName 指定逻辑表名。
+func (behaviorShardUser) TableName() string { return "behavior_shard_users" }
+
+// behaviorShardEnv 搭建分片行为测试环境（4 个分片）。
+func behaviorShardEnv(t *testing.T) (*gbatis.Engine, *sharding.Sharding) {
+	t.Helper()
+	ctx := context.Background()
+	e := behaviorEngine(t)
+	cfg := sharding.NewConfig(
+		sharding.NewTable("behavior_shard_users", 4, sharding.ModRouter{}, "user_id"),
+	)
+	if err := sharding.CreateTables(ctx, e, cfg, &behaviorShardUser{}); err != nil {
+		t.Fatalf("建分表失败: %v", err)
+	}
+	return e, sharding.New(e, gbatis.SQLiteDialect{}, cfg)
+}
+
+// behaviorShardRows 统计各物理分表的行数。
+func behaviorShardRows(t *testing.T, e *gbatis.Engine, index int) int {
+	t.Helper()
+	var n int
+	sql := fmt.Sprintf("SELECT COUNT(*) FROM behavior_shard_users_%d", index)
+	if err := e.QueryRowContext(context.Background(), sql).Scan(&n); err != nil {
+		t.Fatalf("统计分表失败: %v", err)
+	}
+	return n
+}
+
+// ---------- B31 分片写入路由 ----------
+
+func TestBehavior_B31_ShardWriteRouting(t *testing.T) {
+	ctx := context.Background()
+	e, sh := behaviorShardEnv(t)
+
+	if _, err := sharding.Insert(ctx, sh, &behaviorShardUser{UserID: 42, Name: "张三"}); err != nil {
+		t.Fatalf("B31 分片插入失败: %v", err)
+	}
+	// 42 % 4 == 2
+	if n := behaviorShardRows(t, e, 2); n != 1 {
+		t.Errorf("B31 分片 2 应有 1 行，实际 %d", n)
+	}
+	for _, i := range []int{0, 1, 3} {
+		if n := behaviorShardRows(t, e, i); n != 0 {
+			t.Errorf("B31 分片 %d 不应有数据，实际 %d", i, n)
+		}
+	}
+	// 逻辑表不落数据
+	var logical int
+	e.QueryRowContext(ctx, "SELECT COUNT(*) FROM behavior_shard_users").Scan(&logical)
+	if logical != 0 {
+		t.Errorf("B31 逻辑表不应有数据，实际 %d", logical)
+	}
+	// 批量写入按分片键分组
+	if _, err := sharding.BatchInsert(ctx, sh, []*behaviorShardUser{
+		{UserID: 1}, {UserID: 2}, {UserID: 5}, {UserID: 6},
+	}); err != nil {
+		t.Fatalf("B31 批量插入失败: %v", err)
+	}
+	if n := behaviorShardRows(t, e, 1); n != 2 {
+		t.Errorf("B31 分片 1 应有 2 行，实际 %d", n)
+	}
+	// 分片 2 已有 1 条（uid=42），批量再落 2 条（uid=2,6）
+	if n := behaviorShardRows(t, e, 2); n != 3 {
+		t.Errorf("B31 分片 2 应有 3 行，实际 %d", n)
+	}
+}
+
+// ---------- B32 分片查询命中 ----------
+
+func TestBehavior_B32_ShardQueryHit(t *testing.T) {
+	ctx := context.Background()
+	_, sh := behaviorShardEnv(t)
+
+	for uid := int64(1); uid <= 6; uid++ {
+		if _, err := sharding.Insert(ctx, sh, &behaviorShardUser{UserID: uid}); err != nil {
+			t.Fatalf("B32 插入失败: %v", err)
+		}
+	}
+	// 等值条件只查命中的分片
+	list, err := sharding.FindBy[behaviorShardUser](ctx, sh, gbatis.Eq("user_id", int64(5)))
+	if err != nil {
+		t.Fatalf("B32 查询失败: %v", err)
+	}
+	if len(list) != 1 {
+		t.Errorf("B32 应返回 1 条，实际 %d", len(list))
+	}
+	// IN 条件按各值路由
+	multi, err := sharding.FindBy[behaviorShardUser](ctx, sh, gbatis.In("user_id", int64(1), int64(2), int64(3)))
+	if err != nil {
+		t.Fatalf("B32 IN 查询失败: %v", err)
+	}
+	if len(multi) != 3 {
+		t.Errorf("B32 IN 查询应返回 3 条，实际 %d", len(multi))
+	}
+}
+
+// ---------- B33 分片广播查询 ----------
+
+func TestBehavior_B33_ShardBroadcastQuery(t *testing.T) {
+	ctx := context.Background()
+	e, sh := behaviorShardEnv(t)
+
+	for uid := int64(1); uid <= 8; uid++ {
+		if _, err := sharding.Insert(ctx, sh, &behaviorShardUser{UserID: uid}); err != nil {
+			t.Fatalf("B33 插入失败: %v", err)
+		}
+	}
+	list, err := sharding.FindBy[behaviorShardUser](ctx, sh)
+	if err != nil {
+		t.Fatalf("B33 查询失败: %v", err)
+	}
+	if len(list) != 8 {
+		t.Errorf("B33 广播查询应返回 8 条，实际 %d", len(list))
+	}
+	for i := 0; i < 4; i++ {
+		if n := behaviorShardRows(t, e, i); n != 2 {
+			t.Errorf("B33 分片 %d 应有 2 行，实际 %d", i, n)
+		}
+	}
+}
+
+// ---------- B34 分片计数 ----------
+
+func TestBehavior_B34_ShardCount(t *testing.T) {
+	ctx := context.Background()
+	_, sh := behaviorShardEnv(t)
+
+	for uid := int64(1); uid <= 5; uid++ {
+		if _, err := sharding.Insert(ctx, sh, &behaviorShardUser{UserID: uid}); err != nil {
+			t.Fatalf("B34 插入失败: %v", err)
+		}
+	}
+	total, err := sharding.CountBy[behaviorShardUser](ctx, sh)
+	if err != nil {
+		t.Fatalf("B34 统计失败: %v", err)
+	}
+	if total != 5 {
+		t.Errorf("B34 统计应为 5，实际 %d", total)
+	}
+	// 带分片键时只统计命中的分片
+	one, err := sharding.CountBy[behaviorShardUser](ctx, sh, gbatis.Eq("user_id", int64(3)))
+	if err != nil {
+		t.Fatalf("B34 统计失败: %v", err)
+	}
+	if one != 1 {
+		t.Errorf("B34 单分片统计应为 1，实际 %d", one)
+	}
+}
+
+// ---------- B35 分片条件更新与删除 ----------
+
+func TestBehavior_B35_ShardConditionalUpdateDelete(t *testing.T) {
+	ctx := context.Background()
+	e, sh := behaviorShardEnv(t)
+
+	for uid := int64(1); uid <= 4; uid++ {
+		if _, err := sharding.Insert(ctx, sh, &behaviorShardUser{UserID: uid, Name: "旧"}); err != nil {
+			t.Fatalf("B35 插入失败: %v", err)
+		}
+	}
+	// 广播更新：受影响行数为各分片之和
+	n, err := sharding.UpdateWhere(ctx, sh, "behavior_shard_users", map[string]any{"name": "新"})
+	if err != nil {
+		t.Fatalf("B35 更新失败: %v", err)
+	}
+	if n != 4 {
+		t.Errorf("B35 广播更新应影响 4 行，实际 %d", n)
+	}
+	// 带分片键时只作用于命中的分片
+	one, err := sharding.UpdateWhere(ctx, sh, "behavior_shard_users", map[string]any{"name": "新2"}, gbatis.Eq("user_id", int64(3)))
+	if err != nil {
+		t.Fatalf("B35 更新失败: %v", err)
+	}
+	if one != 1 {
+		t.Errorf("B35 单分片更新应影响 1 行，实际 %d", one)
+	}
+	// 广播删除
+	m, err := sharding.DeleteWhere(ctx, sh, "behavior_shard_users", gbatis.Eq("name", "新"))
+	if err != nil {
+		t.Fatalf("B35 删除失败: %v", err)
+	}
+	if m != 3 {
+		t.Errorf("B35 广播删除应影响 3 行，实际 %d", m)
+	}
+	// 仅剩 uid=3（name="新2"）→ 分片 3
+	for i := 0; i < 4; i++ {
+		want := 0
+		if i == 3 {
+			want = 1
+		}
+		if n := behaviorShardRows(t, e, i); n != want {
+			t.Errorf("B35 分片 %d 应有 %d 行，实际 %d", i, want, n)
+		}
 	}
 }
 

@@ -716,6 +716,20 @@ internal → metadata → dialect → expr
 > **Go 版本要求 1.24+**：门面层使用泛型类型别名（`gbatis.Query[T]`、`gbatis.Page[T]`），
 > 该特性自 Go 1.24 起默认可用。
 
+## ⚡ 性能
+
+内置完整的基准套件（SQL 生成、元数据、CRUD、Wrapper、缓存命中、关联预加载）：
+
+```bash
+go test -run XXX -bench . -benchtime 200x -count=1 .
+```
+
+基线数据与性能剖析结论见 [BENCHMARK.md](BENCHMARK.md)。
+
+已实施的优化：表达式渲染去 `fmt.Sprintf`、方言标识符引用缓存、
+WHERE 条件组直接写入 Builder、结果集扫描复用缓冲区
+（`BuildSQL` 分配从 25 降到 19 allocs）。
+
 ## 🧪 测试
 
 ```bash

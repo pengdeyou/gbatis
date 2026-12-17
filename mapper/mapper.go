@@ -14,6 +14,50 @@ import (
 	"gitee.com/gbatis/gbatis/v2/metadata"
 )
 
+// Scanner 是可复用的结果集扫描器。
+//
+// 复用扫描缓冲区，避免**每行**都新建 values / ptrs 切片
+// （大结果集下这是主要的分配来源）。
+type Scanner struct {
+	rows   *sql.Rows
+	cols   []string
+	values []any
+	ptrs   []any
+}
+
+// NewScanner 创建扫描器。
+func NewScanner(rows *sql.Rows) (*Scanner, error) {
+	cols, err := rows.Columns()
+	if err != nil {
+		return nil, fmt.Errorf("gbatis: 读取列信息失败: %w", err)
+	}
+	s := &Scanner{
+		rows:   rows,
+		cols:   cols,
+		values: make([]any, len(cols)),
+		ptrs:   make([]any, len(cols)),
+	}
+	for i := range s.values {
+		s.ptrs[i] = &s.values[i]
+	}
+	return s, nil
+}
+
+// Columns 返回列名列表。
+func (s *Scanner) Columns() []string { return s.cols }
+
+// Scan 扫描下一行并写入实体。
+func (s *Scanner) Scan(dest any, meta *metadata.ModelMeta) error {
+	// 清零上一次的引用，避免大对象滞留造成内存占用
+	for i := range s.values {
+		s.values[i] = nil
+	}
+	if err := s.rows.Scan(s.ptrs...); err != nil {
+		return fmt.Errorf("gbatis: 扫描结果集失败: %w", err)
+	}
+	return AssignRow(dest, meta, s.cols, s.values)
+}
+
 // scanRow 把一行结果映射到实体指针。
 func ScanRow(rows *sql.Rows, dest any, meta *metadata.ModelMeta) error {
 	cols, err := rows.Columns()

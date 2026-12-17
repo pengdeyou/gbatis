@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+	"sync"
 
 	"gitee.com/gbatis/gbatis/v2/metadata"
 )
@@ -39,7 +40,7 @@ type MySQLDialect struct{}
 func (MySQLDialect) Name() string { return "mysql" }
 
 // Quote 使用反引号。
-func (MySQLDialect) Quote(id string) string { return "`" + strings.ReplaceAll(id, "`", "``") + "`" }
+func (MySQLDialect) Quote(id string) string { return mysqlQuote(id) }
 
 // Placeholder 返回 ?。
 func (MySQLDialect) Placeholder(int) string { return "?" }
@@ -84,7 +85,7 @@ type PostgresDialect struct{}
 func (PostgresDialect) Name() string { return "postgres" }
 
 // Quote 使用双引号。
-func (PostgresDialect) Quote(id string) string { return `"` + strings.ReplaceAll(id, `"`, `""`) + `"` }
+func (PostgresDialect) Quote(id string) string { return pgQuote(id) }
 
 // Placeholder 返回 $n。
 func (PostgresDialect) Placeholder(n int) string { return fmt.Sprintf("$%d", n) }
@@ -130,7 +131,7 @@ type SQLiteDialect struct{}
 func (SQLiteDialect) Name() string { return "sqlite" }
 
 // Quote 使用双引号。
-func (SQLiteDialect) Quote(id string) string { return `"` + strings.ReplaceAll(id, `"`, `""`) + `"` }
+func (SQLiteDialect) Quote(id string) string { return sqliteQuote(id) }
 
 // Placeholder 返回 ?。
 func (SQLiteDialect) Placeholder(int) string { return "?" }
@@ -204,4 +205,44 @@ func columnTypeFor(f *metadata.FieldMeta, mapping map[string]string) string {
 		return fmt.Sprintf("%s(%d)", t, f.Size)
 	}
 	return t
+}
+
+// 标识符引用缓存。
+//
+// 同一列名会被反复引用（每次 SQL 生成都要用），缓存结果可省掉
+// 字符串拼接与内存分配。缓存无上限顾虑：列名集合是有限的。
+var (
+	mysqlQuoteCache  sync.Map // string -> string
+	pgQuoteCache     sync.Map // string -> string
+	sqliteQuoteCache sync.Map // string -> string
+)
+
+// mysqlQuote 返回 MySQL 风格的标识符引用（反引号）。
+func mysqlQuote(id string) string {
+	if v, ok := mysqlQuoteCache.Load(id); ok {
+		return v.(string)
+	}
+	q := "`" + strings.ReplaceAll(id, "`", "``") + "`"
+	mysqlQuoteCache.Store(id, q)
+	return q
+}
+
+// pgQuote 返回 PostgreSQL 风格的标识符引用（双引号）。
+func pgQuote(id string) string {
+	if v, ok := pgQuoteCache.Load(id); ok {
+		return v.(string)
+	}
+	q := `"` + strings.ReplaceAll(id, `"`, `""`) + `"`
+	pgQuoteCache.Store(id, q)
+	return q
+}
+
+// sqliteQuote 返回 SQLite 风格的标识符引用（双引号）。
+func sqliteQuote(id string) string {
+	if v, ok := sqliteQuoteCache.Load(id); ok {
+		return v.(string)
+	}
+	q := `"` + strings.ReplaceAll(id, `"`, `""`) + `"`
+	sqliteQuoteCache.Store(id, q)
+	return q
 }

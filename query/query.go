@@ -292,38 +292,23 @@ func (q *Query[T]) BuildSQL(d dialect.Dialect) (string, []any) {
 	}
 
 	// WHERE 由 AND 组与 OR 组拼装：AND 组内部用 AND，组间用 OR
-	var andParts []string
-	for _, c := range q.conds {
-		s, a := c.Build(d, len(args))
-		if s == "" {
-			continue
-		}
-		andParts = append(andParts, s)
-		args = append(args, a...)
-	}
-	var orParts []string
-	for _, c := range q.orConds {
-		s, a := c.Build(d, len(args))
-		if s == "" {
-			continue
-		}
-		orParts = append(orParts, s)
-		args = append(args, a...)
-	}
-	if len(andParts) > 0 || len(orParts) > 0 {
+	andGroup, a1 := buildCondGroup(q.conds, d, len(args), "AND")
+	args = append(args, a1...)
+	orGroup, a2 := buildCondGroup(q.orConds, d, len(args), "OR")
+	args = append(args, a2...)
+	switch {
+	case andGroup != "" && orGroup != "":
+		b.WriteString(" WHERE (")
+		b.WriteString(andGroup)
+		b.WriteString(" OR ")
+		b.WriteString(orGroup)
+		b.WriteByte(')')
+	case andGroup != "":
 		b.WriteString(" WHERE ")
-		var groups []string
-		if len(andParts) > 0 {
-			groups = append(groups, joinGroup(andParts, "AND"))
-		}
-		if len(orParts) > 0 {
-			groups = append(groups, joinGroup(orParts, "OR"))
-		}
-		if len(groups) == 1 {
-			b.WriteString(groups[0])
-		} else {
-			b.WriteString("(" + strings.Join(groups, " OR ") + ")")
-		}
+		b.WriteString(andGroup)
+	case orGroup != "":
+		b.WriteString(" WHERE ")
+		b.WriteString(orGroup)
 	}
 
 	if len(q.groupBy) > 0 {
@@ -397,10 +382,15 @@ func (q *Query[T]) FindWith(ctx context.Context, exec engine.Executor, rowFunc f
 	}
 	defer rows.Close()
 
-	out := make([]T, 0)
+	// 复用扫描缓冲区，避免每行新建切片（大结果集下的主要分配来源）
+	scanner, err := mapper.NewScanner(rows)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]T, 0, 16)
 	for rows.Next() {
 		var item T
-		if err := mapper.ScanRow(rows, &item, q.lockModel); err != nil {
+		if err := scanner.Scan(&item, q.lockModel); err != nil {
 			return nil, err
 		}
 		if rowFunc != nil {
@@ -500,4 +490,34 @@ func (q *Query[T]) applySoftDelete(meta *metadata.ModelMeta) *Query[T] {
 	}
 	q.conds = append(q.conds, expr.Eq(f.Column, f.NotDeleteValue))
 	return q
+}
+
+// buildCondGroup 渲染一组条件，用分隔符连接（组内多条件时加括号）。
+//
+// 直接写入 Builder，避免中间切片与 Join 带来的分配。
+func buildCondGroup(conds []expr.Expr, d dialect.Dialect, offset int, sep string) (string, []any) {
+	var b strings.Builder
+	var args []any
+	count := 0
+	for _, c := range conds {
+		if c == nil {
+			continue
+		}
+		s, a := c.Build(d, offset+len(args))
+		if s == "" {
+			continue
+		}
+		if count > 0 {
+			b.WriteByte(' ')
+			b.WriteString(sep)
+			b.WriteByte(' ')
+		}
+		b.WriteString(s)
+		args = append(args, a...)
+		count++
+	}
+	if count > 1 {
+		return "(" + b.String() + ")", args
+	}
+	return b.String(), args
 }

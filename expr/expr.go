@@ -49,11 +49,19 @@ type exprOp struct {
 
 // Build 渲染比较表达式。
 func (e *exprOp) Build(d dialect.Dialect, offset int) (string, []any) {
-	sql := fmt.Sprintf("%s %s %s", d.Quote(e.column), e.op, d.Placeholder(offset+1))
+	var b strings.Builder
 	if e.negated {
-		sql = "NOT (" + sql + ")"
+		b.WriteString("NOT (")
 	}
-	return sql, []any{e.value}
+	b.WriteString(d.Quote(e.column))
+	b.WriteByte(' ')
+	b.WriteString(e.op)
+	b.WriteByte(' ')
+	b.WriteString(d.Placeholder(offset + 1))
+	if e.negated {
+		b.WriteByte(')')
+	}
+	return b.String(), []any{e.value}
 }
 
 // Eq 等值。
@@ -94,7 +102,19 @@ func (e *exprIn) Build(d dialect.Dialect, offset int) (string, []any) {
 	if e.not {
 		op = "NOT IN"
 	}
-	sql := fmt.Sprintf("%s %s (%s)", d.Quote(e.column), op, strings.Join(ph, ", "))
+	var b strings.Builder
+	b.WriteString(d.Quote(e.column))
+	b.WriteByte(' ')
+	b.WriteString(op)
+	b.WriteString(" (")
+	for i, p := range ph {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString(p)
+	}
+	b.WriteByte(')')
+	sql := b.String()
 	return sql, e.values
 }
 
@@ -115,8 +135,13 @@ type exprBetween struct {
 
 // Build 渲染 BETWEEN 表达式。
 func (e *exprBetween) Build(d dialect.Dialect, offset int) (string, []any) {
-	sql := fmt.Sprintf("%s BETWEEN %s AND %s", d.Quote(e.column),
-		d.Placeholder(offset+1), d.Placeholder(offset+2))
+	var b strings.Builder
+	b.WriteString(d.Quote(e.column))
+	b.WriteString(" BETWEEN ")
+	b.WriteString(d.Placeholder(offset + 1))
+	b.WriteString(" AND ")
+	b.WriteString(d.Placeholder(offset + 2))
+	sql := b.String()
 	if e.not {
 		sql = "NOT (" + sql + ")"
 	}
@@ -134,10 +159,14 @@ type exprNull struct {
 
 // Build 渲染空值判断。
 func (e *exprNull) Build(d dialect.Dialect, _ int) (string, []any) {
-	sql := fmt.Sprintf("%s IS NULL", d.Quote(e.column))
+	var b strings.Builder
+	b.WriteString(d.Quote(e.column))
 	if e.not {
-		sql = fmt.Sprintf("%s IS NOT NULL", d.Quote(e.column))
+		b.WriteString(" IS NOT NULL")
+	} else {
+		b.WriteString(" IS NULL")
 	}
+	sql := b.String()
 	return sql, nil
 }
 
@@ -160,7 +189,13 @@ func (e *exprLike) Build(d dialect.Dialect, offset int) (string, []any) {
 	if e.not {
 		op = "NOT LIKE"
 	}
-	return fmt.Sprintf("%s %s %s", d.Quote(e.column), op, d.Placeholder(offset+1)), []any{e.value}
+	var b strings.Builder
+	b.WriteString(d.Quote(e.column))
+	b.WriteByte(' ')
+	b.WriteString(op)
+	b.WriteByte(' ')
+	b.WriteString(d.Placeholder(offset + 1))
+	return b.String(), []any{e.value}
 }
 
 // Like 构造模糊匹配条件。

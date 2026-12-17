@@ -398,34 +398,65 @@ gbatis.Open("postgres", dsn, gbatis.WithDialect(gbatis.PostgresDialect{}))
 
 ## 📁 项目结构
 
+gbatis 分为多个 `gitee.com/gbatis/gbatis-*` 子项目，依赖方向单向、无循环：
+
+| 项目 | 模块路径 | 职责 |
+| --- | --- | --- |
+| **gbatis**（核心） | `gitee.com/gbatis/gbatis/v2` | ORM 核心：元数据、表达式、方言、查询、CRUD、缓存、迁移 |
+| **gbatis-driver** | `gitee.com/gbatis/gbatis-driver/v2` | 数据库驱动与方言：ClickHouse / SQL Server / Oracle / 国产库 / MongoDB |
+| **gbatis-codegen** | `gitee.com/gbatis/gbatis-codegen/v2` | 从库表结构反向生成 Go 实体（含 CLI） |
+
+```
+gitee.com/gbatis/gbatis-driver/v2   ──▶  gitee.com/gbatis/gbatis/v2
+gitee.com/gbatis/gbatis-codegen/v2  ──▶  gitee.com/gbatis/gbatis/v2
+```
+
+### 核心库内部分层
+
+核心库按职责分为子包，根包 `gbatis` 是**门面层**（统一重导出，用户只需 import 一个包）：
+
 ```
 gbatis/
-├── metadata.go    实体元数据：tag 解析、表名推导、复数化
-├── expr.go        条件表达式体系
-├── dialect.go     MySQL / PostgreSQL / SQLite 方言
-├── engine.go      引擎、连接池、事务
-├── query.go       链式查询构造器
-├── crud.go        增删改查
-├── mapper.go      结果映射与类型转换
-├── migrator.go    表结构迁移
-├── features.go    软删除、乐观锁、自动填充
-├── batch.go       批量插入/更新/删除（按参数上限拆批）
-├── typehandler.go TypeHandler 机制：JSON / Base64 / Hex / AES-GCM
-├── relation.go    关联元数据：一对一/一对多/多对一/多对多
-├── preload.go     关联预加载（含嵌套）
-├── relationsave.go 关联赋值自动写外键
-├── rawquery.go    内部非泛型查询器
-└── util.go
+├── gbatis.go       门面层：重导出全部常用 API
+├── internal/       底层工具（不对外承诺 API）
+├── metadata/       实体元数据：tag 解析、表名推导、关联定义
+├── expr/           条件表达式体系
+├── dialect/        SQL 方言抽象与内置方言（MySQL/PG/SQLite）
+├── mapper/         结果映射与类型转换
+├── engine/         引擎、连接池、事务
+├── cache/          一级 / 二级缓存
+├── query/          链式查询构造器与关联预加载
+├── orm/            增删改查、批量操作、软删除、乐观锁
+├── session/        带缓存的查询作用域
+├── migrator/       表结构迁移
+├── idgen/          雪花 ID 生成器
+├── typehandler/    内置类型转换器（JSON / Base64 / Hex / AES）
+└── repository/     与存储形态无关的仓储契约
 ```
+
+依赖方向自底向上单向流动：
+
+```
+internal → metadata → dialect → expr
+                ↓         ↓        ↓
+             mapper → engine → query → orm
+                            ↓       ↓
+                          cache → session
+```
+
+> **Go 版本要求 1.24+**：门面层使用泛型类型别名（`gbatis.Query[T]`、`gbatis.Page[T]`），
+> 该特性自 Go 1.24 起默认可用。
 
 ## 🧪 测试
 
 ```bash
 go test ./...              # 全部测试（使用内存 SQLite，无需外部依赖）
 go test -v ./...           # 显示明细
+go test ./... -cover       # 覆盖率
 ```
 
-测试分两层：SQL 生成层的纯单元测试，以及基于内存 SQLite 的集成测试（CRUD、事务、迁移、软删除、乐观锁）。
+测试分两层：各子包的纯单元测试（SQL 生成、tag 解析、表达式、缓存、雪花 ID），
+以及根包的端到端集成测试（CRUD、事务、迁移、软删除、乐观锁、缓存、TypeHandler、批量）。
 
 ## 📄 License
 

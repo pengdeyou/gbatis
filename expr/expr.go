@@ -1,0 +1,259 @@
+// Package expr 提供类型安全的条件表达式体系。
+//
+// 表达式可自由组合，渲染时按方言生成对应语法：
+//
+//	gbatis.And(gbatis.Eq("status", 1), gbatis.Gt("age", 18))
+package expr
+
+import (
+	"fmt"
+	"strings"
+
+	"gitee.com/gbatis/gbatis/v2/dialect"
+)
+
+// Expr 是可渲染为 SQL 片段的条件表达式。
+//
+// 设计目标贴近 pbatis / jBatis / hbatis：既能拼装类型安全的列条件，
+// 也能直接传入原生 SQL 片段。
+type Expr interface {
+	// Build 渲染 SQL 片段与参数。
+	//
+	// offset 表示此前已使用的参数个数，方言据此生成编号占位符（如 PostgreSQL 的 $n），
+	// 返回的参数是本次表达式新增的部分。
+	Build(d dialect.Dialect, offset int) (string, []any)
+}
+
+// Column 表示一个列引用，可选带表名。
+type Column struct {
+	Table string
+	Name  string
+}
+
+// NewColumn 构造列引用。
+func NewColumn(name string) Column { return Column{Name: name} }
+
+// Qualified 返回带表别名的列引用。
+func (c Column) Qualified(table string) Column { return Column{Table: table, Name: c.Name} }
+
+// String 返回列名字符串。
+func (c Column) String() string { return c.Name }
+
+// exprOp 是二元比较表达式。
+type exprOp struct {
+	column  string
+	op      string
+	value   any
+	negated bool
+}
+
+// Build 渲染比较表达式。
+func (e *exprOp) Build(d dialect.Dialect, offset int) (string, []any) {
+	sql := fmt.Sprintf("%s %s %s", d.Quote(e.column), e.op, d.Placeholder(offset+1))
+	if e.negated {
+		sql = "NOT (" + sql + ")"
+	}
+	return sql, []any{e.value}
+}
+
+// Eq 等值。
+func Eq(column string, value any) Expr { return &exprOp{column: column, op: "=", value: value} }
+
+// Neq 不等。
+func Neq(column string, value any) Expr { return &exprOp{column: column, op: "<>", value: value} }
+
+// Gt 大于。
+func Gt(column string, value any) Expr { return &exprOp{column: column, op: ">", value: value} }
+
+// Ge 大于等于。
+func Ge(column string, value any) Expr { return &exprOp{column: column, op: ">=", value: value} }
+
+// Lt 小于。
+func Lt(column string, value any) Expr { return &exprOp{column: column, op: "<", value: value} }
+
+// Le 小于等于。
+func Le(column string, value any) Expr { return &exprOp{column: column, op: "<=", value: value} }
+
+// exprIn 是 IN / NOT IN 表达式。
+type exprIn struct {
+	column string
+	not    bool
+	values []any
+}
+
+// Build 渲染 IN 表达式。
+func (e *exprIn) Build(d dialect.Dialect, offset int) (string, []any) {
+	if len(e.values) == 0 {
+		return "1 = 0", nil
+	}
+	ph := make([]string, len(e.values))
+	for i := range e.values {
+		ph[i] = d.Placeholder(offset + i + 1)
+	}
+	op := "IN"
+	if e.not {
+		op = "NOT IN"
+	}
+	sql := fmt.Sprintf("%s %s (%s)", d.Quote(e.column), op, strings.Join(ph, ", "))
+	return sql, e.values
+}
+
+// In 构造 IN 条件。
+func In(column string, values ...any) Expr { return &exprIn{column: column, values: values} }
+
+// NotIn 构造 NOT IN 条件。
+func NotIn(column string, values ...any) Expr {
+	return &exprIn{column: column, not: true, values: values}
+}
+
+// exprBetween 是 BETWEEN 表达式。
+type exprBetween struct {
+	column string
+	lo, hi any
+	not    bool
+}
+
+// Build 渲染 BETWEEN 表达式。
+func (e *exprBetween) Build(d dialect.Dialect, offset int) (string, []any) {
+	sql := fmt.Sprintf("%s BETWEEN %s AND %s", d.Quote(e.column),
+		d.Placeholder(offset+1), d.Placeholder(offset+2))
+	if e.not {
+		sql = "NOT (" + sql + ")"
+	}
+	return sql, []any{e.lo, e.hi}
+}
+
+// Between 构造区间条件。
+func Between(column string, lo, hi any) Expr { return &exprBetween{column: column, lo: lo, hi: hi} }
+
+// exprNull 是 IS NULL / IS NOT NULL 表达式。
+type exprNull struct {
+	column string
+	not    bool
+}
+
+// Build 渲染空值判断。
+func (e *exprNull) Build(d dialect.Dialect, _ int) (string, []any) {
+	sql := fmt.Sprintf("%s IS NULL", d.Quote(e.column))
+	if e.not {
+		sql = fmt.Sprintf("%s IS NOT NULL", d.Quote(e.column))
+	}
+	return sql, nil
+}
+
+// IsNull 构造 IS NULL 条件。
+func IsNull(column string) Expr { return &exprNull{column: column} }
+
+// NotNull 构造 IS NOT NULL 条件。
+func NotNull(column string) Expr { return &exprNull{column: column, not: true} }
+
+// exprLike 是 LIKE 条件。
+type exprLike struct {
+	column string
+	value  string
+	not    bool
+}
+
+// Build 渲染 LIKE 条件。
+func (e *exprLike) Build(d dialect.Dialect, offset int) (string, []any) {
+	op := "LIKE"
+	if e.not {
+		op = "NOT LIKE"
+	}
+	return fmt.Sprintf("%s %s %s", d.Quote(e.column), op, d.Placeholder(offset+1)), []any{e.value}
+}
+
+// Like 构造模糊匹配条件。
+func Like(column string, pattern string) Expr { return &exprLike{column: column, value: pattern} }
+
+// NotLike 构造反向模糊匹配条件。
+func NotLike(column string, pattern string) Expr {
+	return &exprLike{column: column, value: pattern, not: true}
+}
+
+// rawExpr 是原生 SQL 片段。
+type rawExpr struct {
+	sql  string
+	args []any
+}
+
+// Build 原样返回。
+func (r *rawExpr) Build(dialect.Dialect, int) (string, []any) { return r.sql, r.args }
+
+// Raw 构造原生 SQL 条件片段。
+func Raw(sql string, args ...any) Expr { return &rawExpr{sql: sql, args: args} }
+
+// exprGroup 是 AND / OR 组合表达式。
+type exprGroup struct {
+	op    string // "AND" / "OR"
+	exprs []Expr
+}
+
+// Build 渲染组合表达式，空组直接忽略。
+func (g *exprGroup) Build(d dialect.Dialect, offset int) (string, []any) {
+	var parts []string
+	var args []any
+	cur := offset
+	for _, e := range g.exprs {
+		if e == nil {
+			continue
+		}
+		s, a := e.Build(d, cur)
+		if s == "" {
+			continue
+		}
+		cur += len(a)
+		parts = append(parts, s)
+		args = append(args, a...)
+	}
+	if len(parts) == 0 {
+		return "", nil
+	}
+	if len(parts) == 1 {
+		return parts[0], args
+	}
+	return "(" + strings.Join(parts, " "+g.op+" ") + ")", args
+}
+
+// And 组合多个条件为 AND。
+func And(exprs ...Expr) Expr { return &exprGroup{op: "AND", exprs: exprs} }
+
+// Or 组合多个条件为 OR。
+func Or(exprs ...Expr) Expr { return &exprGroup{op: "OR", exprs: exprs} }
+
+// exprNot 是一元 NOT。
+type exprNot struct{ e Expr }
+
+// Build 渲染 NOT 表达式。
+func (n *exprNot) Build(d dialect.Dialect, offset int) (string, []any) {
+	s, a := n.e.Build(d, offset)
+	if s == "" {
+		return "", nil
+	}
+	return "NOT (" + s + ")", a
+}
+
+// Not 对条件取反。
+func Not(e Expr) Expr { return &exprNot{e: e} }
+
+// exprExists 是 EXISTS 子查询。
+type exprExists struct {
+	sql  string
+	args []any
+	not  bool
+}
+
+// Build 渲染 EXISTS。
+func (e *exprExists) Build(dialect.Dialect, int) (string, []any) {
+	op := "EXISTS"
+	if e.not {
+		op = "NOT EXISTS"
+	}
+	return fmt.Sprintf("%s (%s)", op, e.sql), e.args
+}
+
+// Exists 构造 EXISTS 子查询条件。
+func Exists(sql string, args ...any) Expr { return &exprExists{sql: sql, args: args} }
+
+// NotExists 构造 NOT EXISTS 子查询条件。
+func NotExists(sql string, args ...any) Expr { return &exprExists{sql: sql, args: args, not: true} }

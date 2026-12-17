@@ -1,6 +1,6 @@
 module gitee.com/gbatis/gbatis/v2
 
-go 1.21
+go 1.24
 
 require modernc.org/sqlite v1.34.5
 

@@ -27,24 +27,26 @@ type FieldMeta struct {
 	UniqueIndex    bool
 	HasIndex       bool
 	Unique         bool
-	Version        bool // 乐观锁字段（对应 Java @Version）
-	Transient      bool // 不参与映射（对应 Java @Transient）
+	Version        bool        // 乐观锁字段（对应 Java @Version）
+	Transient      bool        // 不参与映射（对应 Java @Transient）
+	TypeHandler    TypeHandler // 自定义类型转换器（对应 Java @TypeHandler）
 	Comment        string
 	Tags           []string
 }
 
 // ModelMeta 描述一个实体的完整元数据。
 type ModelMeta struct {
-	Type              reflect.Type
-	Table             string
-	Fields            []*FieldMeta
-	byColumn          map[string]*FieldMeta
-	byName            map[string]*FieldMeta
-	PrimaryKeys       []*FieldMeta
-	Relations         []Relation
-	HasAutoCreateTime bool
-	HasAutoUpdateTime bool
-	HasSoftDelete     bool
+	Type               reflect.Type
+	Table              string
+	Fields             []*FieldMeta
+	byColumn           map[string]*FieldMeta
+	byName             map[string]*FieldMeta
+	PrimaryKeys        []*FieldMeta
+	Relations          []Relation
+	HasAutoCreateTime  bool
+	HasAutoUpdateTime  bool
+	HasSoftDelete      bool
+	unresolvedHandlers []string
 }
 
 // Field 按列名查找字段元数据。
@@ -85,6 +87,10 @@ func MetaOf(model any) (*ModelMeta, error) {
 	meta, err := parseModel(t, model)
 	if err != nil {
 		return nil, err
+	}
+	if len(meta.unresolvedHandlers) > 0 {
+		return nil, fmt.Errorf("gbatis: 实体 %s 引用了未注册的 typeHandler: %s",
+			t.Name(), strings.Join(meta.unresolvedHandlers, ", "))
 	}
 	actual, _ := metaRegistry.LoadOrStore(t, meta)
 	return actual.(*ModelMeta), nil
@@ -196,6 +202,15 @@ func collectFields(t reflect.Type, meta *ModelMeta) {
 		}
 		if v, ok := opts["comment"]; ok {
 			f.Comment = v
+		}
+		if name, ok := opts["typeHandler"]; ok && name != "" {
+			h, found := GetTypeHandler(name)
+			if !found {
+				// 未注册的转换器：记录下来，在 MetaOf 阶段统一报错
+				meta.unresolvedHandlers = append(meta.unresolvedHandlers,
+					fmt.Sprintf("%s.%s: %s", t.Name(), sf.Name, name))
+			}
+			f.TypeHandler = h
 		}
 
 		if f.Transient {

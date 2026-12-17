@@ -42,6 +42,15 @@ func assignRow(dest any, meta *ModelMeta, cols []string, values []any) error {
 		if !ok {
 			continue // 查询列与实体字段不匹配时忽略
 		}
+		// 自定义类型转换器优先
+		if meta != nil {
+			if fm := meta.Field(col); fm != nil && fm.TypeHandler != nil {
+				if err := fm.TypeHandler.FromDB(val, field); err != nil {
+					return fmt.Errorf("gbatis: 列 %s 转换失败: %w", col, err)
+				}
+				continue
+			}
+		}
 		if err := setFieldValue(field, val); err != nil {
 			return fmt.Errorf("gbatis: 赋值列 %s 失败: %w", col, err)
 		}

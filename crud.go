@@ -61,9 +61,17 @@ func Insert(ctx Context, exec Executor, d Dialect, entity any) (int64, error) {
 			args = append(args, nil)
 			continue
 		}
+		v := derefValue(val)
+		if f.TypeHandler != nil {
+			converted, err := f.TypeHandler.ToDB(v)
+			if err != nil {
+				return 0, fmt.Errorf("gbatis: 字段 %s 转换失败: %w", f.Name, err)
+			}
+			v = converted
+		}
 		cols = append(cols, d.Quote(f.Column))
 		placeholders = append(placeholders, d.Placeholder(len(args)+1))
-		args = append(args, derefValue(val))
+		args = append(args, v)
 	}
 
 	if len(cols) == 0 {
@@ -174,8 +182,16 @@ func Update(ctx Context, exec Executor, d Dialect, entity any) (int64, error) {
 		if f.AutoUpdateTime {
 			fv.Set(reflect.ValueOf(now))
 		}
+		v := derefValue(fv)
+		if f.TypeHandler != nil {
+			converted, err := f.TypeHandler.ToDB(v)
+			if err != nil {
+				return 0, fmt.Errorf("gbatis: 字段 %s 转换失败: %w", f.Name, err)
+			}
+			v = converted
+		}
 		sets = append(sets, fmt.Sprintf("%s = %s", d.Quote(f.Column), d.Placeholder(len(setArgs)+1)))
-		setArgs = append(setArgs, derefValue(fv))
+		setArgs = append(setArgs, v)
 	}
 
 	if len(sets) == 0 {

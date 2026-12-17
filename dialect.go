@@ -22,6 +22,8 @@ type Dialect interface {
 	ColumnType(f *FieldMeta) string
 	// SupportsReturning 判断是否支持 RETURNING 子句。
 	SupportsReturning() bool
+	// MaxParams 返回单条语句允许的最大占位符数量（批量写入拆批用）。
+	MaxParams() int
 }
 
 // MySQLDialect 是 MySQL 5.7+ / 8.x 方言。
@@ -66,6 +68,9 @@ func (MySQLDialect) ColumnType(f *FieldMeta) string {
 // SupportsReturning 不支持 RETURNING。
 func (MySQLDialect) SupportsReturning() bool { return false }
 
+// MaxParams 返回 900（MySQL 预处理语句的安全上限）。
+func (MySQLDialect) MaxParams() int { return 900 }
+
 // PostgresDialect 是 PostgreSQL 方言。
 type PostgresDialect struct{}
 
@@ -109,6 +114,9 @@ func (PostgresDialect) ColumnType(f *FieldMeta) string {
 // SupportsReturning 支持 RETURNING。
 func (PostgresDialect) SupportsReturning() bool { return true }
 
+// MaxParams 返回 65535（PostgreSQL 的协议上限）。
+func (PostgresDialect) MaxParams() int { return 65535 }
+
 // SQLiteDialect 是 SQLite 方言。
 type SQLiteDialect struct{}
 
@@ -151,6 +159,9 @@ func (SQLiteDialect) ColumnType(f *FieldMeta) string {
 
 // SupportsReturning 支持 RETURNING（3.35+）。
 func (SQLiteDialect) SupportsReturning() bool { return true }
+
+// MaxParams 返回 999（SQLITE_MAX_VARIABLE_NUMBER 默认值）。
+func (SQLiteDialect) MaxParams() int { return 999 }
 
 // columnTypeFor 按 Go 基础类型名映射列类型，size 用于字符串长度。
 func columnTypeFor(f *FieldMeta, mapping map[string]string) string {

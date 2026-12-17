@@ -272,6 +272,53 @@ gbatis.Insert(ctx, engine, d, user)
 // → users.company_id 自动写入 company.ID
 ```
 
+## ⚡ 批量操作
+
+批量写入按**数据库参数上限自动拆批**（MySQL 900 / PostgreSQL 65535 / SQLite 999）：
+
+```go
+// 批量插入（多值 INSERT，超限自动拆成多条语句）
+affected, err := gbatis.BatchInsert(ctx, engine, d, &users)
+
+// 批量更新（按主键，自动包事务）
+err = gbatis.BatchUpdate(ctx, engine, d, &users)
+
+// 批量删除（按主键，自动包事务）
+err = gbatis.BatchDeleteBy(ctx, engine, d, &users)
+```
+
+> ⚠️ 批量插入**不回填自增主键**（多值 INSERT 无法逐行取回自增 ID），
+> 需要主键时请在插入后按业务键查回，或使用自增主键之外的显式主键。
+
+## 🔐 TypeHandler（自定义类型转换）
+
+对齐 MyBatis-Plus 的 `typeHandler` 机制：字段用 `typeHandler:xxx` 指定转换器名，转换器全局注册。
+
+```go
+type User struct {
+	ID     uint         `gbatis:"column:id;primaryKey;autoIncrement"`
+	Attrs  UserAttrs    `gbatis:"column:attrs;typeHandler:json"`   // 结构体 ↔ JSON
+	Token  string       `gbatis:"column:token;typeHandler:aes"`    // 字段级加密
+	Avatar []byte       `gbatis:"column:avatar;typeHandler:base64"`
+}
+```
+
+内置转换器：`json`（结构体/切片 ↔ JSON 文本）、`base64`、`hex`。
+加密转换器需自行注册并保管密钥：
+
+```go
+gbatis.RegisterTypeHandler("aes", gbatis.NewAESHandler("你的密钥"))
+```
+
+自定义转换器实现 `TypeHandler` 接口：
+
+```go
+type TypeHandler interface {
+    ToDB(src any) (any, error)              // Go 值 → 数据库值
+    FromDB(src any, dest reflect.Value) error // 数据库值 → Go 值
+}
+```
+
 ## 📋 查询能力
 
 ```go
@@ -319,6 +366,8 @@ gbatis.UpdateWhere(ctx, engine, dialect, "users", map[string]any{"status": 2}, e
 | **表结构迁移** | 按实体元数据生成建表 DDL、`AddColumn` / `DropColumn` / `TableExists` |
 | **关联查询** | 一对一 / 一对多 / 多对一 / 多对多，`Preload` 预加载（两次查询，无笛卡尔积）+ 嵌套预加载 |
 | **关联赋值** | `belongsTo` 关联在插入/更新时自动回填外键 |
+| **批量操作** | `BatchInsert` / `BatchUpdate` / `BatchDeleteBy`，按数据库参数上限自动拆批 |
+| **TypeHandler** | 自定义类型转换：内置 JSON / Base64 / Hex，可注册 AES-GCM 字段级加密 |
 
 ## 🧩 与旧版（v1）的关系
 
@@ -360,6 +409,8 @@ gbatis/
 ├── mapper.go      结果映射与类型转换
 ├── migrator.go    表结构迁移
 ├── features.go    软删除、乐观锁、自动填充
+├── batch.go       批量插入/更新/删除（按参数上限拆批）
+├── typehandler.go TypeHandler 机制：JSON / Base64 / Hex / AES-GCM
 ├── relation.go    关联元数据：一对一/一对多/多对一/多对多
 ├── preload.go     关联预加载（含嵌套）
 ├── relationsave.go 关联赋值自动写外键

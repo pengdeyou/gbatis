@@ -95,7 +95,7 @@ import (
 	"context"
 	"log"
 
-	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/v2"
 )
 
 func main() {

@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"gitee.com/gbatis/gbatis"
+	"gitee.com/gbatis/gbatis/v2"
 
 	_ "modernc.org/sqlite" // 纯 Go SQLite 驱动（演示用，MySQL/PG 请换对应驱动）
 )

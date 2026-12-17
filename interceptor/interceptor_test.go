@@ -133,6 +133,26 @@ func TestInterceptor_BlockAttack(t *testing.T) {
 	}
 }
 
+func TestInterceptor_BlockAttackWithTenant(t *testing.T) {
+	// 回归：多租户拦截器会给 UPDATE 追加 WHERE，
+	// 全表防护必须依据原始 SQL 判断，否则真正的全表更新会被放行
+	ctx := context.Background()
+	ti := interceptor.NewTenantInterceptor(interceptor.Tenant{Column: "tenant_id", Value: 1})
+	e := newEngine(t, ti, interceptor.NewBlockAttackInterceptor())
+
+	_, err := gbatis.UpdateWhere(ctx, e, e.Dialect(), "users",
+		map[string]any{"name": "x"})
+	if err == nil {
+		t.Error("多租户场景下全表更新仍应被拒绝")
+	}
+
+	// 带条件的更新应放行
+	if _, err := gbatis.UpdateWhere(ctx, e, e.Dialect(), "users",
+		map[string]any{"name": "x"}, gbatis.Eq("id", 1)); err != nil {
+		t.Errorf("带条件的更新应放行: %v", err)
+	}
+}
+
 func TestInterceptor_DynamicTable(t *testing.T) {
 	ctx := context.Background()
 	di := interceptor.NewDynamicTableInterceptor(

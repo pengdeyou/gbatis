@@ -137,12 +137,18 @@ type BlockAttackInterceptor struct{}
 func NewBlockAttackInterceptor() *BlockAttackInterceptor { return &BlockAttackInterceptor{} }
 
 // Intercept 检查是否全表操作。
+//
+// 判断依据是**原始 SQL**（拦截链执行前），避免被其它拦截器追加的 WHERE 掩盖。
 func (b *BlockAttackInterceptor) Intercept(ctx context.Context, c *Context) error {
-	upper := strings.ToUpper(strings.TrimSpace(c.SQL))
+	target := c.SQL
+	if c.OriginalSQL != "" {
+		target = c.OriginalSQL
+	}
+	upper := strings.ToUpper(strings.TrimSpace(target))
 	isUpdate := strings.HasPrefix(upper, "UPDATE")
 	isDelete := strings.HasPrefix(upper, "DELETE")
-	if (isUpdate || isDelete) && !HasWhere(c.SQL) {
-		return fmt.Errorf("gbatis: 拒绝执行全表操作（缺少 WHERE 条件）: %s", c.SQL)
+	if (isUpdate || isDelete) && !HasWhere(target) {
+		return fmt.Errorf("gbatis: 拒绝执行全表操作（缺少 WHERE 条件）: %s", target)
 	}
 	return nil
 }

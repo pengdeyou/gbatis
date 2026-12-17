@@ -49,6 +49,11 @@ type Context struct {
 	EntityType string
 	// Dialect 当前方言（供分页等拦截器渲染子句）。
 	Dialect dialect.Dialect
+	// OriginalSQL 拦截链执行前的原始 SQL（未被任何拦截器改写）。
+	//
+	// 全表操作防护必须依据它判断：多租户拦截器会给 UPDATE 追加 WHERE 条件，
+	// 若按改写后的 SQL 判断，会把真正的全表更新误判为「带条件」而放行。
+	OriginalSQL string
 }
 
 // Interceptor 是 SQL 拦截器。
@@ -90,6 +95,9 @@ func (c *Chain) Len() int { return len(c.items) }
 
 // Intercept 依次执行拦截器。
 func (c *Chain) Intercept(ctx context.Context, c2 *Context) error {
+	if c2.OriginalSQL == "" {
+		c2.OriginalSQL = c2.SQL
+	}
 	for _, it := range c.items {
 		if it == nil {
 			continue

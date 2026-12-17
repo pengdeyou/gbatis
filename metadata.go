@@ -28,6 +28,7 @@ type FieldMeta struct {
 	HasIndex       bool
 	Unique         bool
 	Version        bool        // 乐观锁字段（对应 Java @Version）
+	Snowflake      bool        // 主键由雪花算法生成
 	Transient      bool        // 不参与映射（对应 Java @Transient）
 	TypeHandler    TypeHandler // 自定义类型转换器（对应 Java @TypeHandler）
 	Comment        string
@@ -178,6 +179,9 @@ func collectFields(t reflect.Type, meta *ModelMeta) {
 				f.SoftDelete = true
 			case "version": // @Version 乐观锁
 				f.Version = true
+			case "snowflake", "snowFlake", "snowflakeId": // 雪花 ID 主键
+				f.Snowflake = true
+				f.PrimaryKey = true
 			case "notNull", "not_null": // @NotNull
 				f.Nullable = false
 			case "null", "nullable":

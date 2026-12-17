@@ -93,3 +93,13 @@ func assignForeignKey(dst, src reflect.Value) {
 		}
 	}
 }
+
+// assignSnowflakeID 把雪花 ID 写入主键字段（支持 int64 / uint64 等整型）。
+func assignSnowflakeID(dst reflect.Value, id int64) {
+	switch dst.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		dst.SetInt(id)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		dst.SetUint(uint64(id))
+	}
+}

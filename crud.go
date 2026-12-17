@@ -15,6 +15,7 @@ func Insert(ctx Context, exec Executor, d Dialect, entity any) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
+	defer invalidateTable(exec, meta.Table)
 	rv := reflect.ValueOf(entity)
 	for rv.Kind() == reflect.Ptr {
 		if rv.IsNil() {
@@ -36,6 +37,12 @@ func Insert(ctx Context, exec Executor, d Dialect, entity any) (int64, error) {
 	for _, f := range meta.Fields {
 		if f.AutoIncrement && f.PrimaryKey {
 			continue // 自增主键不参与插入
+		}
+		if f.Snowflake && f.PrimaryKey {
+			// 雪花主键：零值时自动生成（支持 int64 / uint64）
+			if fv := rv.FieldByName(f.Name); fv.IsValid() && fv.CanSet() && isZeroValue(fv) {
+				assignSnowflakeID(fv, DefaultSnowflake().NextID())
+			}
 		}
 		val := rv.FieldByName(f.Name)
 		if !val.IsValid() {
@@ -147,6 +154,7 @@ func Update(ctx Context, exec Executor, d Dialect, entity any) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
+	defer invalidateTable(exec, meta.Table)
 	if len(meta.PrimaryKeys) == 0 {
 		return 0, fmt.Errorf("gbatis: 实体 %s 没有主键，无法更新", meta.Type.Name())
 	}
@@ -218,6 +226,7 @@ func DeleteBy(ctx Context, exec Executor, d Dialect, entity any) (int64, error) 
 	if err != nil {
 		return 0, err
 	}
+	defer invalidateTable(exec, meta.Table)
 	if len(meta.PrimaryKeys) == 0 {
 		return 0, fmt.Errorf("gbatis: 实体 %s 没有主键，无法删除", meta.Type.Name())
 	}
@@ -246,6 +255,7 @@ func DeleteBy(ctx Context, exec Executor, d Dialect, entity any) (int64, error) 
 
 // DeleteWhere 按条件删除，返回受影响行数。
 func DeleteWhere(ctx Context, exec Executor, d Dialect, table string, exprs ...Expr) (int64, error) {
+	defer invalidateTable(exec, table)
 	sql, args, err := buildWhere(d, exprs)
 	if err != nil {
 		return 0, err
@@ -268,6 +278,7 @@ func DeleteWhere(ctx Context, exec Executor, d Dialect, table string, exprs ...E
 //	    map[string]any{"status": 2},
 //	    gbatis.Eq("status", 1))
 func UpdateWhere(ctx Context, exec Executor, d Dialect, table string, values map[string]any, exprs ...Expr) (int64, error) {
+	defer invalidateTable(exec, table)
 	if len(values) == 0 {
 		return 0, fmt.Errorf("gbatis: 没有待更新的字段")
 	}
@@ -360,6 +371,14 @@ func buildWhere(d Dialect, exprs []Expr) (string, []any, error) {
 		return parts[0], args, nil
 	}
 	return "(" + strings.Join(parts, " AND ") + ")", args, nil
+}
+
+// invalidateTable 写入操作后清空该表的二级缓存。
+// 只在执行器是 Engine 时生效（事务内的写入在提交时统一失效更安全）。
+func invalidateTable(exec Executor, table string) {
+	if e, ok := exec.(*Engine); ok {
+		e.invalidateTable(table)
+	}
 }
 
 // derefValue 解引用指针字段。

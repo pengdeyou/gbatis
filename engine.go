@@ -23,6 +23,10 @@ type Config struct {
 	Logger Logger
 	// Clock 可注入的时钟，便于测试。
 	Clock func() time.Time
+	// Cache 二级缓存（跨 Session 共享），nil 表示不启用。
+	Cache Cache
+	// CacheTTL 二级缓存过期时间，0 表示不过期。
+	CacheTTL time.Duration
 }
 
 // Logger 是引擎日志接口。
@@ -48,6 +52,10 @@ type Engine struct {
 	dialect Dialect
 	cfg     Config
 	mu      sync.RWMutex
+	// cache 二级缓存（命名空间组织，写入整表失效）
+	cache *NamespaceCache
+	// cacheTTL 二级缓存过期时间
+	cacheTTL time.Duration
 }
 
 // Open 按数据源字符串打开引擎。
@@ -75,7 +83,11 @@ func Open(driverName, dsn string, opts ...Option) (*Engine, error) {
 	if dialect == nil {
 		dialect = DialectFor(driverName)
 	}
-	return &Engine{db: db, dialect: dialect, cfg: cfg}, nil
+	e := &Engine{db: db, dialect: dialect, cfg: cfg, cacheTTL: cfg.CacheTTL}
+	if cfg.Cache != nil {
+		e.cache = NewNamespaceCache(cfg.Cache)
+	}
+	return e, nil
 }
 
 // NewEngine 用已有 *sql.DB 构造引擎。
@@ -87,7 +99,11 @@ func NewEngine(db *sql.DB, dialect Dialect, opts ...Option) *Engine {
 	if cfg.Dialect == nil {
 		cfg.Dialect = MySQLDialect{}
 	}
-	return &Engine{db: db, dialect: cfg.Dialect, cfg: cfg}
+	e := &Engine{db: db, dialect: cfg.Dialect, cfg: cfg, cacheTTL: cfg.CacheTTL}
+	if cfg.Cache != nil {
+		e.cache = NewNamespaceCache(cfg.Cache)
+	}
+	return e
 }
 
 // Option 是引擎配置选项。
@@ -111,6 +127,12 @@ func WithLogger(l Logger) Option { return func(c *Config) { c.Logger = l } }
 // WithClock 注入时钟，便于测试时间戳字段。
 func WithClock(fn func() time.Time) Option { return func(c *Config) { c.Clock = fn } }
 
+// WithCache 启用二级缓存。
+func WithCache(c Cache) Option { return func(cfg *Config) { cfg.Cache = c } }
+
+// WithCacheTTL 设置二级缓存过期时间。
+func WithCacheTTL(d time.Duration) Option { return func(cfg *Config) { cfg.CacheTTL = d } }
+
 // DialectFor 按驱动名推断方言。
 func DialectFor(driverName string) Dialect {
 	switch driverName {
@@ -131,6 +153,23 @@ func (e *Engine) Dialect() Dialect { return e.dialect }
 
 // Close 关闭连接池。
 func (e *Engine) Close() error { return e.db.Close() }
+
+// Cache 返回二级缓存，未启用时返回 nil。
+func (e *Engine) Cache() *NamespaceCache { return e.cache }
+
+// ClearCache 清空二级缓存。
+func (e *Engine) ClearCache() {
+	if e.cache != nil {
+		e.cache.Clear()
+	}
+}
+
+// invalidateTable 写入操作后清空该表的二级缓存（整表失效）。
+func (e *Engine) invalidateTable(table string) {
+	if e.cache != nil {
+		e.cache.ClearTable(table)
+	}
+}
 
 // Ping 探活。
 func (e *Engine) Ping(ctx context.Context) error { return e.db.PingContext(ctx) }

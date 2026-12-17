@@ -30,12 +30,45 @@ type MetaHandler interface {
 	UpdateFill(ctx context.Context, meta *metadata.ModelMeta, entity any) error
 }
 
+// FieldMetaHandler 是按字段粒度回调的 MetaHandler。
+//
+// 实现该接口后，框架会逐个调用声明了 fill 策略的字段，
+// handler 只需按字段名判断要填什么 —— 与 MyBatis-Plus 的
+// strictInsertFill / strictUpdateFill 语义一致。
+type FieldMetaHandler interface {
+	MetaHandler
+	// FieldInsertFill 插入时填充单个字段（仅对 fill 含 insert 的字段调用）。
+	FieldInsertFill(ctx context.Context, meta *metadata.ModelMeta, field *metadata.FieldMeta, entity any) error
+	// FieldUpdateFill 更新时填充单个字段（仅对 fill 含 update 的字段调用）。
+	FieldUpdateFill(ctx context.Context, meta *metadata.ModelMeta, field *metadata.FieldMeta, entity any) error
+}
+
 // MetaHandlerFunc 是以函数实现的 MetaHandler。
 type MetaHandlerFunc struct {
-	// InsertFill 插入前填充逻辑。
+	// InsertFillFunc 插入前填充逻辑。
 	InsertFillFunc func(ctx context.Context, meta *metadata.ModelMeta, entity any) error
-	// UpdateFill 更新前填充逻辑。
+	// UpdateFillFunc 更新前填充逻辑。
 	UpdateFillFunc func(ctx context.Context, meta *metadata.ModelMeta, entity any) error
+	// FieldInsertFillFunc 插入时按字段填充逻辑（可选）。
+	FieldInsertFillFunc func(ctx context.Context, meta *metadata.ModelMeta, field *metadata.FieldMeta, entity any) error
+	// FieldUpdateFillFunc 更新时按字段填充逻辑（可选）。
+	FieldUpdateFillFunc func(ctx context.Context, meta *metadata.ModelMeta, field *metadata.FieldMeta, entity any) error
+}
+
+// FieldInsertFill 调用 FieldInsertFillFunc。
+func (h MetaHandlerFunc) FieldInsertFill(ctx context.Context, meta *metadata.ModelMeta, field *metadata.FieldMeta, entity any) error {
+	if h.FieldInsertFillFunc == nil {
+		return nil
+	}
+	return h.FieldInsertFillFunc(ctx, meta, field, entity)
+}
+
+// FieldUpdateFill 调用 FieldUpdateFillFunc。
+func (h MetaHandlerFunc) FieldUpdateFill(ctx context.Context, meta *metadata.ModelMeta, field *metadata.FieldMeta, entity any) error {
+	if h.FieldUpdateFillFunc == nil {
+		return nil
+	}
+	return h.FieldUpdateFillFunc(ctx, meta, field, entity)
 }
 
 // InsertFill 调用 InsertFillFunc。
@@ -72,17 +105,44 @@ func GetMetaHandler() MetaHandler {
 }
 
 // ApplyInsertFill 调用全局 MetaHandler 的插入填充逻辑。
+//
+// 若 handler 实现了 FieldMetaHandler，则先逐字段回调
+// （仅对声明了 fill:insert / fill:insert_update 的字段），
+// 再调用整体的 InsertFill。
 func ApplyInsertFill(ctx context.Context, meta *metadata.ModelMeta, entity any) error {
 	if !globalMetaHandlerOnce || globalMetaHandler == nil {
 		return nil
+	}
+	if fh, ok := globalMetaHandler.(FieldMetaHandler); ok {
+		for _, f := range meta.Fields {
+			if f.FillStrategy != metadata.FillInsert && f.FillStrategy != metadata.FillInsertUpdate {
+				continue
+			}
+			if err := fh.FieldInsertFill(ctx, meta, f, entity); err != nil {
+				return err
+			}
+		}
 	}
 	return globalMetaHandler.InsertFill(ctx, meta, entity)
 }
 
 // ApplyUpdateFill 调用全局 MetaHandler 的更新填充逻辑。
+//
+// 若 handler 实现了 FieldMetaHandler，则先逐字段回调
+// （仅对声明了 fill:update / fill:insert_update 的字段）。
 func ApplyUpdateFill(ctx context.Context, meta *metadata.ModelMeta, entity any) error {
 	if !globalMetaHandlerOnce || globalMetaHandler == nil {
 		return nil
+	}
+	if fh, ok := globalMetaHandler.(FieldMetaHandler); ok {
+		for _, f := range meta.Fields {
+			if f.FillStrategy != metadata.FillUpdate && f.FillStrategy != metadata.FillInsertUpdate {
+				continue
+			}
+			if err := fh.FieldUpdateFill(ctx, meta, f, entity); err != nil {
+				return err
+			}
+		}
 	}
 	return globalMetaHandler.UpdateFill(ctx, meta, entity)
 }

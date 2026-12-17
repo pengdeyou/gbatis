@@ -463,6 +463,67 @@ gbatis.NewQuery[User]().WithoutLogicDelete().Find(ctx, engine) // 查已删除�
 
 Service 层对应 `RemoveLogic` / `RemoveLogicBy` / `Restore` / `RemovePhysical`。
 
+## 📐 字段策略（对齐 MyBatis-Plus @TableField）
+
+### 自动填充策略（fill）
+
+```go
+type User struct {
+	CreatedBy string `gbatis:"column:created_by;fill:insert"`        // 仅插入时填充
+	UpdatedBy string `gbatis:"column:updated_by;fill:update"`        // 仅更新时填充
+	Operator  string `gbatis:"column:operator;fill:insert_update"`   // 插入与更新都填充
+}
+```
+
+配合 MetaHandler 的**逐字段回调**：
+
+```go
+gbatis.SetMetaHandler(gbatis.MetaHandlerFunc{
+	FieldInsertFillFunc: func(ctx context.Context, meta *gbatis.ModelMeta, f *gbatis.FieldMeta, entity any) error {
+		if f.Name == "CreatedBy" {
+			return gbatis.FillField(entity, f.Column, currentUser)
+		}
+		return nil
+	},
+})
+```
+
+### 写入策略（updateStrategy / insertStrategy）
+
+```go
+type User struct {
+	Remark   string `gbatis:"column:remark;updateStrategy:not_null"`  // 零值不更新
+	Nickname string `gbatis:"column:nickname;insertStrategy:not_null"` // 零值不插入（写 NULL）
+}
+```
+
+> **与 MyBatis-Plus 的差异**：MP 默认 `not_null`（零值不写入），
+> gbatis 保留「总是写入」的历史行为以避免升级即破坏 —— 需要零值不写入时**显式声明**。
+> 声明 `insertStrategy:not_null` 的列，建表时**自动不加 NOT NULL**（否则插 NULL 必然冲突）。
+
+## 🔐 加密字段的盲索引查询
+
+密文无法直接用 WHERE 精确匹配。盲索引方案：把 HMAC-SHA256 摘要存到同表的哈希列。
+
+```go
+type User struct {
+	Token     string `gbatis:"column:token;typeHandler:aes"`          // 密文列
+	TokenHash string `gbatis:"column:token_hash;typeHandler:blind:token"` // 盲索引（基于 token 字段）
+}
+
+gbatis.RegisterTypeHandler("aes", gbatis.NewAESHandler("加密密钥"))
+gbatis.RegisterTypeHandler("blind", gbatis.NewBlindIndexHandler("索引密钥", "aes"))
+
+// 查询
+hash := gbatis.BlindIndex("aes", "索引密钥", "明文")
+users, _ := gbatis.FindBy[User](ctx, e, d, gbatis.Eq("token_hash", hash))
+```
+
+- `typeHandler:blind:token` 中的 `token` 是**源字段**（Go 字段名或列名都认），
+  哈希列的值由该字段的明文算出
+- 摘要用 **HMAC-SHA256 带密钥**，避免彩虹表攻击
+- 盲索引是**确定性**的（相同明文恒得相同摘要），才能用于等值查询
+
 ## 🔌 拦截器链（MyBatis-Plus InnerInterceptor 体系）
 
 拦截器在 SQL 执行前统一改写 SQL 与参数，按注册顺序链式生效（前一���的输出是后一个的输入）。
@@ -574,6 +635,8 @@ gbatis.UpdateWhere(ctx, engine, dialect, "users", map[string]any{"status": 2}, e
 | **批量保存** | `SaveOrUpdateBatch`：主键为空走 INSERT，已存在走 UPDATE |
 | **多数据源** | `MultiEngine`：读写分离、从库轮询、`WithDataSource` 动态指定 |
 | **count 优化** | 分页统计自动剥离 ORDER BY、简单查询直接 `COUNT(*)`（对齐 MP optimizeCountSql） |
+| **字段策略** | `fill` 填充策略、`updateStrategy` / `insertStrategy` 写入策略（对齐 MP @TableField） |
+| **盲索引** | 加密字段的 HMAC 摘要列，可被 WHERE 精确命中 |
 
 ## 🧩 与旧版（v1）的关系
 

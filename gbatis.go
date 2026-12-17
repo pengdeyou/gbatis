@@ -66,6 +66,34 @@ type Relation = metadata.Relation
 // RelationKind 描述关联类型。
 type RelationKind = metadata.RelationKind
 
+// FillStrategy 是自动填充策略（对应 @TableField(fill=...)）。
+type FillStrategy = metadata.FillStrategy
+
+// UpdateStrategy 是字段写入策略（对应 @TableField(updateStrategy=...)）。
+type UpdateStrategy = metadata.UpdateStrategy
+
+// 填充策略常量。
+const (
+	// FillNone 不自动填充。
+	FillNone = metadata.FillNone
+	// FillInsert 仅插入时填充。
+	FillInsert = metadata.FillInsert
+	// FillUpdate 仅更新时填充。
+	FillUpdate = metadata.FillUpdate
+	// FillInsertUpdate 插入与更新都填充。
+	FillInsertUpdate = metadata.FillInsertUpdate
+)
+
+// 写入策略常量。
+const (
+	// StrategyNotNull 零值不参与写入（需显式声明才生效）。
+	StrategyNotNull = metadata.StrategyNotNull
+	// StrategyIgnored 零值也参与写入。
+	StrategyIgnored = metadata.StrategyIgnored
+	// StrategyAlways 总是写入。
+	StrategyAlways = metadata.StrategyAlways
+)
+
 // 关联类型常量。
 const (
 	// HasMany 一对多：外键在目标表。
@@ -105,12 +133,26 @@ type (
 	JSONHandler = typehandler.JSONHandler
 	// Base64Handler 把字节与 Base64 字符串互转。
 	Base64Handler = typehandler.Base64Handler
+	// BlindIndexHandler 加密字段的盲索引处理器。
+	BlindIndexHandler = typehandler.BlindIndexHandler
 	// AESHandler 用 AES-GCM 做字段级加密。
 	AESHandler = typehandler.AESHandler
 )
 
 // NewAESHandler 创建 AES 加密处理器。
 func NewAESHandler(passphrase string) *AESHandler { return typehandler.NewAESHandler(passphrase) }
+
+// NewBlindIndexHandler 创建盲索引处理器。
+func NewBlindIndexHandler(secret, prefix string) *BlindIndexHandler {
+	return typehandler.NewBlindIndexHandler(secret, prefix)
+}
+
+// BlindIndex 计算加密字段的盲索引值（用于 WHERE 精确匹配加密字段）。
+//
+//	gbatis.Eq("token_hash", gbatis.BlindIndex("aes", "my-secret", "明文"))
+func BlindIndex(handlerName, secret, plain string) string {
+	return typehandler.BlindIndex(handlerName, secret, plain)
+}
 
 // ---------- 表达式 ----------
 

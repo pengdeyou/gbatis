@@ -112,7 +112,10 @@ func (m *Migrator) buildColumnDef(f *metadata.FieldMeta, d dialect.Dialect) stri
 
 	// 唯一索引列不允许声明 NOT NULL：多条记录的默认空值会互相冲突，
 	// 插入时零值统一写 NULL（见 Insert 的处理）。
-	if !f.Nullable && !f.UniqueIndex && !f.Unique {
+	//
+	// 声明了 insertStrategy:not_null 的列同样不加 NOT NULL：
+	// 该策略的含义就是「零值不写入」，列必须允许 NULL 才不冲突。
+	if !f.Nullable && !f.UniqueIndex && !f.Unique && f.InsertStrategy != metadata.StrategyNotNull {
 		b.WriteString(" NOT NULL")
 	}
 	if f.HasDefault && !f.AutoIncrement {

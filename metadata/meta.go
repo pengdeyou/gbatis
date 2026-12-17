@@ -30,8 +30,11 @@ type FieldMeta struct {
 	AutoCreateTime bool
 	AutoUpdateTime bool
 	SoftDelete     bool
-	DeleteValue    any // 逻辑删除的「已删除」值
-	NotDeleteValue any // 逻辑删除的「未删除」值
+	DeleteValue    any            // 逻辑删除的「已删除」值
+	NotDeleteValue any            // 逻辑删除的「未删除」值
+	FillStrategy   FillStrategy   // 自动填充策略（对应 @TableField(fill=...)）
+	UpdateStrategy UpdateStrategy // 更新策略（对应 @TableField(updateStrategy=...)）
+	InsertStrategy UpdateStrategy // 插入策略（对应 @TableField(insertStrategy=...)）
 	Size           int
 	HasSize        bool
 	Default        string
@@ -43,9 +46,39 @@ type FieldMeta struct {
 	Snowflake      bool        // 主键由雪花算法生成
 	Transient      bool        // 不参与映射（对应 Java @Transient）
 	TypeHandler    TypeHandler // 自定义类型转换器（对应 Java @TypeHandler）
+	HandlerParam   string      // 转换器参数（typeHandler:名字:参数 里的参数部分）
 	Comment        string
 	Tags           []string
 }
+
+// FillStrategy 是自动填充策略（对齐 MyBatis-Plus 的 @TableField(fill=...)）。
+type FillStrategy string
+
+const (
+	// FillNone 不自动填充。
+	FillNone FillStrategy = ""
+	// FillInsert 仅在插入时填充。
+	FillInsert FillStrategy = "insert"
+	// FillUpdate 仅在更新时填充。
+	FillUpdate FillStrategy = "update"
+	// FillInsertUpdate 插入与更新时都填充。
+	FillInsertUpdate FillStrategy = "insert_update"
+)
+
+// UpdateStrategy 是字段的写入策略（对齐 MyBatis-Plus 的 @TableField(updateStrategy=...)）。
+type UpdateStrategy string
+
+const (
+	// StrategyNotNull 零值不参与写入（不更新 / 不插入）。
+	//
+	// 需在字段上显式声明才生效（updateStrategy:not_null / insertStrategy:not_null）；
+	// 未声明时保持「总是写入」的历史行为。
+	StrategyNotNull UpdateStrategy = "not_null"
+	// StrategyIgnored 零值也参与写入（写入零值本身）。
+	StrategyIgnored UpdateStrategy = "ignored"
+	// StrategyAlways 总是写入。
+	StrategyAlways UpdateStrategy = "always"
+)
 
 // TypeHandler 负责自定义类型与数据库值之间的转换。
 //
@@ -56,6 +89,22 @@ type TypeHandler interface {
 	ToDB(src any) (any, error)
 	// FromDB 把数据库值转换成 Go 值并写入 dest。
 	FromDB(src any, dest reflect.Value) error
+}
+
+// EntityTypeHandler 是能访问实体上下文的 TypeHandler。
+//
+// 用于「一个字段的值依赖另一个字段」的场景，例如加密字段的盲索引：
+// 哈希列的值需要基于被加密字段的明文计算。
+//
+//	type User struct {
+//	    Token     string `gbatis:"column:token;typeHandler:aes"`
+//	    TokenHash string `gbatis:"column:token_hash;typeHandler:blind:token"`
+//	}
+type EntityTypeHandler interface {
+	// ToDBEntity 把实体中 param 指定的字段转换成数据库值。
+	//
+	// param 为字段 tag 里 typeHandler 的参数部分（可为空）。
+	ToDBEntity(src any, entity any, param string) (any, error)
 }
 
 // handlerRegistry 保存已注册的 TypeHandler。
@@ -209,6 +258,26 @@ func collectFields(t reflect.Type, meta *ModelMeta) {
 		} else if v, ok := opts["field"]; ok && v != "" {
 			f.Column = v
 		}
+		// 带值的选项（key:value 形式），不在 _tags 里，需在 flags 循环外单独读取
+		if v, ok := opts["fill"]; ok {
+			f.FillStrategy = FillStrategy(v)
+		}
+		if v, ok := opts["fillStrategy"]; ok {
+			f.FillStrategy = FillStrategy(v)
+		}
+		if v, ok := opts["updateStrategy"]; ok {
+			f.UpdateStrategy = UpdateStrategy(v)
+		}
+		if v, ok := opts["update_strategy"]; ok {
+			f.UpdateStrategy = UpdateStrategy(v)
+		}
+		if v, ok := opts["insertStrategy"]; ok {
+			f.InsertStrategy = UpdateStrategy(v)
+		}
+		if v, ok := opts["insert_strategy"]; ok {
+			f.InsertStrategy = UpdateStrategy(v)
+		}
+
 		for _, key := range tagFlags(opts) {
 			f.Tags = append(f.Tags, key)
 			switch key {
@@ -253,13 +322,19 @@ func collectFields(t reflect.Type, meta *ModelMeta) {
 			f.Comment = v
 		}
 		if name, ok := opts["typeHandler"]; ok && name != "" {
-			h, found := GetTypeHandler(name)
+			// 支持 typeHandler:名字 或 typeHandler:名字:参数
+			handlerName, param := name, ""
+			if idx := strings.Index(name, ":"); idx >= 0 {
+				handlerName, param = name[:idx], name[idx+1:]
+			}
+			h, found := GetTypeHandler(handlerName)
 			if !found {
 				// 未注册的转换器：记录下来，在 MetaOf 阶段统一报错
 				meta.unresolvedHandlers = append(meta.unresolvedHandlers,
-					fmt.Sprintf("%s.%s: %s", t.Name(), sf.Name, name))
+					fmt.Sprintf("%s.%s: %s", t.Name(), sf.Name, handlerName))
 			}
 			f.TypeHandler = h
+			f.HandlerParam = param
 		}
 
 		if f.Transient {

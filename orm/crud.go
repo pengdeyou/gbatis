@@ -78,6 +78,16 @@ func Insert(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity
 			args = append(args, nil)
 			continue
 		}
+		// 插入策略：声明 not_null 时零值写 NULL（列保留在 SQL 中）
+		//
+		// 注意不能「跳过该列」—— 列若是 NOT NULL，跳过会导致约束失败；
+		// 正确语义是插入 NULL 值。
+		if !shouldWriteOnInsert(f, val) {
+			cols = append(cols, d.Quote(f.Column))
+			placeholders = append(placeholders, d.Placeholder(len(args)+1))
+			args = append(args, nil)
+			continue
+		}
 		// 唯一索引列的零值写入 NULL，避免多条记录的默认空值互相冲突
 		// （与 Hibernate / MyBatis-Plus 的既有行为一致）。
 		if f.UniqueIndex && internal.IsZeroValue(val) {
@@ -88,9 +98,9 @@ func Insert(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity
 		}
 		v := internal.DerefValue(val)
 		if f.TypeHandler != nil {
-			converted, err := f.TypeHandler.ToDB(v)
+			converted, err := convertForDB(f, v, entity)
 			if err != nil {
-				return 0, fmt.Errorf("gbatis: 字段 %s 转换失败: %w", f.Name, err)
+				return 0, err
 			}
 			v = converted
 		}
@@ -216,11 +226,15 @@ func Update(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity
 		if f.AutoUpdateTime {
 			fv.Set(reflect.ValueOf(now))
 		}
+		// 更新策略：默认零值不更新（对齐 MyBatis-Plus 的 updateStrategy）
+		if !shouldWriteOnUpdate(f, fv) {
+			continue
+		}
 		v := internal.DerefValue(fv)
 		if f.TypeHandler != nil {
-			converted, err := f.TypeHandler.ToDB(v)
+			converted, err := convertForDB(f, v, entity)
 			if err != nil {
-				return 0, fmt.Errorf("gbatis: 字段 %s 转换失败: %w", f.Name, err)
+				return 0, err
 			}
 			v = converted
 		}
@@ -854,3 +868,53 @@ func AutoFill(entity any, now time.Time) error {
 
 // MetaOf 返回实体元数据（委托给 metadata 包）。
 func MetaOf(model any) (*metadata.ModelMeta, error) { return metadata.MetaOf(model) }
+
+// shouldWriteOnUpdate 判断字段在更新时是否参与 SET。
+//
+// 策略语义（对齐 MyBatis-Plus 的 @TableField(updateStrategy=...)）：
+//   - 未声明（默认）：总是更新，保持向后兼容
+//   - not_null：零值不更新
+//   - ignored / always：零值也更新
+//
+// 注意：默认与 MyBatis-Plus 不同。MP 默认 not_null（零值不更新），
+// 而 gbatis 保留「总是更新」的历史行为，避免升级即破坏现有代码；
+// 需要零值不更新时显式声明 updateStrategy:not_null。
+func shouldWriteOnUpdate(f *metadata.FieldMeta, fv reflect.Value) bool {
+	if f.UpdateStrategy == metadata.StrategyNotNull {
+		return !internal.IsZeroValue(fv)
+	}
+	return true
+}
+
+// shouldWriteOnInsert 判断字段在插入时是否参与 INSERT。
+//
+// 策略语义与更新一致（对齐 MyBatis-Plus 的 @TableField(insertStrategy=...)）：
+// 未声明时总是插入（保持向后兼容），声明 not_null 时零值不插入。
+func shouldWriteOnInsert(f *metadata.FieldMeta, fv reflect.Value) bool {
+	if f.InsertStrategy == metadata.StrategyNotNull {
+		return !internal.IsZeroValue(fv)
+	}
+	return true
+}
+
+// convertForDB 把字段值转换成可写入数据库的值。
+//
+// 若转换器实现了 EntityTypeHandler，则把整个实体传给它，
+// 以支持「一个字段依赖另一个字段」的场景（如加密字段的盲索引）。
+func convertForDB(f *metadata.FieldMeta, v any, entity any) (any, error) {
+	if f.TypeHandler == nil {
+		return v, nil
+	}
+	if eh, ok := f.TypeHandler.(metadata.EntityTypeHandler); ok {
+		converted, err := eh.ToDBEntity(v, entity, f.HandlerParam)
+		if err != nil {
+			return nil, fmt.Errorf("gbatis: 字段 %s 转换失败: %w", f.Name, err)
+		}
+		return converted, nil
+	}
+	converted, err := f.TypeHandler.ToDB(v)
+	if err != nil {
+		return nil, fmt.Errorf("gbatis: 字段 %s 转换失败: %w", f.Name, err)
+	}
+	return converted, nil
+}

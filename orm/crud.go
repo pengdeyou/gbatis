@@ -274,6 +274,37 @@ func DeleteBy(ctx context.Context, exec engine.Executor, d dialect.Dialect, enti
 		where = append(where, fmt.Sprintf("%s = %s", d.Quote(f.Column), d.Placeholder(len(args)+1)))
 		args = append(args, internal.DerefValue(fv))
 	}
+	// 实体含逻辑删除字段且开启了自动逻辑删除 → 转为 UPDATE
+	if metadata.AutoLogicDeleteEnabled() && meta.SoftDeleteField() != nil {
+		return DeleteLogicBy(ctx, exec, d, entity)
+	}
+	return deleteByPhysical(ctx, exec, d, entity)
+}
+
+// deleteByPhysical 按主键物理删除。
+func deleteByPhysical(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity any) (int64, error) {
+	meta, err := metadata.MetaOf(entity)
+	if err != nil {
+		return 0, err
+	}
+	defer invalidateTable(exec, meta.Table)
+	if len(meta.PrimaryKeys) == 0 {
+		return 0, fmt.Errorf("gbatis: 实体 %s 没有主键，无法删除", meta.Type.Name())
+	}
+	rv := reflect.ValueOf(entity)
+	for rv.Kind() == reflect.Ptr {
+		if rv.IsNil() {
+			return 0, fmt.Errorf("gbatis: 删除的实体不能为 nil")
+		}
+		rv = rv.Elem()
+	}
+	var where []string
+	var args []any
+	for _, f := range meta.PrimaryKeys {
+		fv := rv.FieldByName(f.Name)
+		where = append(where, fmt.Sprintf("%s = %s", d.Quote(f.Column), d.Placeholder(len(args)+1)))
+		args = append(args, internal.DerefValue(fv))
+	}
 	sql := fmt.Sprintf("DELETE FROM %s WHERE %s", d.Quote(meta.Table), strings.Join(where, " AND "))
 	sql, args, err = engine.ApplyInterceptorsIfSupported(ctx, exec, sql, args, interceptor.KindExec)
 	if err != nil {
@@ -289,6 +320,17 @@ func DeleteBy(ctx context.Context, exec engine.Executor, d dialect.Dialect, enti
 
 // DeleteWhere 按条件删除，返回受影响行数。
 func DeleteWhere(ctx context.Context, exec engine.Executor, d dialect.Dialect, table string, exprs ...expr.Expr) (int64, error) {
+	// 表含逻辑删除字段且开启了自动逻辑删除 → 转为 UPDATE
+	if metadata.AutoLogicDeleteEnabled() {
+		if meta, err := metadata.MetaOfByTable(table); err == nil && meta.SoftDeleteField() != nil {
+			return DeleteLogicWhere(ctx, exec, d, table, exprs...)
+		}
+	}
+	return deleteWherePhysical(ctx, exec, d, table, exprs...)
+}
+
+// deleteWherePhysical 按条件物理删除。
+func deleteWherePhysical(ctx context.Context, exec engine.Executor, d dialect.Dialect, table string, exprs ...expr.Expr) (int64, error) {
 	defer invalidateTable(exec, table)
 	sql, args, err := buildWhere(d, exprs)
 	if err != nil {
@@ -297,6 +339,10 @@ func DeleteWhere(ctx context.Context, exec engine.Executor, d dialect.Dialect, t
 	full := fmt.Sprintf("DELETE FROM %s", d.Quote(table))
 	if sql != "" {
 		full += " WHERE " + sql
+	}
+	full, args, err = engine.ApplyInterceptorsIfSupported(ctx, exec, full, args, interceptor.KindExec)
+	if err != nil {
+		return 0, err
 	}
 	res, err := exec.ExecContext(ctx, full, args...)
 	if err != nil {

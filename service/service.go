@@ -179,9 +179,32 @@ func (s *Service[T]) RemoveById(ctx context.Context, id any) (int64, error) {
 }
 
 // Remove 按条件删除。
+//
+// 实体含逻辑删除字段且开启自动逻辑删除时，会转为逻辑删除（对齐 MyBatis-Plus）。
 func (s *Service[T]) Remove(ctx context.Context, w *wrapper.QueryWrapper[T]) (int64, error) {
 	q := s.wrapperOf(w)
 	return ormDeleteWhere(ctx, s.exec, s.dialect, s.meta.Table, q.Conds()...)
+}
+
+// RemoveLogic 按主键逻辑删除。
+func (s *Service[T]) RemoveLogic(ctx context.Context, entity *T) (int64, error) {
+	return ormDeleteLogicBy(ctx, s.exec, s.dialect, entity)
+}
+
+// RemoveLogicBy 按条件逻辑删除。
+func (s *Service[T]) RemoveLogicBy(ctx context.Context, w *wrapper.QueryWrapper[T]) (int64, error) {
+	q := s.wrapperOf(w)
+	return ormDeleteLogicWhere(ctx, s.exec, s.dialect, s.meta.Table, q.Conds()...)
+}
+
+// Restore 按主键恢复（撤销逻辑删除）。
+func (s *Service[T]) Restore(ctx context.Context, entity *T) (int64, error) {
+	return ormRestoreLogicBy(ctx, s.exec, s.dialect, entity)
+}
+
+// RemovePhysical 按主键物理删除（忽略逻辑删除设置）。
+func (s *Service[T]) RemovePhysical(ctx context.Context, entity *T) (int64, error) {
+	return ormPhysicalDeleteBy(ctx, s.exec, s.dialect, entity)
 }
 
 // toUpdateWrapper 把实体字段转成更新条件构造器。

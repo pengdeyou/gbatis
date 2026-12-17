@@ -60,6 +60,8 @@ type Query[T any] struct {
 	offset    int
 	forUpdate bool
 	preloads  []string
+	// ignoreLogicDelete 忽略逻辑删除过滤（查询已删除数据）。
+	ignoreLogicDelete bool
 
 	// lockModel 记录实体类型，供 Find/Get 映射使用。
 	lockModel *metadata.ModelMeta
@@ -239,6 +241,12 @@ type joinClause struct {
 	table     string
 	condition string
 	joinType  string
+}
+
+// WithoutLogicDelete 查询时忽略逻辑删除过滤（可查到已软删除的数据）。
+func (q *Query[T]) WithoutLogicDelete() *Query[T] {
+	q.ignoreLogicDelete = true
+	return q
 }
 
 // Conds 返回当前累积的条件表达式。
@@ -483,13 +491,13 @@ type Page[T any] struct {
 
 // applySoftDelete 把软删除条件并入查询条件。
 func (q *Query[T]) applySoftDelete(meta *metadata.ModelMeta) *Query[T] {
-	if meta == nil {
+	if meta == nil || q.ignoreLogicDelete {
 		return q
 	}
 	f := meta.SoftDeleteField()
 	if f == nil {
 		return q
 	}
-	q.conds = append(q.conds, expr.Eq(f.Column, false))
+	q.conds = append(q.conds, expr.Eq(f.Column, f.NotDeleteValue))
 	return q
 }

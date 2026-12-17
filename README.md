@@ -393,6 +393,42 @@ n,     err := svc.Remove(ctx, wrapper)
 > `UpdateById` / `Update` 只更新**非零字段**（与 MyBatis-Plus 默认策略一致）；
 > 事务中用 `gbatis.NewServiceWithTx[T](tx)`。
 
+## 🗑️ 逻辑删除（对齐 MyBatis-Plus @TableLogic）
+
+```go
+type User struct {
+    ID      uint   `gbatis:"column:id;primaryKey;autoIncrement"`
+    Name    string `gbatis:"column:name;size:100"`
+    Deleted int    `gbatis:"column:deleted;softDelete"`     // 标记逻辑删除字段
+}
+```
+
+- **查询自动过滤**：默认追加 `deleted = 未删除值`，软删除的数据查不到
+- **删除自动转逻辑删除**：实体含软删除字段时，`DeleteBy` / `DeleteWhere` 转成 UPDATE
+- **全局配置**：
+
+```go
+gbatis.SetLogicDeleteConfig(gbatis.LogicDeleteConfig{
+    Field:          "deleted",   // 全局指定逻辑删除列，实体无需写标签
+    DeleteValue:    1,           // 已删除的值
+    NotDeleteValue: 0,           // 未删除的值
+    Timestamp:      false,       // true 则删除时写入当前时间戳
+})
+gbatis.SetAutoLogicDelete(false)  // 关闭自动逻辑删除（恢复物理删除）
+```
+
+- **显式操作**：
+
+```go
+gbatis.DeleteLogicBy(ctx, engine, dialect, user)    // 按主键逻辑删除
+gbatis.DeleteLogicWhere(ctx, engine, dialect, "users", gbatis.Eq("id", 1))
+gbatis.RestoreLogicBy(ctx, engine, dialect, user)   // 恢复
+gbatis.PhysicalDeleteBy(ctx, engine, dialect, user) // 物理删除（忽略逻辑删除）
+gbatis.NewQuery[User]().WithoutLogicDelete().Find(ctx, engine) // 查已删除数据
+```
+
+Service 层对应 `RemoveLogic` / `RemoveLogicBy` / `Restore` / `RemovePhysical`。
+
 ## 🔌 拦截器链（MyBatis-Plus InnerInterceptor 体系）
 
 拦截器在 SQL 执行前统一改写 SQL 与参数，按注册顺序链式生效（前一���的输出是后一个的输入）。
@@ -500,6 +536,8 @@ gbatis.UpdateWhere(ctx, engine, dialect, "users", map[string]any{"status": 2}, e
 | **Service** | MyBatis-Plus 风格服务层：List / GetById / Save / UpdateById / Remove 等 |
 | **拦截器链** | SQL 改写链：多租户 / 全表防护 / 动态表名 / 分页上限 / 乐观锁 |
 | **自动填充** | MetaObjectHandler：插入与更新前按列名回填字段 |
+| **逻辑删除** | @TableDelete 式软删除：查询自动过滤、删除自动转 UPDATE、全局值配置 |
+| **批量保存** | `SaveOrUpdateBatch`：主键为空走 INSERT，已存在走 UPDATE |
 
 ## 🧩 与旧版（v1）的关系
 

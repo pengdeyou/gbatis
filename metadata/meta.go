@@ -30,6 +30,8 @@ type FieldMeta struct {
 	AutoCreateTime bool
 	AutoUpdateTime bool
 	SoftDelete     bool
+	DeleteValue    any // 逻辑删除的「已删除」值
+	NotDeleteValue any // 逻辑删除的「未删除」值
 	Size           int
 	HasSize        bool
 	Default        string
@@ -112,6 +114,9 @@ func (m *ModelMeta) ColumnOf(fieldName string) string {
 }
 
 var metaRegistry sync.Map // reflect.Type -> *ModelMeta
+
+// tableMeta 是 MetaOfByTable 查找结果。
+var tableMeta *ModelMeta
 
 // MetaOf 返回实体类型的元数据，首次调用时解析并缓存。
 func MetaOf(model any) (*ModelMeta, error) {
@@ -271,6 +276,13 @@ func collectFields(t reflect.Type, meta *ModelMeta) {
 		}
 		if f.AutoUpdateTime {
 			meta.HasAutoUpdateTime = true
+		}
+		// 逻辑删除配置（全局按列名指定 + 实体级 tag 覆盖）
+		isSoft, delVal, notDelVal := resolveLogicDelete(f, opts)
+		if isSoft {
+			f.SoftDelete = true
+			f.DeleteValue = delVal
+			f.NotDeleteValue = notDelVal
 		}
 		if f.SoftDelete {
 			meta.HasSoftDelete = true
@@ -644,4 +656,22 @@ func (m *ModelMeta) SoftDeleteField() *FieldMeta {
 		}
 	}
 	return nil
+}
+
+// MetaOfByTable 按表名查找实体元数据。
+//
+// 供按条件删除 / 逻辑删除等场景使用：先按表名找到实体类型，再取其逻辑删除字段。
+func MetaOfByTable(table string) (*ModelMeta, error) {
+	metaRegistry.Range(func(_, v any) bool {
+		m := v.(*ModelMeta)
+		if strings.EqualFold(m.Table, table) {
+			tableMeta = m
+			return false
+		}
+		return true
+	})
+	if tableMeta != nil {
+		return tableMeta, nil
+	}
+	return nil, fmt.Errorf("gbatis: 未找到表 %s 对应的实体元数据", table)
 }

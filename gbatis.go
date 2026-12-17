@@ -393,8 +393,40 @@ func DeleteBy(ctx context.Context, exec Executor, d Dialect, entity any) (int64,
 }
 
 // DeleteWhere 按条件删除，返回受影响行数。
+//
+// 实体含逻辑删除字段且开启自动逻辑删除时，会转为 UPDATE（对齐 MyBatis-Plus）。
 func DeleteWhere(ctx context.Context, exec Executor, d Dialect, table string, exprs ...Expr) (int64, error) {
 	return orm.DeleteWhere(ctx, exec, d, table, exprs...)
+}
+
+// DeleteLogicBy 按主键逻辑删除（把逻辑删除字段置为删除值）。
+func DeleteLogicBy(ctx context.Context, exec Executor, d Dialect, entity any) (int64, error) {
+	return orm.DeleteLogicBy(ctx, exec, d, entity)
+}
+
+// DeleteLogicWhere 按条件逻辑删除。
+func DeleteLogicWhere(ctx context.Context, exec Executor, d Dialect, table string, exprs ...Expr) (int64, error) {
+	return orm.DeleteLogicWhere(ctx, exec, d, table, exprs...)
+}
+
+// RestoreLogicBy 按主键恢复（把逻辑删除字段置为未删除值）。
+func RestoreLogicBy(ctx context.Context, exec Executor, d Dialect, entity any) (int64, error) {
+	return orm.RestoreLogicBy(ctx, exec, d, entity)
+}
+
+// PhysicalDeleteBy 按主键物理删除（忽略逻辑删除设置）。
+func PhysicalDeleteBy(ctx context.Context, exec Executor, d Dialect, entity any) (int64, error) {
+	return orm.PhysicalDeleteBy(ctx, exec, d, entity)
+}
+
+// PhysicalDeleteWhere 按条件物理删除（忽略逻辑删除设置）。
+func PhysicalDeleteWhere(ctx context.Context, exec Executor, d Dialect, table string, exprs ...Expr) (int64, error) {
+	return orm.PhysicalDeleteWhere(ctx, exec, d, table, exprs...)
+}
+
+// SaveOrUpdateBatch 批量保存：主键为空走 INSERT，已存在走 UPDATE（对齐 MyBatis-Plus）。
+func SaveOrUpdateBatch(ctx context.Context, exec Executor, d Dialect, entities any) (int64, error) {
+	return orm.SaveOrUpdateBatch(ctx, exec, d, entities)
 }
 
 // UpdateWhere 按条件批量更新字段，返回受影响行数。
@@ -522,6 +554,18 @@ func SetMetaHandler(h MetaHandler) { interceptor.SetMetaHandler(h) }
 
 // GetMetaHandler 返回全局自动填充处理器。
 func GetMetaHandler() MetaHandler { return interceptor.GetMetaHandler() }
+
+// LogicDeleteConfig 逻辑删除全局配置。
+type LogicDeleteConfig = metadata.LogicDeleteConfig
+
+// SetLogicDeleteConfig 设置全局逻辑删除配置。
+func SetLogicDeleteConfig(cfg LogicDeleteConfig) { metadata.SetLogicDeleteConfig(cfg) }
+
+// GetLogicDeleteConfig 返回全局逻辑删除配置。
+func GetLogicDeleteConfig() LogicDeleteConfig { return metadata.GetLogicDeleteConfig() }
+
+// SetAutoLogicDelete 设置删除操作是否自动转为逻辑删除（默认开启）。
+func SetAutoLogicDelete(enabled bool) { metadata.SetAutoLogicDelete(enabled) }
 
 // FillField 按列名给实体字段赋值。
 func FillField(entity any, column string, value any) error {

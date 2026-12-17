@@ -35,6 +35,26 @@ func ormDeleteWhere(ctx context.Context, exec engine.Executor, d dialect.Dialect
 	return orm.DeleteWhere(ctx, exec, d, table, conds...)
 }
 
+// ormDeleteLogicBy 按主键逻辑删除。
+func ormDeleteLogicBy(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity any) (int64, error) {
+	return orm.DeleteLogicBy(ctx, exec, d, entity)
+}
+
+// ormDeleteLogicWhere 按条件逻辑删除。
+func ormDeleteLogicWhere(ctx context.Context, exec engine.Executor, d dialect.Dialect, table string, conds ...expr.Expr) (int64, error) {
+	return orm.DeleteLogicWhere(ctx, exec, d, table, conds...)
+}
+
+// ormRestoreLogicBy 按主键恢复。
+func ormRestoreLogicBy(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity any) (int64, error) {
+	return orm.RestoreLogicBy(ctx, exec, d, entity)
+}
+
+// ormPhysicalDeleteBy 按主键物理删除。
+func ormPhysicalDeleteBy(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity any) (int64, error) {
+	return orm.PhysicalDeleteBy(ctx, exec, d, entity)
+}
+
 // fieldValue 是实体的一个待更新字段。
 type fieldValue struct {
 	column string

@@ -1,0 +1,437 @@
+package gbatis
+
+import (
+	"context"
+	"fmt"
+	"strings"
+)
+
+// Query 是链式查询构造器，语义贴近 pbatis / jBatis / hbatis。
+//
+//	q := gbatis.NewQuery[User].
+//	    Where(gbatis.Eq("status", 1)).
+//	    OrderBy("created_at", gbatis.Desc).
+//	    Limit(10)
+type Query[T any] struct {
+	executor Executor
+	dialect  Dialect
+
+	table    string
+	alias    string
+	columns  []string
+	distinct bool
+
+	conds     []Expr // AND 条件
+	orConds   []Expr // OR 条件（与 AND 组之间是 OR 关系）
+	joins     []joinClause
+	orders    []orderClause
+	groupBy   []string
+	having    []Expr
+	limit     int
+	offset    int
+	forUpdate bool
+
+	// lockModel 记录实体类型，供 Find/Get 映射使用。
+	lockModel *ModelMeta
+}
+
+// NewQuery 创建泛型查询构造器。
+func NewQuery[T any]() *Query[T] {
+	var zero T
+	meta, err := MetaOf(zero)
+	q := &Query[T]{}
+	if err == nil {
+		q.table = meta.Table
+		q.lockModel = meta
+	}
+	return q
+}
+
+// WithExecutor 绑定执行器（Engine 或 Tx）。
+func (q *Query[T]) WithExecutor(e Executor) *Query[T] {
+	q.executor = e
+	return q
+}
+
+// WithDialect 指定方言。
+func (q *Query[T]) WithDialect(d Dialect) *Query[T] {
+	q.dialect = d
+	return q
+}
+
+// Table 指定表名。
+func (q *Query[T]) Table(name string) *Query[T] {
+	q.table = name
+	return q
+}
+
+// Alias 指定表别名。
+func (q *Query[T]) Alias(alias string) *Query[T] {
+	q.alias = alias
+	return q
+}
+
+// Select 指定查询列，默认 SELECT *。
+func (q *Query[T]) Select(columns ...string) *Query[T] {
+	q.columns = columns
+	return q
+}
+
+// Distinct 追加 DISTINCT。
+func (q *Query[T]) Distinct() *Query[T] {
+	q.distinct = true
+	return q
+}
+
+// Where 追加 AND 条件。
+func (q *Query[T]) Where(exprs ...Expr) *Query[T] {
+	q.conds = append(q.conds, exprs...)
+	return q
+}
+
+// WhereOr 追加 OR 条件。
+//
+// OR 组与已有 AND 条件之间是 OR 关系，保持 SQL 优先级：
+//
+//	Where(Eq("a",1)).Where(Eq("b",2)).WhereOr(Eq("c",3))
+//	→ (a = ? AND b = ?) OR (c = ?)
+func (q *Query[T]) WhereOr(exprs ...Expr) *Query[T] {
+	if len(exprs) == 0 {
+		return q
+	}
+	q.orConds = append(q.orConds, Or(exprs...))
+	return q
+}
+
+// OrderBy 追加排序，dir 为空时默认升序。
+func (q *Query[T]) OrderBy(column string, dir ...Direction) *Query[T] {
+	d := Asc
+	if len(dir) > 0 {
+		d = dir[0]
+	}
+	q.orders = append(q.orders, orderClause{column: column, dir: d})
+	return q
+}
+
+// GroupBy 追加分组列。
+func (q *Query[T]) GroupBy(columns ...string) *Query[T] {
+	q.groupBy = append(q.groupBy, columns...)
+	return q
+}
+
+// Having 追加聚合过滤条件。
+func (q *Query[T]) Having(exprs ...Expr) *Query[T] {
+	q.having = append(q.having, exprs...)
+	return q
+}
+
+// Limit 设置返回条数上限。
+func (q *Query[T]) Limit(n int) *Query[T] {
+	q.limit = n
+	return q
+}
+
+// Offset 设置偏移量。
+func (q *Query[T]) Offset(n int) *Query[T] {
+	q.offset = n
+	return q
+}
+
+// Page 设置分页（每页条数 + 页码，从 1 开始）。
+func (q *Query[T]) Page(page, size int) *Query[T] {
+	if page < 1 {
+		page = 1
+	}
+	if size < 1 {
+		size = 10
+	}
+	q.limit = size
+	q.offset = (page - 1) * size
+	return q
+}
+
+// ForUpdate 追加行锁（FOR UPDATE）。
+func (q *Query[T]) ForUpdate() *Query[T] {
+	q.forUpdate = true
+	return q
+}
+
+// Join 追加 JOIN 子句。
+//
+//	Join("orders o", "o.user_id = u.id", "LEFT")
+func (q *Query[T]) Join(table, condition, joinType string) *Query[T] {
+	q.joins = append(q.joins, joinClause{table: table, condition: condition, joinType: joinType})
+	return q
+}
+
+// LeftJoin 追加 LEFT JOIN。
+func (q *Query[T]) LeftJoin(table, condition string) *Query[T] {
+	return q.Join(table, condition, "LEFT")
+}
+
+// InnerJoin 追加 INNER JOIN。
+func (q *Query[T]) InnerJoin(table, condition string) *Query[T] {
+	return q.Join(table, condition, "INNER")
+}
+
+// Direction 是排序方向。
+type Direction string
+
+const (
+	// Asc 升序。
+	Asc Direction = "ASC"
+	// Desc 降序。
+	Desc Direction = "DESC"
+)
+
+// joinGroup 用分隔符合并条件片段，多个片段时加括号保证优先级。
+func joinGroup(parts []string, sep string) string {
+	if len(parts) == 1 {
+		return parts[0]
+	}
+	return "(" + strings.Join(parts, " "+sep+" ") + ")"
+}
+
+type orderClause struct {
+	column string
+	dir    Direction
+}
+
+type joinClause struct {
+	table     string
+	condition string
+	joinType  string
+}
+
+// BuildSQL 渲染出完整 SQL 与参数。
+func (q *Query[T]) BuildSQL(d Dialect) (string, []any) {
+	if d == nil {
+		d = MySQLDialect{}
+	}
+
+	var b strings.Builder
+	var args []any
+
+	b.WriteString("SELECT ")
+	if q.distinct {
+		b.WriteString("DISTINCT ")
+	}
+	if len(q.columns) > 0 {
+		cols := make([]string, 0, len(q.columns))
+		for _, c := range q.columns {
+			cols = append(cols, d.Quote(c))
+		}
+		b.WriteString(strings.Join(cols, ", "))
+	} else {
+		b.WriteString("*")
+	}
+	b.WriteString(" FROM ")
+	b.WriteString(d.Quote(q.table))
+	if q.alias != "" {
+		b.WriteString(" " + d.Quote(q.alias))
+	}
+
+	for _, j := range q.joins {
+		jt := j.joinType
+		if jt == "" {
+			jt = "INNER"
+		}
+		b.WriteString(" " + jt + " JOIN " + j.table)
+		if j.condition != "" {
+			b.WriteString(" ON " + j.condition)
+		}
+	}
+
+	// WHERE 由 AND 组与 OR 组拼装：AND 组内部用 AND，组间用 OR
+	var andParts []string
+	for _, c := range q.conds {
+		s, a := c.Build(d, len(args))
+		if s == "" {
+			continue
+		}
+		andParts = append(andParts, s)
+		args = append(args, a...)
+	}
+	var orParts []string
+	for _, c := range q.orConds {
+		s, a := c.Build(d, len(args))
+		if s == "" {
+			continue
+		}
+		orParts = append(orParts, s)
+		args = append(args, a...)
+	}
+	if len(andParts) > 0 || len(orParts) > 0 {
+		b.WriteString(" WHERE ")
+		var groups []string
+		if len(andParts) > 0 {
+			groups = append(groups, joinGroup(andParts, "AND"))
+		}
+		if len(orParts) > 0 {
+			groups = append(groups, joinGroup(orParts, "OR"))
+		}
+		if len(groups) == 1 {
+			b.WriteString(groups[0])
+		} else {
+			b.WriteString("(" + strings.Join(groups, " OR ") + ")")
+		}
+	}
+
+	if len(q.groupBy) > 0 {
+		cols := make([]string, len(q.groupBy))
+		for i, c := range q.groupBy {
+			cols[i] = d.Quote(c)
+		}
+		b.WriteString(" GROUP BY " + strings.Join(cols, ", "))
+	}
+
+	if len(q.having) > 0 {
+		var parts []string
+		for _, c := range q.having {
+			s, a := c.Build(d, len(args))
+			if s == "" {
+				continue
+			}
+			parts = append(parts, s)
+			args = append(args, a...)
+		}
+		if len(parts) > 0 {
+			b.WriteString(" HAVING " + strings.Join(parts, " AND "))
+		}
+	}
+
+	if len(q.orders) > 0 {
+		parts := make([]string, len(q.orders))
+		for i, o := range q.orders {
+			dir := o.dir
+			if dir == "" {
+				dir = Asc
+			}
+			parts[i] = d.Quote(o.column) + " " + string(dir)
+		}
+		b.WriteString(" ORDER BY " + strings.Join(parts, ", "))
+	}
+
+	if lc := d.LimitClause(q.limit, q.offset); lc != "" {
+		b.WriteString(" " + lc)
+	}
+	if q.forUpdate {
+		b.WriteString(" FOR UPDATE")
+	}
+
+	return b.String(), args
+}
+
+// Find 执行查询并映射为实体切片。
+func (q *Query[T]) Find(ctx Context, exec Executor) ([]T, error) {
+	return q.FindWith(ctx, exec, nil)
+}
+
+// Context 是执行上下文类型别名，统一为标准库 context.Context。
+type Context = context.Context
+
+// FindWith 执行查询并逐行映射，rowFunc 可对每行做后处理（如关联查询）。
+func (q *Query[T]) FindWith(ctx Context, exec Executor, rowFunc func(*T) error) ([]T, error) {
+	if exec == nil {
+		return nil, fmt.Errorf("gbatis: 未指定执行器")
+	}
+	q.applySoftDelete(q.lockModel)
+	d := q.dialect
+	if d == nil {
+		d = MySQLDialect{}
+	}
+	sql, args := q.BuildSQL(d)
+	rows, err := exec.QueryContext(ctx, sql, args...)
+	if err != nil {
+		return nil, fmt.Errorf("gbatis: 查询失败: %w", err)
+	}
+	defer rows.Close()
+
+	out := make([]T, 0)
+	for rows.Next() {
+		var item T
+		if err := scanRow(rows, &item, q.lockModel); err != nil {
+			return nil, err
+		}
+		if rowFunc != nil {
+			if err := rowFunc(&item); err != nil {
+				return nil, err
+			}
+		}
+		out = append(out, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("gbatis: 读取结果集失败: %w", err)
+	}
+	return out, nil
+}
+
+// FindOne 执行查询并返回第一条记录，未命中时返回零值与 false。
+func (q *Query[T]) FindOne(ctx Context, exec Executor) (T, bool, error) {
+	list, err := q.Limit(1).Find(ctx, exec)
+	if err != nil {
+		var zero T
+		return zero, false, err
+	}
+	if len(list) == 0 {
+		var zero T
+		return zero, false, nil
+	}
+	return list[0], true, nil
+}
+
+// Count 统计符合条件的行数。
+func (q *Query[T]) Count(ctx Context, exec Executor) (int64, error) {
+	if exec == nil {
+		return 0, fmt.Errorf("gbatis: 未指定执行器")
+	}
+	q.applySoftDelete(q.lockModel)
+	d := q.dialect
+	if d == nil {
+		d = MySQLDialect{}
+	}
+	sub := *q
+	sub.columns = nil
+	sub.distinct = false
+	sub.orders = nil
+	sub.limit = 0
+	sub.offset = 0
+	sub.forUpdate = false
+	sql, args := sub.BuildSQL(d)
+	countSQL := "SELECT COUNT(*) FROM (" + sql + ") AS gbatis_count"
+	var n int64
+	if err := exec.QueryRowContext(ctx, countSQL, args...).Scan(&n); err != nil {
+		return 0, fmt.Errorf("gbatis: 统计失败: %w", err)
+	}
+	return n, nil
+}
+
+// Exists 判断是否存在符合条件的行。
+func (q *Query[T]) Exists(ctx Context, exec Executor) (bool, error) {
+	n, err := q.Count(ctx, exec)
+	if err != nil {
+		return false, err
+	}
+	return n > 0, nil
+}
+
+// Paginate 返回分页结果与总数。
+func (q *Query[T]) Paginate(ctx Context, exec Executor, page, size int) (*Page[T], error) {
+	total, err := q.Count(ctx, exec)
+	if err != nil {
+		return nil, err
+	}
+	list, err := q.Page(page, size).Find(ctx, exec)
+	if err != nil {
+		return nil, err
+	}
+	return &Page[T]{Items: list, Total: total, Page: page, Size: size}, nil
+}
+
+// Page 是分页结果。
+type Page[T any] struct {
+	Items []T   `json:"items"`
+	Total int64 `json:"total"`
+	Page  int   `json:"page"`
+	Size  int   `json:"size"`
+}

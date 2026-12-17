@@ -1,0 +1,15 @@
+# 编译产物
+*.exe
+*.test
+*.out
+bin/
+dist/
+
+# Go workspace
+vendor/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+.DS_Store

@@ -1,0 +1,278 @@
+# GoBatis（新版）
+
+<p align="center">
+  <strong>Go 语言的关系型数据库 ORM —— 与 pbatis / jBatis / hbatis 语法风格对齐</strong>
+</p>
+
+Go 版 FastAPI 式 ORM 的姊妹项目：用**贴近 PyBatis（pbatis）、jBatis、hbatis 的语法**，
+在 Go 里写出类型安全、链式、可读性强的数据库代码。
+
+## ✨ 设计目标
+
+| 参照 | 借鉴的语法风格 |
+| --- | --- |
+| **pbatis（Python）** | 声明式实体、链式查询、惰性属性、`Model` 基类语义 |
+| **jBatis（Java）** | `ClauseList` 不可变条件、`Query.where(...)` 覆盖/追加语义、分页对象 |
+| **hbatis（PHP）** | 列引用快捷访问、`select()` 自动推断 FROM、`leftJoin` 语义 |
+| **旧 gbatis（Go）** | `gbatis:"..."` struct tag 实体定义、链式 QueryWrapper |
+
+## 📦 实体定义
+
+用 struct tag 声明字段与列的映射，标签名向 Java 生态标准靠拢：
+
+```go
+type User struct {
+	ID        uint      `gbatis:"column:id;primaryKey;autoIncrement"`
+	Name      string    `gbatis:"column:name;size:100;notNull"`
+	Email     string    `gbatis:"column:email;size:120;uniqueIndex"`
+	Age       int       `gbatis:"column:age;default:0"`
+	Status    int       `gbatis:"column:status;default:1"`
+	CreatedAt time.Time `gbatis:"column:created_at;autoCreateTime"`
+	UpdatedAt time.Time `gbatis:"column:updated_at;autoUpdateTime"`
+	Deleted   bool      `gbatis:"column:deleted;default:false;softDelete"`
+	Version   int64     `gbatis:"column:version;default:0;version"`
+
+	Secret    string    `gbatis:"-"`                     // 完全不映射
+	Note      string    `gbatis:"column:note;transient"` // 不参与持久化
+}
+```
+
+### 标签速查
+
+| 标签 | 含义 | 对应 Java 注解 |
+| --- | --- | --- |
+| `column:xxx` | 指定列名（`field:xxx` 为旧版兼容别名） | `@Column(name=...)` |
+| `primaryKey` | 主键 | `@Id` / `@TableId` |
+| `autoIncrement` | 自增主键，插入后自动回填 | `@GeneratedValue` |
+| `autoCreateTime` | 插入时自动填入创建时间 | `@CreatedDate` |
+| `autoUpdateTime` | 插入/更新时自动填入更新时间 | `@LastModifiedDate` |
+| `softDelete` | 软删除标记列，查询自动过滤 | `@LogicDelete` |
+| `version` | 乐观锁版本列 | `@Version` |
+| `notNull` | 非空约束 | `@NotNull` |
+| `size:64` | 字符串长度 | `@Column(length=64)` |
+| `default:0` | 默认值 | `@ColumnDefault` |
+| `uniqueIndex` | 唯一索引 | `@TableIndex(unique=true)` |
+| `index` | 普通索引 | `@TableIndex` |
+| `transient` | 不参与持久化 | `@Transient` |
+| `-` | 完全忽略该字段 | —— |
+
+### 表名推导
+
+优先级：**显式注册** > **`TableName()` 接口** > **默认推导**（结构体名蛇形化 + 复数化）：
+
+```go
+// 方式一：实现接口
+func (u *User) TableName() string { return "app_user" }
+
+// 方式二：注册表名
+gbatis.RegisterTable[User]("app_user")
+```
+
+`User` → `users`，`Category` → `categories`，`Box` → `boxes`，`News` → `news`（不可数名词不变化）。
+
+### 嵌入结构体
+
+匿名嵌入的结构体字段会被**摊平**到父表中：
+
+```go
+type Base struct {
+	TenantID uint `gbatis:"column:tenant_id;notNull"`
+}
+
+type Order struct {
+	Base
+	ID     uint   `gbatis:"column:id;primaryKey"`
+	Amount int64  `gbatis:"column:amount"`
+}
+```
+
+## 🚀 快速开始
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+
+	"gitee.com/gbatis/gbatis"
+)
+
+func main() {
+	ctx := context.Background()
+	engine, err := gbatis.Open("mysql", "user:pass@tcp(127.0.0.1:3306)/demo")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer engine.Close()
+
+	// 建表
+	m := gbatis.NewMigrator(engine)
+	if err := m.CreateTable(ctx, &User{}); err != nil {
+		log.Fatal(err)
+	}
+
+	// 插入（自增主键自动回填，创建/更新时间自动填充）
+	u := &User{Name: "张三", Email: "zhang@example.com", Age: 30, Status: 1}
+	if _, err := gbatis.Insert(ctx, engine, engine.Dialect(), u); err != nil {
+		log.Fatal(err)
+	}
+	log.Println("新用户 ID:", u.ID)
+
+	// 链式查询
+	users, err := gbatis.NewQuery[User]().
+		Where(gbatis.Eq("status", 1)).
+		Where(gbatis.Gt("age", 18)).
+		OrderBy("created_at", gbatis.Desc).
+		Limit(10).
+		Find(ctx, engine)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// 分页
+	page, err := gbatis.NewQuery[User]().Paginate(ctx, engine, 1, 20)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("共 %d 条，第 %d 页 %d 条", page.Total, page.Page, len(page.Items))
+
+	// 事务
+	err = engine.TxFunc(ctx, func(tx *gbatis.Tx) error {
+		if _, err := gbatis.Insert(ctx, tx, engine.Dialect(), u); err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## 🔍 条件表达式
+
+```go
+gbatis.Eq("status", 1)              // status = ?
+gbatis.Neq("status", 1)             // status <> ?
+gbatis.Gt("age", 18)                // age > ?
+gbatis.Ge("age", 18)                // age >= ?
+gbatis.Lt("age", 60)                // age < ?
+gbatis.Le("age", 60)                // age <= ?
+gbatis.In("status", 1, 2, 3)        // status IN (?, ?, ?)
+gbatis.NotIn("status", 0)           // status NOT IN (?)
+gbatis.Between("age", 18, 60)       // age BETWEEN ? AND ?
+gbatis.Like("name", "%张%")          // name LIKE ?
+gbatis.NotLike("name", "%张%")       // name NOT LIKE ?
+gbatis.IsNull("email")              // email IS NULL
+gbatis.NotNull("email")             // email IS NOT NULL
+gbatis.Raw("age + ? > ?", 1, 2)     // 原生 SQL 片段
+```
+
+组合：
+
+```go
+gbatis.And(expr1, expr2)   // (a AND b)
+gbatis.Or(expr1, expr2)    // (a OR b)
+gbatis.Not(expr)           // NOT (...)
+gbatis.Exists("SELECT 1 FROM orders o WHERE o.user_id = users.id")
+```
+
+`Where` 与 `WhereOr` 的优先级正确处理 —— AND 组与 OR 组之间是 OR 关系：
+
+```go
+q := gbatis.NewQuery[User]().
+    Where(gbatis.Eq("a", 1)).        // AND 组
+    Where(gbatis.Eq("b", 2)).
+    WhereOr(gbatis.Eq("c", 3))       // OR 组
+// → WHERE (a = ? AND b = ?) OR (c = ?)
+```
+
+## 📋 查询能力
+
+```go
+gbatis.NewQuery[User]().
+    Select("id", "name").
+    Distinct().
+    Alias("u").
+    LeftJoin("orders o", "o.user_id = u.id").
+    Where(...).
+    GroupBy("status").
+    Having(...).
+    OrderBy("age", gbatis.Desc).
+    Page(2, 20).          // 每页 20 条，第 2 页
+    Limit(10).Offset(30). // 或直接用 Limit/Offset
+    ForUpdate()           // 行锁
+```
+
+顶层函数式 API：
+
+```go
+gbatis.FindBy[User](ctx, engine, dialect, exprs...)
+gbatis.FindOneBy[User](ctx, engine, dialect, exprs...)
+gbatis.Get[User](ctx, engine, dialect, id)
+gbatis.CountBy[User](ctx, engine, dialect, exprs...)
+gbatis.Insert(ctx, engine, dialect, entity)
+gbatis.Save(ctx, engine, dialect, entity)     // 有主键则更新，否则插入
+gbatis.Update(ctx, engine, dialect, entity)
+gbatis.DeleteBy(ctx, engine, dialect, entity)
+gbatis.DeleteWhere(ctx, engine, dialect, "users", exprs...)
+gbatis.UpdateWhere(ctx, engine, dialect, "users", map[string]any{"status": 2}, exprs...)
+```
+
+## 🧩 特性
+
+| 特性 | 说明 |
+| --- | --- |
+| **自动时间戳** | `autoCreateTime` / `autoUpdateTime` 自动填充 |
+| **自增主键回填** | 插入后自动写回实体字段 |
+| **软删除** | `softDelete` 标记列，查询自动过滤，`DeleteSoft` / `RestoreSoft` |
+| **乐观锁** | `version` 字段，`VersionedUpdate` 带版本条件更新，冲突返回 0 行 |
+| **唯一索引零值转 NULL** | 避免多条默认空值互相冲突（与 Hibernate 行为一致） |
+| **嵌入结构体摊平** | 匿名嵌入的字段自动映射到同一张表 |
+| **多方言** | MySQL / PostgreSQL / SQLite，编号占位符与标识符引号自动适配 |
+| **事务** | `TxFunc` 闭包式事务，panic 自动回滚 |
+| **表结构迁移** | 按实体元数据生成建表 DDL、`AddColumn` / `DropColumn` / `TableExists` |
+
+## 🗄 支持的数据库
+
+| 数据库 | 方言 | 驱动 |
+| --- | --- | --- |
+| MySQL 5.7+ / 8.x | `MySQLDialect` | `github.com/go-sql-driver/mysql` |
+| PostgreSQL 12+ | `PostgresDialect` | `github.com/lib/pq` 或 `pgx` |
+| SQLite 3.35+ | `SQLiteDialect` | `modernc.org/sqlite`（纯 Go） |
+
+方言可自动按驱动名推断，也可显式指定：
+
+```go
+gbatis.Open("postgres", dsn, gbatis.WithDialect(gbatis.PostgresDialect{}))
+```
+
+## 📁 项目结构
+
+```
+gbatis/
+├── metadata.go    实体元数据：tag 解析、表名推导、复数化
+├── expr.go        条件表达式体系
+├── dialect.go     MySQL / PostgreSQL / SQLite 方言
+├── engine.go      引擎、连接池、事务
+├── query.go       链式查询构造器
+├── crud.go        增删改查
+├── mapper.go      结果映射与类型转换
+├── migrator.go    表结构迁移
+├── features.go    软删除、乐观锁、自动填充
+└── util.go
+```
+
+## 🧪 测试
+
+```bash
+go test ./...              # 全部测试（使用内存 SQLite，无需外部依赖）
+go test -v ./...           # 显示明细
+```
+
+测试分两层：SQL 生成层的纯单元测试，以及基于内存 SQLite 的集成测试（CRUD、事务、迁移、软删除、乐观锁）。
+
+## 📄 License
+
+MIT

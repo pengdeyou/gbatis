@@ -1,0 +1,190 @@
+package gbatis
+
+import (
+	"fmt"
+	"reflect"
+	"strings"
+)
+
+// Dialect 抽象不同数据库的 SQL 差异。
+type Dialect interface {
+	// Name 返回方言名（mysql / postgres / sqlite）。
+	Name() string
+	// Quote 给标识符加引号。
+	Quote(identifier string) string
+	// Placeholder 返回第 n 个占位符（n 从 1 开始）。
+	Placeholder(n int) string
+	// LimitClause 渲染 LIMIT / OFFSET 子句。
+	LimitClause(limit, offset int) string
+	// AutoIncrementClause 渲染自增列定义。
+	AutoIncrementClause() string
+	// ColumnType 由 Go 类型推断列类型。
+	ColumnType(f *FieldMeta) string
+	// SupportsReturning 判断是否支持 RETURNING 子句。
+	SupportsReturning() bool
+}
+
+// MySQLDialect 是 MySQL 5.7+ / 8.x 方言。
+type MySQLDialect struct{}
+
+// Name 返回方言名。
+func (MySQLDialect) Name() string { return "mysql" }
+
+// Quote 使用反引号。
+func (MySQLDialect) Quote(id string) string { return "`" + strings.ReplaceAll(id, "`", "``") + "`" }
+
+// Placeholder 返回 ?。
+func (MySQLDialect) Placeholder(int) string { return "?" }
+
+// LimitClause 渲染 MySQL 的 LIMIT。
+func (MySQLDialect) LimitClause(limit, offset int) string {
+	switch {
+	case limit > 0 && offset > 0:
+		return fmt.Sprintf("LIMIT %d OFFSET %d", limit, offset)
+	case limit > 0:
+		return fmt.Sprintf("LIMIT %d", limit)
+	case offset > 0:
+		return fmt.Sprintf("LIMIT 18446744073709551615 OFFSET %d", offset)
+	}
+	return ""
+}
+
+// AutoIncrementClause 渲染 AUTO_INCREMENT。
+func (MySQLDialect) AutoIncrementClause() string { return "AUTO_INCREMENT" }
+
+// ColumnType 推断 MySQL 列类型。
+func (MySQLDialect) ColumnType(f *FieldMeta) string {
+	return columnTypeFor(f, map[string]string{
+		"int": "int", "int8": "tinyint", "int16": "smallint", "int32": "int", "int64": "bigint",
+		"uint": "int unsigned", "uint8": "tinyint unsigned", "uint16": "smallint unsigned",
+		"uint32": "int unsigned", "uint64": "bigint unsigned",
+		"float32": "float", "float64": "double", "bool": "tinyint(1)",
+		"string": "varchar", "bytes": "blob", "time": "datetime", "decimal": "decimal",
+	})
+}
+
+// SupportsReturning 不支持 RETURNING。
+func (MySQLDialect) SupportsReturning() bool { return false }
+
+// PostgresDialect 是 PostgreSQL 方言。
+type PostgresDialect struct{}
+
+// Name 返回方言名。
+func (PostgresDialect) Name() string { return "postgres" }
+
+// Quote 使用双引号。
+func (PostgresDialect) Quote(id string) string { return `"` + strings.ReplaceAll(id, `"`, `""`) + `"` }
+
+// Placeholder 返回 $n。
+func (PostgresDialect) Placeholder(n int) string { return fmt.Sprintf("$%d", n) }
+
+// LimitClause 渲染 LIMIT/OFFSET。
+func (PostgresDialect) LimitClause(limit, offset int) string {
+	var b strings.Builder
+	if limit > 0 {
+		fmt.Fprintf(&b, "LIMIT %d", limit)
+	}
+	if offset > 0 {
+		if b.Len() > 0 {
+			b.WriteByte(' ')
+		}
+		fmt.Fprintf(&b, "OFFSET %d", offset)
+	}
+	return b.String()
+}
+
+// AutoIncrementClause 渲染 SERIAL 语义（由类型推断承担）。
+func (PostgresDialect) AutoIncrementClause() string { return "" }
+
+// ColumnType 推断 PostgreSQL 列类型。
+func (PostgresDialect) ColumnType(f *FieldMeta) string {
+	return columnTypeFor(f, map[string]string{
+		"int": "integer", "int8": "smallint", "int16": "smallint", "int32": "integer", "int64": "bigint",
+		"uint": "bigint", "uint8": "smallint", "uint16": "integer", "uint32": "bigint", "uint64": "numeric",
+		"float32": "real", "float64": "double precision", "bool": "boolean",
+		"string": "varchar", "bytes": "bytea", "time": "timestamp", "decimal": "numeric",
+	})
+}
+
+// SupportsReturning 支持 RETURNING。
+func (PostgresDialect) SupportsReturning() bool { return true }
+
+// SQLiteDialect 是 SQLite 方言。
+type SQLiteDialect struct{}
+
+// Name 返回方言名。
+func (SQLiteDialect) Name() string { return "sqlite" }
+
+// Quote 使用双引号。
+func (SQLiteDialect) Quote(id string) string { return `"` + strings.ReplaceAll(id, `"`, `""`) + `"` }
+
+// Placeholder 返回 ?。
+func (SQLiteDialect) Placeholder(int) string { return "?" }
+
+// LimitClause 渲染 LIMIT/OFFSET。
+func (SQLiteDialect) LimitClause(limit, offset int) string {
+	var b strings.Builder
+	if limit > 0 {
+		fmt.Fprintf(&b, "LIMIT %d", limit)
+	}
+	if offset > 0 {
+		if b.Len() > 0 {
+			b.WriteByte(' ')
+		}
+		fmt.Fprintf(&b, "OFFSET %d", offset)
+	}
+	return b.String()
+}
+
+// AutoIncrementClause 渲染 AUTOINCREMENT 关键字。
+func (SQLiteDialect) AutoIncrementClause() string { return "AUTOINCREMENT" }
+
+// ColumnType 推断 SQLite 列类型。
+func (SQLiteDialect) ColumnType(f *FieldMeta) string {
+	return columnTypeFor(f, map[string]string{
+		"int": "integer", "int8": "integer", "int16": "integer", "int32": "integer", "int64": "integer",
+		"uint": "integer", "uint8": "integer", "uint16": "integer", "uint32": "integer", "uint64": "integer",
+		"float32": "real", "float64": "real", "bool": "integer",
+		"string": "text", "bytes": "blob", "time": "datetime", "decimal": "decimal",
+	})
+}
+
+// SupportsReturning 支持 RETURNING（3.35+）。
+func (SQLiteDialect) SupportsReturning() bool { return true }
+
+// columnTypeFor 按 Go 基础类型名映射列类型，size 用于字符串长度。
+func columnTypeFor(f *FieldMeta, mapping map[string]string) string {
+	base := ""
+	switch f.GoType.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		base = strings.ToLower(f.GoType.Kind().String())
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		base = strings.ToLower(f.GoType.Kind().String())
+	case reflect.Float32:
+		base = "float32"
+	case reflect.Float64:
+		base = "float64"
+	case reflect.Bool:
+		base = "bool"
+	case reflect.String:
+		base = "string"
+	case reflect.Slice, reflect.Array:
+		if f.GoType.Elem().Kind() == reflect.Uint8 {
+			base = "bytes"
+		} else {
+			base = "text"
+		}
+	case reflect.Struct:
+		base = "time"
+	default:
+		base = "text"
+	}
+	t, ok := mapping[base]
+	if !ok {
+		t = "text"
+	}
+	if (base == "string" || base == "text") && f.HasSize && f.Size > 0 {
+		return fmt.Sprintf("%s(%d)", t, f.Size)
+	}
+	return t
+}

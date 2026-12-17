@@ -1,0 +1,242 @@
+package gbatis
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+)
+
+// Config 是引擎配置。
+type Config struct {
+	// Dialect 数据库方言，默认按驱动名推断。
+	Dialect Dialect
+	// MaxOpenConns 最大连接数，0 表示不限制。
+	MaxOpenConns int
+	// MaxIdleConns 最大空闲连接数。
+	MaxIdleConns int
+	// ConnMaxLifetime 连接最长存活时间。
+	ConnMaxLifetime time.Duration
+	// Logger 慢查询与错误日志钩子。
+	Logger Logger
+	// Clock 可注入的时钟，便于测试。
+	Clock func() time.Time
+}
+
+// Logger 是引擎日志接口。
+type Logger interface {
+	// Debug 记录调试日志。
+	Debug(format string, args ...any)
+	// Warn 记录警告。
+	Warn(format string, args ...any)
+	// Error 记录错误。
+	Error(format string, args ...any)
+}
+
+// nopLogger 是默认的空日志实现。
+type nopLogger struct{}
+
+func (nopLogger) Debug(string, ...any) {}
+func (nopLogger) Warn(string, ...any)  {}
+func (nopLogger) Error(string, ...any) {}
+
+// Engine 是 gbatis 的执行入口，持有连接池与方言配置。
+type Engine struct {
+	db      *sql.DB
+	dialect Dialect
+	cfg     Config
+	mu      sync.RWMutex
+}
+
+// Open 按数据源字符串打开引擎。
+//
+//	engine, err := gbatis.Open("mysql", "user:pass@tcp(127.0.0.1:3306)/db")
+func Open(driverName, dsn string, opts ...Option) (*Engine, error) {
+	cfg := Config{Logger: nopLogger{}}
+	for _, o := range opts {
+		o(&cfg)
+	}
+	db, err := sql.Open(driverName, dsn)
+	if err != nil {
+		return nil, fmt.Errorf("gbatis: 打开数据源失败: %w", err)
+	}
+	if cfg.MaxOpenConns > 0 {
+		db.SetMaxOpenConns(cfg.MaxOpenConns)
+	}
+	if cfg.MaxIdleConns > 0 {
+		db.SetMaxIdleConns(cfg.MaxIdleConns)
+	}
+	if cfg.ConnMaxLifetime > 0 {
+		db.SetConnMaxLifetime(cfg.ConnMaxLifetime)
+	}
+	dialect := cfg.Dialect
+	if dialect == nil {
+		dialect = DialectFor(driverName)
+	}
+	return &Engine{db: db, dialect: dialect, cfg: cfg}, nil
+}
+
+// NewEngine 用已有 *sql.DB 构造引擎。
+func NewEngine(db *sql.DB, dialect Dialect, opts ...Option) *Engine {
+	cfg := Config{Logger: nopLogger{}, Dialect: dialect}
+	for _, o := range opts {
+		o(&cfg)
+	}
+	if cfg.Dialect == nil {
+		cfg.Dialect = MySQLDialect{}
+	}
+	return &Engine{db: db, dialect: cfg.Dialect, cfg: cfg}
+}
+
+// Option 是引擎配置选项。
+type Option func(*Config)
+
+// WithDialect 指定方言。
+func WithDialect(d Dialect) Option { return func(c *Config) { c.Dialect = d } }
+
+// WithMaxOpenConns 设置最大连接数。
+func WithMaxOpenConns(n int) Option { return func(c *Config) { c.MaxOpenConns = n } }
+
+// WithMaxIdleConns 设置最大空闲连接数。
+func WithMaxIdleConns(n int) Option { return func(c *Config) { c.MaxIdleConns = n } }
+
+// WithConnMaxLifetime 设置连接最长存活时间。
+func WithConnMaxLifetime(d time.Duration) Option { return func(c *Config) { c.ConnMaxLifetime = d } }
+
+// WithLogger 设置日志实现。
+func WithLogger(l Logger) Option { return func(c *Config) { c.Logger = l } }
+
+// WithClock 注入时钟，便于测试时间戳字段。
+func WithClock(fn func() time.Time) Option { return func(c *Config) { c.Clock = fn } }
+
+// DialectFor 按驱动名推断方言。
+func DialectFor(driverName string) Dialect {
+	switch driverName {
+	case "postgres", "pgx", "pq":
+		return PostgresDialect{}
+	case "sqlite", "sqlite3":
+		return SQLiteDialect{}
+	default:
+		return MySQLDialect{}
+	}
+}
+
+// DB 暴露底层 *sql.DB，便于使用连接池高级特性。
+func (e *Engine) DB() *sql.DB { return e.db }
+
+// Dialect 返回当前方言。
+func (e *Engine) Dialect() Dialect { return e.dialect }
+
+// Close 关闭连接池。
+func (e *Engine) Close() error { return e.db.Close() }
+
+// Ping 探活。
+func (e *Engine) Ping(ctx context.Context) error { return e.db.PingContext(ctx) }
+
+// now 返回当前时间，优先使用注入的时钟。
+func (e *Engine) now() time.Time {
+	if e.cfg.Clock != nil {
+		return e.cfg.Clock()
+	}
+	return time.Now()
+}
+
+// Tx 是事务句柄。
+type Tx struct {
+	tx     *sql.Tx
+	engine *Engine
+	mu     sync.Mutex
+	closed bool
+}
+
+// Begin 开启事务。
+func (e *Engine) Begin(ctx context.Context) (*Tx, error) {
+	tx, err := e.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("gbatis: 开启事务失败: %w", err)
+	}
+	return &Tx{tx: tx, engine: e}, nil
+}
+
+// TxFunc 在事务中执行函数，出错回滚，成功提交。
+func (e *Engine) TxFunc(ctx context.Context, fn func(tx *Tx) error) error {
+	tx, err := e.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback()
+			panic(r)
+		}
+	}()
+	if err := fn(tx); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+// Commit 提交事务。
+func (t *Tx) Commit() error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.closed {
+		return errors.New("gbatis: 事务已结束")
+	}
+	t.closed = true
+	if err := t.tx.Commit(); err != nil {
+		return fmt.Errorf("gbatis: 提交事务失败: %w", err)
+	}
+	return nil
+}
+
+// Rollback 回滚事务。
+func (t *Tx) Rollback() error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.closed {
+		return nil
+	}
+	t.closed = true
+	return t.tx.Rollback()
+}
+
+// ExecContext 在事务中执行 SQL。
+func (t *Tx) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	return t.tx.ExecContext(ctx, query, args...)
+}
+
+// QueryContext 在事务中查询。
+func (t *Tx) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	return t.tx.QueryContext(ctx, query, args...)
+}
+
+// QueryRowContext 在事务中查询单行。
+func (t *Tx) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
+	return t.tx.QueryRowContext(ctx, query, args...)
+}
+
+// Engine 是执行器接口，Engine 与 Tx 都实现它，便于 CRUD 复用。
+type Executor interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// ExecContext 执行 SQL。
+func (e *Engine) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	return e.db.ExecContext(ctx, query, args...)
+}
+
+// QueryContext 执行查询。
+func (e *Engine) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	return e.db.QueryContext(ctx, query, args...)
+}
+
+// QueryRowContext 执行单行查询。
+func (e *Engine) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
+	return e.db.QueryRowContext(ctx, query, args...)
+}

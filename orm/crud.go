@@ -402,10 +402,9 @@ func invalidateTable(exec engine.Executor, table string) {
 // 单条语句的参数个数超过方言上限时自动拆成多条。
 func BatchInsert(ctx context.Context, exec engine.Executor, d dialect.Dialect, entities any) (int64, error) {
 	rv := reflect.ValueOf(entities)
-	if rv.Kind() != reflect.Ptr {
-		return 0, fmt.Errorf("gbatis: 批量插入要求切片指针")
+	for rv.Kind() == reflect.Ptr {
+		rv = rv.Elem()
 	}
-	rv = rv.Elem()
 	if rv.Kind() != reflect.Slice {
 		return 0, fmt.Errorf("gbatis: 批量插入要求切片类型，得到 %s", rv.Kind())
 	}
@@ -525,10 +524,9 @@ func buildInsertRow(meta *metadata.ModelMeta, elem reflect.Value, d dialect.Dial
 // BatchUpdate 按主键批量更新实体（包在事务中保证一致性）。
 func BatchUpdate(ctx context.Context, exec engine.Executor, d dialect.Dialect, entities any) (int64, error) {
 	rv := reflect.ValueOf(entities)
-	if rv.Kind() != reflect.Ptr {
-		return 0, fmt.Errorf("gbatis: 批量更新要求切片指针")
+	for rv.Kind() == reflect.Ptr {
+		rv = rv.Elem()
 	}
-	rv = rv.Elem()
 	if rv.Kind() != reflect.Slice {
 		return 0, fmt.Errorf("gbatis: 批量更新要求切片类型，得到 %s", rv.Kind())
 	}
@@ -579,10 +577,9 @@ func BatchUpdate(ctx context.Context, exec engine.Executor, d dialect.Dialect, e
 // BatchDeleteBy 按主键批量删除。
 func BatchDeleteBy(ctx context.Context, exec engine.Executor, d dialect.Dialect, entities any) (int64, error) {
 	rv := reflect.ValueOf(entities)
-	if rv.Kind() != reflect.Ptr {
-		return 0, fmt.Errorf("gbatis: 批量删除要求切片指针")
+	for rv.Kind() == reflect.Ptr {
+		rv = rv.Elem()
 	}
-	rv = rv.Elem()
 	if rv.Kind() != reflect.Slice {
 		return 0, fmt.Errorf("gbatis: 批量删除要求切片类型，得到 %s", rv.Kind())
 	}
@@ -783,3 +780,6 @@ func AutoFill(entity any, now time.Time) error {
 	}
 	return nil
 }
+
+// MetaOf 返回实体元数据（委托给 metadata 包）。
+func MetaOf(model any) (*metadata.ModelMeta, error) { return metadata.MetaOf(model) }

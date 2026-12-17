@@ -45,8 +45,10 @@ import (
 	"gitee.com/gbatis/gbatis/v2/orm"
 	"gitee.com/gbatis/gbatis/v2/query"
 	"gitee.com/gbatis/gbatis/v2/repository"
+	"gitee.com/gbatis/gbatis/v2/service"
 	"gitee.com/gbatis/gbatis/v2/session"
 	"gitee.com/gbatis/gbatis/v2/typehandler"
+	"gitee.com/gbatis/gbatis/v2/wrapper"
 )
 
 // ---------- 元数据 ----------
@@ -449,3 +451,34 @@ func VersionedUpdate(ctx context.Context, exec Executor, d Dialect, entity any) 
 
 // AutoFill 在插入前填充自动时间戳字段。
 func AutoFill(entity any, now time.Time) error { return orm.AutoFill(entity, now) }
+
+// ---------- Wrapper（MyBatis-Plus 风格条件构造器） ----------
+
+// QueryWrapper 是 MyBatis-Plus 风格的链式查询构造器。
+type QueryWrapper[T any] = wrapper.QueryWrapper[T]
+
+// UpdateWrapper 是 MyBatis-Plus 风格的更新 / 删除构造器。
+type UpdateWrapper[T any] = wrapper.UpdateWrapper[T]
+
+// NewQueryWrapper 创建查询构造器（使用数据库列名）。
+func NewQueryWrapper[T any]() *QueryWrapper[T] { return wrapper.NewQueryWrapper[T]() }
+
+// NewLambdaQuery 创建查询构造器（使用 Go 字段名，自动转列名）。
+func NewLambdaQuery[T any]() *QueryWrapper[T] { return wrapper.NewLambdaQuery[T]() }
+
+// NewUpdateWrapper 创建更新构造器（使用数据库列名）。
+func NewUpdateWrapper[T any]() *UpdateWrapper[T] { return wrapper.NewUpdateWrapper[T]() }
+
+// NewLambdaUpdate 创建更新构造器（使用 Go 字段名，自动转列名）。
+func NewLambdaUpdate[T any]() *UpdateWrapper[T] { return wrapper.NewLambdaUpdate[T]() }
+
+// ---------- Service 层（MyBatis-Plus 风格） ----------
+
+// Service 是通用服务层。
+type Service[T any] = service.Service[T]
+
+// NewService 创建服务（绑定引擎）。
+func NewService[T any](e *Engine) *Service[T] { return service.NewService[T](e) }
+
+// NewServiceWithTx 创建绑定事务的服务。
+func NewServiceWithTx[T any](tx *Tx) *Service[T] { return service.NewServiceWithTx[T](tx) }

@@ -319,6 +319,80 @@ type TypeHandler interface {
 }
 ```
 
+## 🎯 MyBatis-Plus 风格 Wrapper
+
+### 条件构造器（QueryWrapper）
+
+```go
+list, err := gbatis.NewQueryWrapper[User]().
+    Eq("status", 1).            // 等值
+    Ne("type", 0).              // 不等
+    Gt("age", 18).              // 大于
+    Ge("age", 18).              // 大于等于
+    Lt("age", 60).              // 小于
+    Le("age", 60).              // 小于等于
+    In("city", "深圳", "广州").   // IN
+    NotIn("city", "深圳").       // NOT IN
+    Between("age", 18, 60).     // BETWEEN
+    NotBetween("age", 18, 60).  // NOT BETWEEN
+    Like("name", "%张%").        // LIKE
+    NotLike("name", "%张%").     // NOT LIKE
+    LikeLeft("name", "三").      // %三
+    LikeRight("name", "张").     // 张%
+    IsNull("email").            // IS NULL
+    NotNull("email").           // IS NOT NULL
+    Exists("SELECT 1 FROM orders o WHERE o.user_id = users.id").
+    OrderByDesc("created_at").
+    GroupBy("city").
+    Select("id", "name").
+    Distinct().
+    Limit(10).
+    Find(ctx, engine)
+```
+
+**Lambda 版本**用 Go 字段名（自动转列名，字段不存在直接报错）：
+
+```go
+list, err := gbatis.NewLambdaQuery[User]().
+    Eq("Status", 1).
+    Gt("Age", 18).
+    OrderByDesc("CreatedAt").
+    Find(ctx, engine)
+```
+
+### 更新与删除（UpdateWrapper）
+
+```go
+n, err := gbatis.NewUpdateWrapper[User]().
+    Set("status", 2).
+    Set("score", 100).
+    Eq("id", 1).
+    Update(ctx, engine, dialect)
+
+n, err = gbatis.NewUpdateWrapper[User]().
+    Eq("city", "深圳").
+    Delete(ctx, engine, dialect)
+```
+
+### Service 层
+
+```go
+svc := gbatis.NewService[User](engine)
+
+users, err := svc.List(ctx, gbatis.NewQueryWrapper[User]().Eq("status", 1))
+one,   err := svc.GetById(ctx, 1)
+page,  err := svc.ListByPage(ctx, wrapper, 1, 20)
+n,     err := svc.Save(ctx, &User{Name: "张三"})
+n,     err := svc.SaveBatch(ctx, users)
+n,     err := svc.UpdateById(ctx, &User{ID: 1, Status: 2})
+n,     err := svc.Update(ctx, wrapper, &User{Score: 50})
+n,     err := svc.RemoveById(ctx, 1)
+n,     err := svc.Remove(ctx, wrapper)
+```
+
+> `UpdateById` / `Update` 只更新**非零字段**（与 MyBatis-Plus 默认策略一致）；
+> 事务中用 `gbatis.NewServiceWithTx[T](tx)`。
+
 ## 📋 查询能力
 
 ```go
@@ -368,6 +442,8 @@ gbatis.UpdateWhere(ctx, engine, dialect, "users", map[string]any{"status": 2}, e
 | **关联赋值** | `belongsTo` 关联在插入/更新时自动回填外键 |
 | **批量操作** | `BatchInsert` / `BatchUpdate` / `BatchDeleteBy`，按数据库参数上限自动拆批 |
 | **TypeHandler** | 自定义类型转换：内置 JSON / Base64 / Hex，可注册 AES-GCM 字段级加密 |
+| **Wrapper** | MyBatis-Plus 风格条件构造器：QueryWrapper / UpdateWrapper / Lambda 版本（Go 字段名） |
+| **Service** | MyBatis-Plus 风格服务层：List / GetById / Save / UpdateById / Remove 等 |
 
 ## 🧩 与旧版（v1）的关系
 

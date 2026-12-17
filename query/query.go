@@ -20,6 +20,20 @@ import (
 	"gitee.com/gbatis/gbatis/v2/metadata"
 )
 
+// QuoteColumn 引用列名。
+//
+// 聚合表达式（如 COUNT(*)）与通配符（*）原样输出，不加标识符引号。
+func QuoteColumn(d dialect.Dialect, c string) string {
+	trimmed := strings.TrimSpace(c)
+	if strings.ContainsAny(trimmed, "()") || strings.Contains(trimmed, "*") {
+		return c
+	}
+	return d.Quote(c)
+}
+
+// ErrNoRows 表示查询未命中任何记录。
+var ErrNoRows = fmt.Errorf("gbatis: 查询未命中记录")
+
 // Query 是链式查询构造器，语义贴近 pbatis / jBatis / hbatis。
 //
 //	q := gbatis.NewQuery[User].
@@ -207,6 +221,14 @@ func joinGroup(parts []string, sep string) string {
 	return "(" + strings.Join(parts, " "+sep+" ") + ")"
 }
 
+// Order 是排序项。
+type Order struct {
+	// Column 排序列名。
+	Column string
+	// Direction 排序方向。
+	Direction Direction
+}
+
 type orderClause struct {
 	column string
 	dir    Direction
@@ -217,6 +239,9 @@ type joinClause struct {
 	condition string
 	joinType  string
 }
+
+// Conds 返回当前累积的条件表达式。
+func (q *Query[T]) Conds() []expr.Expr { return q.conds }
 
 // BuildSQL 渲染出完整 SQL 与参数。
 func (q *Query[T]) BuildSQL(d dialect.Dialect) (string, []any) {
@@ -234,7 +259,7 @@ func (q *Query[T]) BuildSQL(d dialect.Dialect) (string, []any) {
 	if len(q.columns) > 0 {
 		cols := make([]string, 0, len(q.columns))
 		for _, c := range q.columns {
-			cols = append(cols, d.Quote(c))
+			cols = append(cols, QuoteColumn(d, c))
 		}
 		b.WriteString(strings.Join(cols, ", "))
 	} else {

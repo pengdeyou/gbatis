@@ -1,4 +1,4 @@
-# GoBatis（新版）
+# GoBatis（新版 v2）
 
 <p align="center">
   <strong>Go 语言的关系型数据库 ORM —— 与 pbatis / jBatis / hbatis 语法风格对齐</strong>
@@ -6,6 +6,23 @@
 
 Go 版 FastAPI 式 ORM 的姊妹项目：用**贴近 PyBatis（pbatis）、jBatis、hbatis 的语法**，
 在 Go 里写出类型安全、链式、可读性强的数据库代码。
+
+## 📦 版本与分支
+
+| 分支 / 标签 | 内容 |
+| --- | --- |
+| `master`（v1.0.x） | **旧版项目**，MyBatis-Plus 风格 QueryWrapper 体系，保持原样不动 |
+| **`v2` 分支 / `v2.0.0` tag** | **本项目（新版）**，完全重写，语法对齐 pbatis / jBatis / hbatis |
+
+按 Go 官方语义化导入版本规范，v2 的 module path 带 `/v2` 后缀（仓库地址不变）：
+
+```bash
+go get gitee.com/gbatis/gbatis/v2@v2.0.0
+```
+
+```go
+import "gitee.com/gbatis/gbatis/v2"
+```
 
 ## ✨ 设计目标
 
@@ -233,6 +250,19 @@ gbatis.UpdateWhere(ctx, engine, dialect, "users", map[string]any{"status": 2}, e
 | **多方言** | MySQL / PostgreSQL / SQLite，编号占位符与标识符引号自动适配 |
 | **事务** | `TxFunc` 闭包式事务，panic 自动回滚 |
 | **表结构迁移** | 按实体元数据生成建表 DDL、`AddColumn` / `DropColumn` / `TableExists` |
+
+## 🧩 与旧版（v1）的关系
+
+本项目是 v1 系列的**完全重写**，不是渐进式升级：
+
+| 维度 | v1（master 分支） | v2（本分支） |
+| --- | --- | --- |
+| 查询风格 | QueryWrapper / Lambda 链式 | `Where` / `OrderBy` / `Page` 语义化链式 |
+| 条件体系 | `QueryWrapper.eq(...)` 等方法 | `gbatis.Eq(...)` / `gbatis.And(...)` 表达式对象 |
+| 实体定义 | `gbatis:"field:xxx;primaryKey"` | `gbatis:"column:xxx;primaryKey"`（`field:` 仍兼容） |
+| 依赖 | 引入 mysql / mssql 等驱动 | **核心零第三方依赖**，驱动由使用方引入 |
+
+`field:` 标签作为旧版兼容别名仍可使用，新代码建议统一用 `column:`。
 
 ## 🗄 支持的数据库
 

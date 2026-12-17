@@ -393,6 +393,40 @@ n,     err := svc.Remove(ctx, wrapper)
 > `UpdateById` / `Update` 只更新**非零字段**（与 MyBatis-Plus 默认策略一致）；
 > 事务中用 `gbatis.NewServiceWithTx[T](tx)`。
 
+## 🔀 多数据源与读写分离
+
+对齐 MyBatis-Plus 的 `DynamicDataSource`。
+
+```go
+master, _ := gbatis.Open("mysql", masterDSN)
+slave1, _ := gbatis.Open("mysql", slaveDSN1)
+slave2, _ := gbatis.Open("mysql", slaveDSN2)
+
+multi := gbatis.NewMultiEngine(master, slave1, slave2)
+multi.SetReadWriteSplit(true)   // 写走主库，读轮询从库
+multi.Register("replica", slave1) // 注册命名数据源
+```
+
+### 动态指定数据源
+
+```go
+ctx = gbatis.WithDataSource(ctx, "replica")
+users, err := gbatis.FindBy[User](ctx, multi, dialect)
+```
+
+优先级：`context` 显式指定 > 读写分离规则（写→主库，读→从库轮询）。
+
+### 行为说明
+
+- **写操作**（INSERT / UPDATE / DELETE）始终走主库
+- **读操作**（SELECT）在开启读写分离后轮询从库
+- **事务固定在主库**（跨库事务不成立）
+- 未注册的数据源名默认**回落主库**（高可用优先），`multi.SetStrictRouting(true)` 可改为直接报错
+- `multi.Validate()` 用于启动时校验配置
+
+> ⚠️ 拦截器链统一使用**主库**的链与方言：ORM 层先改写 SQL 再执行，
+> 若两者各自路由会导致「改写落在 A 库、执行落到 B 库」的不一致。
+
 ## 🗑️ 逻辑删除（对齐 MyBatis-Plus @TableLogic）
 
 ```go
@@ -538,6 +572,7 @@ gbatis.UpdateWhere(ctx, engine, dialect, "users", map[string]any{"status": 2}, e
 | **自动填充** | MetaObjectHandler：插入与更新前按列名回填字段 |
 | **逻辑删除** | @TableDelete 式软删除：查询自动过滤、删除自动转 UPDATE、全局值配置 |
 | **批量保存** | `SaveOrUpdateBatch`：主键为空走 INSERT，已存在走 UPDATE |
+| **多数据源** | `MultiEngine`：读写分离、从库轮询、`WithDataSource` 动态指定 |
 
 ## 🧩 与旧版（v1）的关系
 

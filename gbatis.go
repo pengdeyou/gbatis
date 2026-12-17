@@ -224,6 +224,35 @@ func Open(driverName, dsn string, opts ...Option) (*Engine, error) {
 	return engine.Open(driverName, dsn, opts...)
 }
 
+// MultiEngine 是多数据源引擎（读写分离 + 动态路由）。
+type MultiEngine = engine.MultiEngine
+
+// RouteKind 表示路由类型。
+type RouteKind = engine.RouteKind
+
+// 路由类型常量。
+const (
+	// RouteWrite 写操作走主库。
+	RouteWrite = engine.RouteWrite
+	// RouteRead 读操作可走从库。
+	RouteRead = engine.RouteRead
+	// RouteMaster 强制走主库。
+	RouteMaster = engine.RouteMaster
+)
+
+// NewMultiEngine 创建多数据源引擎。
+func NewMultiEngine(master *Engine, slaves ...*Engine) *MultiEngine {
+	return engine.NewMultiEngine(master, slaves...)
+}
+
+// WithDataSource 在 context 中指定本次操作使用的数据源。
+func WithDataSource(ctx context.Context, name string) context.Context {
+	return engine.WithDataSource(ctx, name)
+}
+
+// DataSourceFrom 返回 context 中指定的数据源名。
+func DataSourceFrom(ctx context.Context) string { return engine.DataSourceFrom(ctx) }
+
 // NewEngine 用已有 *sql.DB 构造引擎。
 func NewEngine(db *sql.DB, dl Dialect, opts ...Option) *Engine {
 	return engine.NewEngine(db, dl, opts...)

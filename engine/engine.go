@@ -176,6 +176,11 @@ func (e *Engine) Close() error { return e.db.Close() }
 // Cache 返回二级缓存，未启用时返回 nil。
 func (e *Engine) Cache() *cache.NamespaceCache { return e.cache }
 
+// SetInterceptors 设置拦截器链（运行时可替换）。
+func (e *Engine) SetInterceptors(items ...interceptor.Interceptor) {
+	e.interceptors = interceptor.NewChain(items...)
+}
+
 // Interceptors 返回拦截器链。
 func (e *Engine) Interceptors() *interceptor.Chain { return e.interceptors }
 

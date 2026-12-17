@@ -32,7 +32,7 @@ repo_of() {
   case "$1" in
     go)     echo "${GBATIS_HOME}/gbatis-proj/gbatis" ;;
     java)   echo "${GBATIS_HOME}/jbatis" ;;
-    php)    echo "${GBATIS_HOME}/hbatis" ;;
+    php)    echo "${GBATIS_HOME}/phpbatis/pbatis" ;;
     python) echo "${GBATIS_HOME}/pbatis/pbatis" ;;
     *)      echo "" ;;
   esac
@@ -42,7 +42,7 @@ cmd_of() {
   case "$1" in
     go)     echo "go test -run 'Behavior_B' -v ." ;;
     java)   echo "mvn -q test -Dtest='Behavior*Test'" ;;
-    php)    echo "composer test -- --filter Behavior" ;;
+    php)    echo "composer test -- --filter Behavior --debug" ;;
     python) echo "python -m pytest -q -k behavior" ;;
     *)      echo "" ;;
   esac
@@ -76,8 +76,8 @@ results_for() {
   out="$(cd "$repo" && eval "$(cmd_of "$lang")" 2>&1)"
   pat="$(pattern_of "$lang")"
   # 统一剥离前缀，只保留 B01 这样的编号
-  pass_ids="$(echo "$out" | grep -oE "$pat" | sed -E 's/.*(B[0-9]{2})$/\1/' | sort -u)"
-  fail_ids="$(echo "$out" | grep -E 'FAIL|FAILED' | grep -oE "$pat" | sed -E 's/.*(B[0-9]{2})$/\1/' | sort -u)"
+  pass_ids="$(echo "$out" | grep -oiE "$pat" | sed -E 's/.*(B[0-9]{2})$/\1/' | sort -u)"
+  fail_ids="$(echo "$out" | grep -iE 'fail' | grep -oiE "$pat" | sed -E 's/.*(B[0-9]{2})$/\1/' | sort -u)"
   for id in $SPEC_IDS; do
     if echo "$pass_ids" | grep -qx "$id"; then
       echo "$id:PASS"

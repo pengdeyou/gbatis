@@ -141,7 +141,13 @@ func NewBlockAttackInterceptor() *BlockAttackInterceptor { return &BlockAttackIn
 // Intercept 检查是否全表操作。
 //
 // 判断依据是**原始 SQL**（拦截链执行前），避免被其它拦截器追加的 WHERE 掩盖。
+//
+// 上下文标记了「有意的全表操作」时放行 —— 分片广播更新 / 删除属于这种情况
+// （跨分片全表更新是调用方明确发起的，见 sharding 包）。
 func (b *BlockAttackInterceptor) Intercept(ctx context.Context, c *Context) error {
+	if FullTableAllowed(ctx) {
+		return nil
+	}
 	target := c.SQL
 	if c.OriginalSQL != "" {
 		target = c.OriginalSQL

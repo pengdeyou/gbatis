@@ -6,6 +6,7 @@ import (
 	"reflect"
 
 	"gitee.com/gbatis/gbatis/v2/expr"
+	"gitee.com/gbatis/gbatis/v2/interceptor"
 	"gitee.com/gbatis/gbatis/v2/internal"
 	"gitee.com/gbatis/gbatis/v2/metadata"
 	"gitee.com/gbatis/gbatis/v2/orm"
@@ -282,6 +283,8 @@ func UpdateWhere(ctx context.Context, s *Sharding, table string, values map[stri
 		}
 		return total, nil
 	}
+	// 广播：跨分片的全表更新是**有意的**，放行全表操作防护
+	ctx = interceptor.WithFullTableAllowed(ctx)
 	var total int64
 	for i := 0; i < t.Count; i++ {
 		n, err := orm.UpdateWhere(ctx, s.executorFor(t, i), s.Dialect, t.Logical, values, exprs...)
@@ -310,6 +313,8 @@ func DeleteWhere(ctx context.Context, s *Sharding, table string, exprs ...expr.E
 		}
 		return total, nil
 	}
+	// 广播：跨分片的全表删除是**有意的**，放行全表操作防护
+	ctx = interceptor.WithFullTableAllowed(ctx)
 	var total int64
 	for i := 0; i < t.Count; i++ {
 		n, err := orm.DeleteWhere(ctx, s.executorFor(t, i), s.Dialect, t.Logical, exprs...)

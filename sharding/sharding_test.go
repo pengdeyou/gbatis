@@ -418,3 +418,45 @@ func TestSharding_时间路由跨年稳定(t *testing.T) {
 		t.Error("time.Time 应可路由")
 	}
 }
+
+func TestSharding_广播写操作不被全表防护拦截(t *testing.T) {
+	ctx := context.Background()
+	// 注册全表操作防护：普通全表 UPDATE / DELETE 会被拒绝
+	e, err := gbatis.Open("sqlite", filepath.Join(t.TempDir(), "sharding.db"),
+		gbatis.WithDialect(gbatis.SQLiteDialect{}),
+		gbatis.WithInterceptors(gbatis.NewBlockAttackInterceptor()))
+	if err != nil {
+		t.Fatalf("打开引擎失败: %v", err)
+	}
+	t.Cleanup(func() { _ = e.Close() })
+
+	cfg := sharding.NewConfig(
+		sharding.NewTable("shard_users", shardCount, sharding.ModRouter{}, "user_id"),
+	)
+	if err := sharding.CreateTables(ctx, e, cfg, &ShardUser{}); err != nil {
+		t.Fatalf("建分表失败: %v", err)
+	}
+	sh := sharding.New(e, gbatis.SQLiteDialect{}, cfg)
+
+	for uid := int64(1); uid <= 4; uid++ {
+		if _, err := sharding.Insert(ctx, sh, &ShardUser{UserID: uid, Status: 1}); err != nil {
+			t.Fatalf("插入失败: %v", err)
+		}
+	}
+	// 广播更新（无 WHERE）应被放行
+	n, err := sharding.UpdateWhere(ctx, sh, "shard_users", map[string]any{"status": 2})
+	if err != nil {
+		t.Fatalf("广播更新被拦截: %v", err)
+	}
+	if n != 4 {
+		t.Errorf("广播更新应影响 4 行，实际 %d", n)
+	}
+	// 广播删除（无 WHERE）应被放行
+	m, err := sharding.DeleteWhere(ctx, sh, "shard_users")
+	if err != nil {
+		t.Fatalf("广播删除被拦截: %v", err)
+	}
+	if m != 4 {
+		t.Errorf("广播删除应影响 4 行，实际 %d", m)
+	}
+}

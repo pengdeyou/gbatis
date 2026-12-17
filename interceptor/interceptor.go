@@ -195,3 +195,28 @@ func HasWhere(sql string) bool {
 	idx := indexKeyword(sql, "WHERE")
 	return idx >= 0
 }
+
+// ---------- 全表操作标记 ----------
+
+// fullTableKey 是上下文标记的键，用于表示「有意的全表操作」。
+type fullTableKey struct{}
+
+// WithFullTableAllowed 标记上下文中的写操作是**有意的全表操作**。
+//
+// 分片（sharding）广播更新 / 删除时使用：跨分片的全表更新是调用方明确发起的，
+// 不应被 BlockAttackInterceptor 当作误操作拦截。
+func WithFullTableAllowed(ctx context.Context) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, fullTableKey{}, true)
+}
+
+// FullTableAllowed 判断上下文是否标记了有意的全表操作。
+func FullTableAllowed(ctx context.Context) bool {
+	if ctx == nil {
+		return false
+	}
+	v, _ := ctx.Value(fullTableKey{}).(bool)
+	return v
+}

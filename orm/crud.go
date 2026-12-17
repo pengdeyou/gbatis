@@ -6,6 +6,7 @@ package orm
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"reflect"
 	"strings"
@@ -110,7 +111,19 @@ func Insert(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity
 	}
 
 	if len(cols) == 0 {
-		return 0, fmt.Errorf("gbatis: 实体 %s 没有可插入的字段", meta.Type.Name())
+		// 实体只有自增主键：使用无列插入语句
+		sql := d.DefaultValuesInsert(meta.Table)
+		sql, args, err = engine.ApplyInterceptorsIfSupported(ctx, exec, sql, args, interceptor.KindExec)
+		if err != nil {
+			return 0, err
+		}
+		res, err := exec.ExecContext(ctx, sql)
+		if err != nil {
+			return 0, fmt.Errorf("gbatis: 插入失败: %w", err)
+		}
+		n, _ := res.RowsAffected()
+		backfillAutoIncrement(res, meta, rv)
+		return n, nil
 	}
 
 	sql := fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)",
@@ -127,26 +140,34 @@ func Insert(ctx context.Context, exec engine.Executor, d dialect.Dialect, entity
 	n, _ := res.RowsAffected()
 
 	// 回填自增主键
-	if n > 0 {
-		if id, err := res.LastInsertId(); err == nil && id > 0 {
-			for _, f := range meta.Fields {
-				if !f.AutoIncrement || !f.PrimaryKey {
-					continue
-				}
-				fv := rv.FieldByName(f.Name)
-				if !fv.IsValid() || !fv.CanSet() {
-					continue
-				}
-				switch fv.Kind() {
-				case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-					fv.SetInt(id)
-				case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-					fv.SetUint(uint64(id))
-				}
-			}
+	backfillAutoIncrement(res, meta, rv)
+	return n, nil
+}
+
+// backfillAutoIncrement 把自增主键回填到实体字段。
+func backfillAutoIncrement(res sql.Result, meta *metadata.ModelMeta, rv reflect.Value) {
+	if res == nil {
+		return
+	}
+	id, err := res.LastInsertId()
+	if err != nil || id <= 0 {
+		return
+	}
+	for _, f := range meta.Fields {
+		if !f.AutoIncrement || !f.PrimaryKey {
+			continue
+		}
+		fv := rv.FieldByName(f.Name)
+		if !fv.IsValid() || !fv.CanSet() {
+			continue
+		}
+		switch fv.Kind() {
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+			fv.SetInt(id)
+		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+			fv.SetUint(uint64(id))
 		}
 	}
-	return n, nil
 }
 
 // Save 插入或更新：按主键是否存在决定走 INSERT 还是 UPDATE。
@@ -334,12 +355,11 @@ func deleteByPhysical(ctx context.Context, exec engine.Executor, d dialect.Diale
 
 // DeleteWhere 按条件删除，返回受影响行数。
 func DeleteWhere(ctx context.Context, exec engine.Executor, d dialect.Dialect, table string, exprs ...expr.Expr) (int64, error) {
-	// 表含逻辑删除字段且开启了自动逻辑删除 → 转为 UPDATE
-	if metadata.AutoLogicDeleteEnabled() {
-		if meta, err := metadata.MetaOfByTable(table); err == nil && meta.SoftDeleteField() != nil {
-			return DeleteLogicWhere(ctx, exec, d, table, exprs...)
-		}
-	}
+	// 条件删除只拿到表名，无法确定实体类型 → 一律物理删除。
+	//
+	// 若表名对应多个实体类型（同表多实体），按表名反查元数据会**猜错**，
+	// 导致给没有逻辑删除列的表拼出不存在的列。
+	// 需要逻辑删除请显式调用 DeleteLogicWhere。
 	return deleteWherePhysical(ctx, exec, d, table, exprs...)
 }
 

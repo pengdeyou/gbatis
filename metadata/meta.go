@@ -476,6 +476,34 @@ var uncountable = map[string]bool{
 	"sheep": true, "deer": true, "metadata": true, "media": true,
 }
 
+// irregularPlurals 是不规则复数表。
+//
+// 表名推导需与 jBatis / hbatis / pbatis 保持一致，故收录常见不规则复数。
+var irregularPlurals = map[string]string{
+	"person":   "people",
+	"man":      "men",
+	"woman":    "women",
+	"child":    "children",
+	"tooth":    "teeth",
+	"foot":     "feet",
+	"goose":    "geese",
+	"mouse":    "mice",
+	"louse":    "lice",
+	"ox":       "oxen",
+	"sheep":    "sheep",
+	"fish":     "fish",
+	"deer":     "deer",
+	"datum":    "data",
+	"medium":   "media",
+	"index":    "indices",
+	"matrix":   "matrices",
+	"vertex":   "vertices",
+	"analysis": "analyses",
+	"basis":    "bases",
+	"crisis":   "crises",
+	"thesis":   "theses",
+}
+
 // Pluralize 将英文单词复数化（与旧 gbatis 使用的 inflection 规则一致）。
 func Pluralize(word string) string {
 	if word == "" {
@@ -484,6 +512,14 @@ func Pluralize(word string) string {
 	lower := strings.ToLower(word)
 	if uncountable[lower] {
 		return word
+	}
+	// 不规则复数优先
+	if plural, ok := irregularPlurals[lower]; ok {
+		// 保留原词的大小写风格（首字母大写时复数也大写）
+		if word[0] >= 'A' && word[0] <= 'Z' {
+			return strings.ToUpper(plural[:1]) + plural[1:]
+		}
+		return plural
 	}
 	switch {
 	case strings.HasSuffix(lower, "s"), strings.HasSuffix(lower, "x"),

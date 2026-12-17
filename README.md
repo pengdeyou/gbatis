@@ -716,6 +716,29 @@ internal → metadata → dialect → expr
 > **Go 版本要求 1.24+**：门面层使用泛型类型别名（`gbatis.Query[T]`、`gbatis.Page[T]`），
 > 该特性自 Go 1.24 起默认可用。
 
+## 🧭 跨语言行为一致性
+
+四个实现（gbatis / jBatis / hbatis / pbatis）共享同一套**行为规范**与编号化行为测试：
+
+- 规范：[BEHAVIOR.md](BEHAVIOR.md)（B01~B30，覆盖表名推导、NULL 语义、软删除、乐观锁、
+  缓存键、表达式语义、关联预加载、字段加密等）
+- 对照脚本：`tools/check_behavior.sh` —— 逐条汇总各语言的通过情况
+
+```bash
+tools/check_behavior.sh          # 全部语言
+tools/check_behavior.sh go java  # 指定语言
+```
+
+```
+ITEM    go        java      php       python
+------------------------------------------------
+B01     ✓         ?         -         ?
+B30     ✓         ?         -         ?
+```
+
+各语言的行为测试用同一编号命名（Go: `TestBehavior_B01_*`、Java: `behavior_B01_*`），
+未实现显示 `?`，仓库不存在显示 `-`。
+
 ## ⚡ 性能
 
 内置完整的基准套件（SQL 生成、元数据、CRUD、Wrapper、缓存命中、关联预加载）：

@@ -638,6 +638,11 @@ func GetLogicDeleteConfig() LogicDeleteConfig { return metadata.GetLogicDeleteCo
 // SetAutoLogicDelete 设置删除操作是否自动转为逻辑删除（默认开启）。
 func SetAutoLogicDelete(enabled bool) { metadata.SetAutoLogicDelete(enabled) }
 
+// CacheKey 生成缓存键（含表名与实体类型，保证不同实体不串数据）。
+func CacheKey(table, entityType, sql string, args ...any) string {
+	return cache.Key(table, entityType, sql, args...)
+}
+
 // FillField 按列名给实体字段赋值。
 func FillField(entity any, column string, value any) error {
 	return interceptor.FillField(entity, column, value)

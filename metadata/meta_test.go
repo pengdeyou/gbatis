@@ -113,7 +113,7 @@ func TestPluralize(t *testing.T) {
 		"user":     "users",
 		"category": "categories",
 		"box":      "boxes",
-		"person":   "persons",
+		"person":   "people", // 不规则复数（对齐 BEHAVIOR.md B01）
 		"news":     "news",
 		"product":  "products",
 	}

@@ -31,6 +31,11 @@ type Dialect interface {
 	SupportsReturning() bool
 	// MaxParams 返回单条语句允许的最大占位符数量（批量写入拆批用）。
 	MaxParams() int
+	// DefaultValuesInsert 生成「无列插入」的语句。
+	//
+	// 实体只有自增主键（没有其它可插入列）时使用：
+	// MySQL 用 INSERT INTO t () VALUES ()，其余用 INSERT INTO t DEFAULT VALUES。
+	DefaultValuesInsert(table string) string
 }
 
 // MySQLDialect 是 MySQL 5.7+ / 8.x 方言。
@@ -78,6 +83,11 @@ func (MySQLDialect) SupportsReturning() bool { return false }
 // MaxParams 返回 900（MySQL 预处理语句的安全上限）。
 func (MySQLDialect) MaxParams() int { return 900 }
 
+// DefaultValuesInsert 生成 MySQL 的无列插入语句。
+func (MySQLDialect) DefaultValuesInsert(table string) string {
+	return fmt.Sprintf("INSERT INTO %s () VALUES ()", mysqlQuote(table))
+}
+
 // PostgresDialect 是 PostgreSQL 方言。
 type PostgresDialect struct{}
 
@@ -124,6 +134,11 @@ func (PostgresDialect) SupportsReturning() bool { return true }
 // MaxParams 返回 65535（PostgreSQL 的协议上限）。
 func (PostgresDialect) MaxParams() int { return 65535 }
 
+// DefaultValuesInsert 生成 PostgreSQL 的无列插入语句。
+func (PostgresDialect) DefaultValuesInsert(table string) string {
+	return fmt.Sprintf("INSERT INTO %s DEFAULT VALUES", pgQuote(table))
+}
+
 // SQLiteDialect 是 SQLite 方言。
 type SQLiteDialect struct{}
 
@@ -169,6 +184,11 @@ func (SQLiteDialect) SupportsReturning() bool { return true }
 
 // MaxParams 返回 999（SQLITE_MAX_VARIABLE_NUMBER 默认值）。
 func (SQLiteDialect) MaxParams() int { return 999 }
+
+// DefaultValuesInsert 生成 SQLite 的无列插入语句。
+func (SQLiteDialect) DefaultValuesInsert(table string) string {
+	return fmt.Sprintf("INSERT INTO %s DEFAULT VALUES", sqliteQuote(table))
+}
 
 // columnTypeFor 按 Go 基础类型名映射列类型，size 用于字符串长度。
 func columnTypeFor(f *metadata.FieldMeta, mapping map[string]string) string {

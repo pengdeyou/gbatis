@@ -210,11 +210,11 @@ func (n *NamespaceCache) Clear() {
 // Len 返回缓存条目总数。
 func (n *NamespaceCache) Len() int { return n.cache.Len() }
 
-// cacheKey 生成缓存键。
+// CacheKey 生成缓存键（对外暴露，便于测试与自定义缓存实现）。
 //
 // **键中必须包含实体类型**：同一张表可能映射到不同的实体类型，
 // 若只用表名会串数据（这是 jBatis 踩过的坑）。
-func Key(table, entityType, sql string, args []any) string {
+func Key(table, entityType, sql string, args ...any) string {
 	h := sha256.New()
 	h.Write([]byte(entityType))
 	h.Write([]byte{0})

@@ -19,14 +19,14 @@
 
 ## B01 表名推导
 
-实体类型名 → 蛇形 → 复数。
+**显式表名优先**：注册表 / `TableName()` 方法 / `#[Table]` > 推导值。
 
-- `User` → `users`
-- `OrderItem` → `order_items`
-- `Category` → `categories`（以 y 结尾 → ies）
-- `Person` → `people`（不规则复数）
+未显式声明时按类型名推导为**蛇形**。**是否复数化由各实现自行约定**
+（表名只是约定，不影响语义；但同一实现内必须保持一致）：
 
-显式表名优先：注册表 / `TableName()` 方法 > 推导值。
+- Go：`User` → `users`，`OrderItem` → `order_items`，`Category` → `categories`（y 结尾 → ies），
+  `Person` → `people`（不规则复数）
+- PHP：`User` → `user`（不复数）
 
 ## B02 列名推导
 

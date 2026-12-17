@@ -573,6 +573,7 @@ gbatis.UpdateWhere(ctx, engine, dialect, "users", map[string]any{"status": 2}, e
 | **逻辑删除** | @TableDelete 式软删除：查询自动过滤、删除自动转 UPDATE、全局值配置 |
 | **批量保存** | `SaveOrUpdateBatch`：主键为空走 INSERT，已存在走 UPDATE |
 | **多数据源** | `MultiEngine`：读写分离、从库轮询、`WithDataSource` 动态指定 |
+| **count 优化** | 分页统计自动剥离 ORDER BY、简单查询直接 `COUNT(*)`（对齐 MP optimizeCountSql） |
 
 ## 🧩 与旧版（v1）的关系
 

@@ -205,6 +205,73 @@ q := gbatis.NewQuery[User]().
 // → WHERE (a = ? AND b = ?) OR (c = ?)
 ```
 
+## 🔗 关联查询
+
+### 关联定义
+
+用 `relation:` 标签声明关联类型，`foreignKey` 指定外键：
+
+```go
+type User struct {
+	ID     uint    `gbatis:"column:id;primaryKey;autoIncrement"`
+	Name   string  `gbatis:"column:name;size:100"`
+	CompanyID uint `gbatis:"column:company_id"`
+
+	// 一对多：外键在目标表（orders.user_id → users.id）
+	Orders   []Order   `gbatis:"relation:hasMany;foreignKey:user_id"`
+	// 一对一：外键在目标表（profiles.user_id → users.id）
+	Profile  *Profile  `gbatis:"relation:hasOne;foreignKey:user_id"`
+	// 多对一：外键在当前表（users.company_id → companies.id）
+	Company  *Company  `gbatis:"relation:belongsTo;foreignKey:company_id"`
+	// 多对多：通过中间表（rel_user_role）
+	Roles    []Role    `gbatis:"relation:manyToMany;foreignKey:user_id;joinTable:rel_user_role;joinForeignKey:user_id;joinTargetKey:role_id"`
+}
+```
+
+| 关联类型 | 外键位置 | 说明 |
+| --- | --- | --- |
+| `hasMany` | 目标表 | 一对多（用户 → 订单） |
+| `hasOne` | 目标表 | 一对一（用户 → 资料） |
+| `belongsTo` | 当前表 | 多对一（订单 → 用户） |
+| `manyToMany` | 中间表 | 多对多（用户 ↔ 角色） |
+
+标签项：`relation`（类型）、`foreignKey`（外键列或 Go 字段名，两种都认）、`targetKey`（目标表主键，默认取目标主键）、
+`joinTable`（中间表）、`joinForeignKey` / `joinTargetKey`（中间表两列）。
+
+> **兼容旧版写法**：`gbatis:"foreignKey:UserID"`（不写 `relation:`）会按字段类型自动推导：
+> 切片 → 一对多，指针 → 一对一，值类型 → 多对一。
+
+### 预加载
+
+预加载用**两次查询**完成（而不是 join），避免一对多时的笛卡尔积：
+
+```go
+users, err := gbatis.NewQuery[User]().
+    Preload("Orders").        // 预加载订单
+    Preload("Profile").       // 预加载资料
+    Preload("Roles").         // 预加载角色（多对多）
+    Find(ctx, engine)
+
+// 嵌套预加载
+users, err = gbatis.NewQuery[User]().
+    Preload("Orders.Items").  // 用户 → 订单 → 订单明细
+    Find(ctx, engine)
+```
+
+### 关联赋值自动写外键
+
+`belongsTo` 关联在插入/更新时自动把关联对象的主键回填到外键列（外键已有值时不覆盖）：
+
+```go
+company := &Company{Name: "科技公司"}
+gbatis.Insert(ctx, engine, d, company)
+
+user := &User{Name: "张三"}
+user.Company = company
+gbatis.Insert(ctx, engine, d, user)
+// → users.company_id 自动写入 company.ID
+```
+
 ## 📋 查询能力
 
 ```go
@@ -250,6 +317,8 @@ gbatis.UpdateWhere(ctx, engine, dialect, "users", map[string]any{"status": 2}, e
 | **多方言** | MySQL / PostgreSQL / SQLite，编号占位符与标识符引号自动适配 |
 | **事务** | `TxFunc` 闭包式事务，panic 自动回滚 |
 | **表结构迁移** | 按实体元数据生成建表 DDL、`AddColumn` / `DropColumn` / `TableExists` |
+| **关联查询** | 一对一 / 一对多 / 多对一 / 多对多，`Preload` 预加载（两次查询，无笛卡尔积）+ 嵌套预加载 |
+| **关联赋值** | `belongsTo` 关联在插入/更新时自动回填外键 |
 
 ## 🧩 与旧版（v1）的关系
 
@@ -291,6 +360,10 @@ gbatis/
 ├── mapper.go      结果映射与类型转换
 ├── migrator.go    表结构迁移
 ├── features.go    软删除、乐观锁、自动填充
+├── relation.go    关联元数据：一对一/一对多/多对一/多对多
+├── preload.go     关联预加载（含嵌套）
+├── relationsave.go 关联赋值自动写外键
+├── rawquery.go    内部非泛型查询器
 └── util.go
 ```
 

@@ -23,6 +23,11 @@ func Insert(ctx Context, exec Executor, d Dialect, entity any) (int64, error) {
 		rv = rv.Elem()
 	}
 
+	// belongsTo 关联自动回填外键
+	if err := fillRelationForeignKeys(meta, rv); err != nil {
+		return 0, err
+	}
+
 	now := timeNow()
 	var cols []string
 	var placeholders []string
@@ -143,6 +148,11 @@ func Update(ctx Context, exec Executor, d Dialect, entity any) (int64, error) {
 			return 0, fmt.Errorf("gbatis: 更新的实体不能为 nil")
 		}
 		rv = rv.Elem()
+	}
+
+	// belongsTo 关联自动回填外键
+	if err := fillRelationForeignKeys(meta, rv); err != nil {
+		return 0, err
 	}
 
 	now := time.Now()

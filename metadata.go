@@ -33,13 +33,6 @@ type FieldMeta struct {
 	Tags           []string
 }
 
-// Relation 描述实体之间的关联关系（foreignKey 标签）。
-type Relation struct {
-	Field      string // Go 字段名
-	ForeignKey string // 外键列名
-	Target     reflect.Type
-}
-
 // ModelMeta 描述一个实体的完整元数据。
 type ModelMeta struct {
 	Type              reflect.Type
@@ -113,6 +106,10 @@ func parseModel(t reflect.Type, model any) (*ModelMeta, error) {
 		}
 	}
 
+	// 先解析关联，关联字段不参与列映射
+	if err := resolveRelations(t, meta); err != nil {
+		return nil, err
+	}
 	collectFields(t, meta)
 
 	if meta.Table == "" {
@@ -143,6 +140,9 @@ func collectFields(t reflect.Type, meta *ModelMeta) {
 		}
 		if sf.Tag.Get("gbatis") == "-" {
 			continue
+		}
+		if meta.isRelationField(sf.Name) {
+			continue // 关联字段不映射为列
 		}
 
 		opts := parseTag(sf.Tag.Get("gbatis"))

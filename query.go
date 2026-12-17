@@ -30,6 +30,7 @@ type Query[T any] struct {
 	limit     int
 	offset    int
 	forUpdate bool
+	preloads  []string
 
 	// lockModel 记录实体类型，供 Find/Get 映射使用。
 	lockModel *ModelMeta
@@ -362,6 +363,9 @@ func (q *Query[T]) FindWith(ctx Context, exec Executor, rowFunc func(*T) error) 
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("gbatis: 读取结果集失败: %w", err)
+	}
+	if err := q.preloadAll(ctx, exec, out); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

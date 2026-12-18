@@ -43,7 +43,7 @@ cmd_of() {
     go)     echo "go test -run 'Behavior_B' -v ." ;;
     java)   echo "mvn -o -B test -Dtest='Behavior*Test' -Dsurefire.failIfNoSpecifiedTests=false && cat */target/surefire-reports/*.xml" ;;
     php)    echo "composer test -- --filter Behavior --debug" ;;
-    python) echo "python -m pytest -q -k behavior" ;;
+    python) echo "python -m pytest -v test/behavior -k behavior" ;;
     *)      echo "" ;;
   esac
 }

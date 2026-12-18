@@ -795,10 +795,20 @@ tools/check_behavior.sh go java  # 指定语言
 ```
 
 ```
-ITEM    go        java      php       python
+ITEM    go        php       java
 ------------------------------------------------
-B01     ✓         ?         -         ?
-B35     ✓         ?         -         ?
+B01     ✓         ✓         ✓
+B13     ✓         ✓         ✓
+B19     ✓         ✓         ✓
+B35     ✓         ✓         ?
+```
+
+实际结果（`tools/check_behavior.sh go php java`）：
+
+```
+go  : pass=35 fail=0 none=0
+php : pass=34 fail=0 none=1    ← 仅 B03 嵌入结构体（Go 独有）
+java: pass=19 fail=0 none=16
 ```
 
 各语言的行为测试用同一编号命名（Go: `TestBehavior_B01_*`、Java: `behavior_B01_*`），

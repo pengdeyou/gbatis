@@ -320,7 +320,7 @@ B07 → TestBehavior_B07_NullSemantics
 go       ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 php      ✓ ✓ · ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ · ✓ ✓ ✓
-python    ✓ ✓ · · ✓ · ✓ · · · · · ✓ · ✓
+python    ✓ ✓ · · ✓ · ✓ · ✓ · · · ✓ · ✓
 
 条目     B16 B17 B18 B19 B20 B21 B22 B23 B24 B25 B26 B27 B28 B29 B30
 go       ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓

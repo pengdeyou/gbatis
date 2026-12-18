@@ -1051,3 +1051,71 @@ func behaviorMigrate(t *testing.T, e *gbatis.Engine, entity any) {
 		t.Fatalf("建表失败: %v", err)
 	}
 }
+
+// ---------- B36 跨分片全局排序 ----------
+
+func TestBehavior_B36_GlobalOrderAcrossShards(t *testing.T) {
+	ctx := context.Background()
+	_, sh := behaviorShardEnv(t)
+
+	// 故意乱序插入，数据分散在多个分片
+	for _, u := range []struct {
+		uid  int64
+		name string
+	}{{3, "c"}, {1, "a"}, {4, "d"}, {2, "b"}} {
+		if _, err := sharding.Insert(ctx, sh, &behaviorShardUser{UserID: u.uid, Name: u.name}); err != nil {
+			t.Fatalf("B36 插入失败: %v", err)
+		}
+	}
+
+	rows, err := sharding.FindByOrder[behaviorShardUser](ctx, sh, sharding.SortKey{Column: "name"})
+	if err != nil {
+		t.Fatalf("B36 排序查询失败: %v", err)
+	}
+	if len(rows) != 4 {
+		t.Fatalf("B36 应返回 4 条，实际 %d", len(rows))
+	}
+	for i, want := range []string{"a", "b", "c", "d"} {
+		if rows[i].Name != want {
+			t.Errorf("B36 全局升序第 %d 条应为 %s，实际 %s", i, want, rows[i].Name)
+		}
+	}
+
+	desc, err := sharding.FindByOrder[behaviorShardUser](ctx, sh, sharding.SortKey{Column: "name", Desc: true})
+	if err != nil {
+		t.Fatalf("B36 倒序查询失败: %v", err)
+	}
+	for i, want := range []string{"d", "c", "b", "a"} {
+		if desc[i].Name != want {
+			t.Errorf("B36 全局倒序第 %d 条应为 %s，实际 %s", i, want, desc[i].Name)
+		}
+	}
+}
+
+// ---------- B37 跨分片分页 ----------
+
+func TestBehavior_B37_GlobalPageAcrossShards(t *testing.T) {
+	ctx := context.Background()
+	_, sh := behaviorShardEnv(t)
+
+	for uid := int64(1); uid <= 5; uid++ {
+		name := []string{"a", "b", "c", "d", "e"}[uid-1]
+		if _, err := sharding.Insert(ctx, sh, &behaviorShardUser{UserID: uid, Name: name}); err != nil {
+			t.Fatalf("B37 插入失败: %v", err)
+		}
+	}
+
+	page, total, err := sharding.FindByPage[behaviorShardUser](ctx, sh, sharding.SortKey{Column: "name"}, 2, 2)
+	if err != nil {
+		t.Fatalf("B37 分页查询失败: %v", err)
+	}
+	if total != 5 {
+		t.Errorf("B37 总条数应为 5，实际 %d", total)
+	}
+	if len(page) != 2 {
+		t.Fatalf("B37 每页应为 2 条，实际 %d", len(page))
+	}
+	if page[0].Name != "c" || page[1].Name != "d" {
+		t.Errorf("B37 第 2 页应为 c,d，实际 %s,%s", page[0].Name, page[1].Name)
+	}
+}

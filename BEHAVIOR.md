@@ -327,7 +327,7 @@ java     · · · · ·
 
 条目     B36 B37
 go       ✓ ✓
-php      · ·
+php      ✓ ·
 java     · ·
 ```
 
@@ -335,4 +335,5 @@ java     · ·
 - B03 嵌入结构体摊平是 **Go 独有**能力，PHP / Java 不适用
 - B31~B35 分片条目：PHP（会话级分片）与 Go（物理表级分片）已对齐，
   Java 需先实现分片能力才能覆盖
-- B36/B37 跨分片全局排序与分页：目前只有 Go 实现（PHP 的 ShardedSession 暂未提供全局排序）
+- B36 跨分片全局排序：Go 与 PHP 均已实现（PHP 的 ShardedSession 合并后全局排序）；
+  B37 跨分片分页目前只有 Go 实现（PHP 的分页仍是分片内 limit）

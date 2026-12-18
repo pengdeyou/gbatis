@@ -332,7 +332,7 @@ python    ✓ ✓ ✓ · · · ✓ ✓ · · ✓ · ✓ ✓ ✓
 go       ✓ ✓ ✓ ✓ ✓
 php      ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓
-python    ✓ · ✓ ✓ ·
+python    ✓ ✓ ✓ ✓ ·
 
 条目     B36 B37
 go       ✓ ✓

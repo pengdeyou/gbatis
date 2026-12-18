@@ -53,6 +53,11 @@ type Order struct {
 > - Go：原生支持（嵌入结构体字段摊平）
 > - Java：以**父类字段继承摊平**实现等价语义（父类列与子类列同表，父类 `@TableId` 生效）
 > - PHP：无「嵌入结构体」概念 —— 该条目对 PHP **不适用**
+>
+> **继承字段摊平（各语言等价语义）**：父类（基类）声明的字段与子类字段映射到同一张表。
+> - Java：`ReflectionKit.getFieldList` 含父类**全部**字段（含 private）
+> - PHP：PHP 的 `ReflectionClass::getProperties()` **不含父类 private 属性** → 直接遍历会静默丢字段；
+>   需沿继承链补齐（`MetadataRegistry::collectProperties` + `Orm\PropertyAccessor` 按声明类反射读写）
 
 ## B04 主键
 

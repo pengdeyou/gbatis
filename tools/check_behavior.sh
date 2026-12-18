@@ -41,7 +41,7 @@ repo_of() {
 cmd_of() {
   case "$1" in
     go)     echo "go test -run 'Behavior_B' -v ." ;;
-    java)   echo "mvn -q test -Dtest='Behavior*Test'" ;;
+    java)   echo "mvn -o -B test -Dtest='Behavior*Test' -Dsurefire.failIfNoSpecifiedTests=false && cat */target/surefire-reports/*.xml" ;;
     php)    echo "composer test -- --filter Behavior --debug" ;;
     python) echo "python -m pytest -q -k behavior" ;;
     *)      echo "" ;;

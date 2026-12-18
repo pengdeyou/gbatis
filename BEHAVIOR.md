@@ -313,7 +313,7 @@ B07 → TestBehavior_B07_NullSemantics
 
 ## 支持情况总览
 
-下列是各实现当前**已通过**行为测试的条目（`tools/check_behavior.sh go php java` 实测）：
+下列是各实现当前**已通过**行为测试的条目（`tools/check_behavior.sh go php java python` 实测）：
 
 ```
 条目     B01 B02 B03 B04 B05 B06 B07 B08 B09 B10 B11 B12 B13 B14 B15
@@ -332,20 +332,24 @@ python    ✓ ✓ ✓ · · · ✓ ✓ · · ✓ · ✓ ✓ ✓
 go       ✓ ✓ ✓ ✓ ✓
 php      ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓
-python    ✓ ✓ ✓ ✓ ·
+python    ✓ ✓ ✓ ✓ ✓
 
 条目     B36 B37
 go       ✓ ✓
 php      ✓ ✓
 java     ✓ ✓
+python    ✓ ✓
 ```
 
 - **·** = 该实现暂未覆盖（不等于行为不符，只是没写对应测试）
 - B03 嵌入结构体摊平是 **Go 独有**能力，PHP / Java 不适用
 - B31~B35 分片条目：PHP（会话级分片）与 Go（物理表级分片）已对齐，
   Java 需先实现分片能力才能覆盖
-- B36 跨分片全局排序 / B37 跨分片分页：**Go / PHP / Java 三者均已实现**
+- B36 跨分片全局排序 / B37 跨分片分页：**Go / PHP / Java / Python 四者均已实现**
   （合并全部结果 → 全局排序 → 统一切片；分片内各自 LIMIT 会切错数据）
+- Python 分片实现：`pbatis.ext.horizontal_shard` —— `ShardedSession.execute_sorted`
+  （合并后全局排序）与 `ShardedSession.execute_page`（全局切片，返回当页 + 总数）；
+  分页窗口二选一：显式 `page`/`page_size`，或语句自带 `offset()`/`limit()` 按全局解释
 - Java 分片实现：`org.jbatis.rds.extend.plugins.sharding` 包 —— `ShardRouter`
   （取模/哈希/区间）、`ShardTable`、`ShardingConfig`、`ShardingContext`、
   `ShardKeyResolver`（从实体或条件构造器解析分片键）、`ShardingTemplate`

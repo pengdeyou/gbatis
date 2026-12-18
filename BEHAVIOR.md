@@ -318,38 +318,48 @@ B07 → TestBehavior_B07_NullSemantics
 
 ## 支持情况总览
 
-下列是各实现当前**已通过**行为测试的条目（`tools/check_behavior.sh go php java python` 实测）：
+下列是各实现当前**已通过**行为测试的条目（`tools/check_behavior.sh go php java java-rds python` 实测）：
+
+> `java` = **jBatis 自研新版**（`pbatis/jbatis`，主线）；`java-rds` = **jBatis 旧版 rds**
+> （`jbatis`，MyBatis 增强版，已冻结）。
 
 ```
 条目     B01 B02 B03 B04 B05 B06 B07 B08 B09 B10 B11 B12 B13 B14 B15
 go       ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 php      ✓ ✓ · ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+java-rds ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 python    ✓ ✓ · · ✓ · ✓ · ✓ · · · ✓ · ✓
 
 条目     B16 B17 B18 B19 B20 B21 B22 B23 B24 B25 B26 B27 B28 B29 B30
 go       ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 php      ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
-java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ · ✓ ✓
+java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+java-rds ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ · ✓ ✓
 python    ✓ ✓ ✓ · · · ✓ ✓ · · ✓ · ✓ ✓ ✓
 
 条目     B31 B32 B33 B34 B35
 go       ✓ ✓ ✓ ✓ ✓
 php      ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓
+java-rds ✓ ✓ ✓ ✓ ✓
 python    ✓ ✓ ✓ ✓ ✓
 
 条目     B36 B37
 go       ✓ ✓
 php      ✓ ✓
 java     ✓ ✓
+java-rds ✓ ✓
 python    ✓ ✓
 ```
 
 - **·** = 该实现暂未覆盖（不等于行为不符，只是没写对应测试）
+- **jBatis 自研新版（`java` 行）已覆盖 B01~B37 全部 37 条**；
+  行为测试套件在 `jbatis-orm/src/test/java/org/jbatis/orm/behavior/`，
+  方法名 `testBehavior_B<NN>_*`，共 60 项
 - B03 嵌入结构体摊平是 **Go 独有**能力，PHP / Java 不适用
 - B31~B35 分片条目：PHP（会话级分片）与 Go（物理表级分片）已对齐，
-  Java 需先实现分片能力才能覆盖
+  Java 侧（新版 jBatis）已实现**物理表级分片**
 - B36 跨分片全局排序 / B37 跨分片分页：**Go / PHP / Java / Python 四者均已实现**
   （合并全部结果 → 全局排序 → 统一切片；分片内各自 LIMIT 会切错数据）
 - Python 分片实现：`pbatis.ext.horizontal_shard` —— `ShardedSession.execute_sorted`
@@ -363,8 +373,24 @@ python    ✓ ✓
   `RelationInfo` + 写路径回填（`RelationFillSqlSource` 在**生成 SQL 之前**回填，
   否则插入语句里字段会因「值为空」而不参与拼接）；
   外键列已有非零值时**不覆盖**（显式值优先）
-- Java 分片实现：`org.jbatis.rds.extend.plugins.sharding` 包 —— `ShardRouter`
-  （取模/哈希/区间）、`ShardTable`、`ShardingConfig`、`ShardingContext`、
+- Java 旧版分片实现（`java-rds`）：`org.jbatis.rds.extend.plugins.sharding` 包 ——
+  `ShardRouter`（取模/哈希/区间）、`ShardTable`、`ShardingConfig`、`ShardingContext`、
   `ShardKeyResolver`（从实体或条件构造器解析分片键）、`ShardingTemplate`
   （routed / broadcast / broadcastCount / broadcastAffected / broadcastSorted /
   broadcastPage），表名改写复用既有的 `DistributedTableNameInnerInterceptor`
+- **Java 新版（jBatis 自研）分片实现**：`org.jbatis.orm.sharding` 包 ——
+  `ShardRouter`（mod / hash / range）、`ShardTable`、`ShardingConfig`、
+  `ShardKeys`（只认 AND 组合下的等值 / IN，OR 分支不算命中）、`SortKey`、
+  `ShardPage`、`ShardedSession`（persist / persistAll / selectList / count /
+  update / delete / selectSorted / selectPage）；
+  物理表逐分片执行，`Session` 提供 `update(entity, wrapper, tableName)`、
+  `delete(entityClass, wrapper, tableName)`、`persistAll(entities, tableName)` 重载
+- **Java 新版（B24 占位符风格）**：`org.jbatis.core.dialect.PlaceholderStyle`
+  （JDBC `?` / PostgreSQL `$1` / Oracle `:1` / SQL Server `@p1`）+
+  `Dialect.placeholderStyle()`；`org.jbatis.core.sql.SqlPlaceholders.rewrite(sql, style)`
+  把 JDBC 风格 SQL 改写成方言原生风格，编号严格按占位符出现顺序递增
+- **Java 新版（B30 字段加密）**：`org.jbatis.core.types.EncryptedStringType`
+  （AES-256-GCM，写入加密 / 读取解密）+ `BlindIndexStringType`（HMAC-SHA256 摘要，
+  确定性）；ORM 侧 `@Encrypted` / `@BlindIndex(source = ...)` 标注列；
+  `org.jbatis.orm.query.TypeAwareConditions` 让盲索引列的查询参数按写入口径转成摘要，
+  支持「按明文精确命中」（密文列本身仍无法等值查询）

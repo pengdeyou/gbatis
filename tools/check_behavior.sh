@@ -8,6 +8,11 @@
 #   tools/check_behavior.sh              # 全部语言
 #   tools/check_behavior.sh go java      # 指定语言
 #
+# 语言标识：
+#   go       gbatis（Go，自研 ORM）
+#   java     jBatis（Java，自研新版主线，pbatis/jbatis）
+#   java-rds jBatis 旧版 rds（MyBatis 增强版，已冻结）
+#
 # 各语言库的位置可用环境变量覆盖：
 #   GBATIS_HOME（默认 /Users/dayu/framework）
 #
@@ -31,7 +36,8 @@ SPEC_IDS="$(grep -oE '^## B[0-9]{2}' "$SPEC" | grep -oE 'B[0-9]{2}' | sort -u | 
 repo_of() {
   case "$1" in
     go)     echo "${GBATIS_HOME}/gbatis-proj/gbatis" ;;
-    java)   echo "${GBATIS_HOME}/jbatis" ;;
+    java)   echo "${GBATIS_HOME}/pbatis/jbatis" ;;
+    java-rds) echo "${GBATIS_HOME}/jbatis" ;;
     php)    echo "${GBATIS_HOME}/phpbatis/pbatis" ;;
     python) echo "${GBATIS_HOME}/pbatis/pbatis" ;;
     *)      echo "" ;;
@@ -42,6 +48,7 @@ cmd_of() {
   case "$1" in
     go)     echo "go test -run 'Behavior_B' -v ." ;;
     java)   echo "mvn -o -B test -Dtest='Behavior*Test' -Dsurefire.failIfNoSpecifiedTests=false && cat */target/surefire-reports/*.xml" ;;
+    java-rds) echo "mvn -o -B test -Dtest='Behavior*Test' -Dsurefire.failIfNoSpecifiedTests=false && cat */target/surefire-reports/*.xml" ;;
     php)    echo "composer test -- --filter Behavior --debug" ;;
     python) echo "python -m pytest -v test/behavior -k behavior" ;;
     *)      echo "" ;;
@@ -52,6 +59,7 @@ pattern_of() {
   case "$1" in
     go)     echo 'Behavior_B[0-9]{2}' ;;
     java)   echo 'behavior_B[0-9]{2}' ;;
+    java-rds) echo 'behavior_B[0-9]{2}' ;;
     php)    echo 'behavior_B[0-9]{2}' ;;
     python) echo 'behavior_B[0-9]{2}' ;;
     *)      echo '' ;;

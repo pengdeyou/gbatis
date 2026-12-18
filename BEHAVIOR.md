@@ -319,7 +319,7 @@ B07 → TestBehavior_B07_NullSemantics
 条目     B01 B02 B03 B04 B05 B06 B07 B08 B09 B10 B11 B12 B13 B14 B15
 go       ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 php      ✓ ✓ · ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
-java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ · ✓ ✓ ✓
+java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 python    ✓ ✓ · · ✓ · ✓ · ✓ · · · ✓ · ✓
 
 条目     B16 B17 B18 B19 B20 B21 B22 B23 B24 B25 B26 B27 B28 B29 B30
@@ -350,6 +350,10 @@ python    ✓ ✓
 - Python 分片实现：`pbatis.ext.horizontal_shard` —— `ShardedSession.execute_sorted`
   （合并后全局排序）与 `ShardedSession.execute_page`（全局切片，返回当页 + 总数）；
   分页窗口二选一：显式 `page`/`page_size`，或语句自带 `offset()`/`limit()` 按全局解释
+- Java 恢复实现（B12）：`BaseMapper.restoreById(id)` + `RestoreById` 注入器 ——
+  SET 子句里**包含**逻辑删除列（普通更新里该列被结构性排除），
+  WHERE 里**不带** `deleted = 0`（否则永远匹配不到已删除的行）；
+  实体没有 `@TableLogic` 时调用会给出明确报错
 - Java 关联实现（B29）：`@ManyToOne` 注解（`org.jbatis.rds.kernel.annotation`）+ 关联元数据
   `RelationInfo` + 写路径回填（`RelationFillSqlSource` 在**生成 SQL 之前**回填，
   否则插入语句里字段会因「值为空」而不参与拼接）；

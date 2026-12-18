@@ -612,6 +612,16 @@ sharding.CountBy[User](ctx, sh)
 `Get` / `FindBy` / `FindOneBy` / `CountBy` / `UpdateWhere` / `DeleteWhere`。
 未配置分片的表会**退化为普通 CRUD**，可以混用。
 
+跨分片场景还需要**全局排序与分页**（分片内排序不构成全局有序）：
+
+```go
+// 合并全部分片后按 age 升序
+list, err := sharding.FindByOrder[User](ctx, sh, sharding.SortKey{Column: "age"})
+
+// 排序后取第 2 页（每页 2 条），同时返回总条数
+page, total, err := sharding.FindByPage[User](ctx, sh, sharding.SortKey{Column: "age", Desc: true}, 2, 2)
+```
+
 ### 路由算法
 
 | 路由器 | 说明 | 示例 |

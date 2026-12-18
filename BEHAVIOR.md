@@ -243,6 +243,9 @@ where(a, or(b, c))  →  a = ? OR (b = ? AND c = ?)
 
 > 「物理分片」是抽象概念：可以是同一库里的多张物理表，也可以是多个独立数据库。
 > 各语言实现自行选择，但路由**语义**必须一致。
+>
+> - Go / Java：**物理表级分片**（同一库多张物理表）
+> - PHP：**独立数据库级分片**（一个分片 = 一个独立 Engine）
 
 - 分片键缺失（实体没有该列）→ 报错，不静默写入默认分片
 - 分片键零值是**合法取值**（按算法路由，不等于「缺少分片键」）
@@ -326,18 +329,22 @@ java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ · · ·
 条目     B31 B32 B33 B34 B35
 go       ✓ ✓ ✓ ✓ ✓
 php      ✓ ✓ ✓ ✓ ✓
-java     · · · · ·
+java     ✓ ✓ ✓ ✓ ✓
 
 条目     B36 B37
 go       ✓ ✓
 php      ✓ ✓
-java     · ·
+java     ✓ ✓
 ```
 
 - **·** = 该实现暂未覆盖（不等于行为不符，只是没写对应测试）
 - B03 嵌入结构体摊平是 **Go 独有**能力，PHP / Java 不适用
 - B31~B35 分片条目：PHP（会话级分片）与 Go（物理表级分片）已对齐，
   Java 需先实现分片能力才能覆盖
-- B36 跨分片全局排序 / B37 跨分片分页：**Go 与 PHP 均已实现**
-  （PHP 的 ShardedSession：合并全部结果 → 全局排序 → 统一切片；
-  分片内各自 LIMIT 会切错数据）
+- B36 跨分片全局排序 / B37 跨分片分页：**Go / PHP / Java 三者均已实现**
+  （合并全部结果 → 全局排序 → 统一切片；分片内各自 LIMIT 会切错数据）
+- Java 分片实现：`org.jbatis.rds.extend.plugins.sharding` 包 —— `ShardRouter`
+  （取模/哈希/区间）、`ShardTable`、`ShardingConfig`、`ShardingContext`、
+  `ShardKeyResolver`（从实体或条件构造器解析分片键）、`ShardingTemplate`
+  （routed / broadcast / broadcastCount / broadcastAffected / broadcastSorted /
+  broadcastPage），表名改写复用既有的 `DistributedTableNameInnerInterceptor`

@@ -356,7 +356,7 @@ python    ✓ ✓
 - **·** = 该实现暂未覆盖（不等于行为不符，只是没写对应测试）
 - **jBatis 自研新版（`java` 行）已覆盖 B01~B37 全部 37 条**；
   行为测试套件在 `jbatis-orm/src/test/java/org/jbatis/orm/behavior/`，
-  方法名 `testBehavior_B<NN>_*`，共 60 项
+  方法名 `testBehavior_B<NN>_*`，共 63 项
 - B03 嵌入结构体摊平是 **Go 独有**能力，PHP / Java 不适用
 - B31~B35 分片条目：PHP（会话级分片）与 Go（物理表级分片）已对齐，
   Java 侧（新版 jBatis）已实现**物理表级分片**

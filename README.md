@@ -813,7 +813,7 @@ tools/check_behavior.sh go java  # 指定语言
 go  : pass=37 fail=0 none=0
 php : pass=36 fail=0 none=1    ← 仅 B03 嵌入结构体（Go 独有，PHP 不适用）
 java: pass=37 fail=0 none=0
-rust: pass=19 fail=0 none=18   ← rsbatis 尚未实现软删除 / 乐观锁 / 缓存 / 加密 / 分片
+rust: pass=23 fail=0 none=14   ← rsbatis 尚未实现乐观锁 / 缓存 / 加密 / 分片
 ```
 
 > Java 一列指的是 **jBatis 自研新版**（`pbatis/jbatis`）；旧版 rds 用 `java-rds` 指定。

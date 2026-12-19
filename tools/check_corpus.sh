@@ -32,6 +32,7 @@ repo_of() {
     php)    echo "${GBATIS_HOME}/phpbatis/pbatis" ;;
     java)   echo "${GBATIS_HOME}/pbatis/jbatis" ;;
     python) echo "${GBATIS_HOME}/pbatis/pbatis" ;;
+    rust)   echo "${GBATIS_HOME}/rsbatis" ;;
     *)      echo "" ;;
   esac
 }
@@ -59,6 +60,11 @@ cmds_of() {
       echo "python -m pytest test/sql_corpus/test_sql_corpus.py -k test_sql_statement_compiles -q"
       echo "python -m pytest test/sql_corpus/test_sql_corpus_orm.py -q"
       ;;
+    rust)
+      echo "cargo test -p rsbatis --features sqlite --test sql_corpus_sqlite -- --nocapture"
+      echo "cargo test -p rsbatis-core --test sql_corpus_compile -- --nocapture"
+      echo "cargo test -p rsbatis --features sqlite --test sql_corpus_orm_sqlite -- --nocapture"
+      ;;
     *)      echo "" ;;
   esac
 }
@@ -70,6 +76,7 @@ count_pattern_of() {
     php)    echo 'Tests: ' ;;
     java)   echo 'Tests run: ' ;;
     python) echo 'passed' ;;
+    rust)   echo 'test result: ok' ;;
     *)      echo '' ;;
   esac
 }
@@ -78,7 +85,7 @@ LAYERS=("执行层" "编译层" "ORM 对照层")
 
 LANGS="$*"
 if [[ -z "$LANGS" ]]; then
-  LANGS="go php java python"
+  LANGS="go php java python rust"
 fi
 
 TMP="$(mktemp -d)"
@@ -122,6 +129,13 @@ count_of() {
       ;;
     python)
       n="$(printf '%s' "$out" | sed -n 's/.*[^0-9]\([0-9]*\) passed.*/\1/p' | tail -1)"
+      ;;
+    rust)
+      # Rust 侧一个测试函数跑完整份语料，用它打印的条数做统计
+      n="$(printf '%s' "$out" | sed -E -n 's/.*corpus (statements|cases): ([0-9]+).*/\2/p' | head -1)"
+      if [[ -z "$n" ]]; then
+        n="$(printf '%s' "$out" | sed -n 's/.*ok\. \([0-9][0-9]*\) passed.*/\1/p' | tail -1)"
+      fi
       ;;
     *) n="" ;;
   esac

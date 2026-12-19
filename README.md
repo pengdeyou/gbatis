@@ -793,7 +793,7 @@ internal → metadata → dialect → expr
 
 ## 🧭 跨语言行为一致性
 
-四个实现（gbatis / jBatis / hbatis / pbatis）共享同一套**行为规范**与编号化行为测试：
+五个实现（gbatis / jBatis / hbatis / pbatis / rsbatis）共享同一套**行为规范**与编号化行为测试：
 
 - 规范：[BEHAVIOR.md](BEHAVIOR.md)（B01~B37，覆盖表名推导、NULL 语义、软删除、乐观锁、
   缓存键、表达式语义、关联预加载、字段加密、水平分片等）
@@ -813,6 +813,7 @@ tools/check_behavior.sh go java  # 指定语言
 go  : pass=37 fail=0 none=0
 php : pass=36 fail=0 none=1    ← 仅 B03 嵌入结构体（Go 独有，PHP 不适用）
 java: pass=37 fail=0 none=0
+rust: pass=19 fail=0 none=18   ← rsbatis 尚未实现软删除 / 乐观锁 / 缓存 / 加密 / 分片
 ```
 
 > Java 一列指的是 **jBatis 自研新版**（`pbatis/jbatis`）；旧版 rds 用 `java-rds` 指定。
@@ -842,6 +843,7 @@ go      ✓ (143)         ✓ (157)         ✓ (12)
 php     ✓ (143)         ✓ (157)         ✓ (11)
 java    ✓ (143)         ✓ (157)         ✓ (11)
 python  ✓ (143)         ✓ (157)         ✓ (21)
+rust    ✓ (143)         ✓ (157)         ✓ (11)
 ```
 
 > 运行依赖：`go`（/usr/local/bin）、`maven`（/Library/Maven/bin）、`python`（pbatis/.venv）、

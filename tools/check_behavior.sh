@@ -12,6 +12,7 @@
 #   go       gbatis（Go，自研 ORM）
 #   java     jBatis（Java，自研新版主线，pbatis/jbatis）
 #   java-rds jBatis 旧版 rds（MyBatis 增强版，已冻结）
+#   rust     rsbatis（Rust，自研 ORM）
 #
 # 各语言库的位置可用环境变量覆盖：
 #   GBATIS_HOME（默认 /Users/dayu/framework）
@@ -40,6 +41,7 @@ repo_of() {
     java-rds) echo "${GBATIS_HOME}/jbatis" ;;
     php)    echo "${GBATIS_HOME}/phpbatis/pbatis" ;;
     python) echo "${GBATIS_HOME}/pbatis/pbatis" ;;
+    rust)   echo "${GBATIS_HOME}/rsbatis" ;;
     *)      echo "" ;;
   esac
 }
@@ -51,6 +53,7 @@ cmd_of() {
     java-rds) echo "mvn -o -B test -Dtest='Behavior*Test' -Dsurefire.failIfNoSpecifiedTests=false && cat */target/surefire-reports/*.xml" ;;
     php)    echo "composer test -- --filter Behavior --debug" ;;
     python) echo "python -m pytest -v test/behavior -k behavior" ;;
+    rust)   echo "cargo test -p rsbatis --features sqlite --test behavior -v" ;;
     *)      echo "" ;;
   esac
 }
@@ -62,13 +65,14 @@ pattern_of() {
     java-rds) echo 'behavior_B[0-9]{2}' ;;
     php)    echo 'behavior_B[0-9]{2}' ;;
     python) echo 'behavior_B[0-9]{2}' ;;
+    rust)   echo 'behavior_b[0-9]{2}' ;;
     *)      echo '' ;;
   esac
 }
 
 LANGS="$*"
 if [[ -z "$LANGS" ]]; then
-  LANGS="go java php python"
+  LANGS="go java php python rust"
 fi
 
 # 结果缓存：每种语言一个以换行分隔的 "id:STATUS" 列表
@@ -84,8 +88,9 @@ results_for() {
   out="$(cd "$repo" && eval "$(cmd_of "$lang")" 2>&1)"
   pat="$(pattern_of "$lang")"
   # 统一剥离前缀，只保留 B01 这样的编号
-  pass_ids="$(echo "$out" | grep -oiE "$pat" | sed -E 's/.*(B[0-9]{2})$/\1/' | sort -u)"
-  fail_ids="$(echo "$out" | grep -iE 'fail' | grep -oiE "$pat" | sed -E 's/.*(B[0-9]{2})$/\1/' | sort -u)"
+  # 编号统一转成大写（Rust 侧测试名是 snake_case：behavior_b01_xxx）
+  pass_ids="$(echo "$out" | grep -oiE "$pat" | sed -E 's/.*([Bb][0-9]{2})$/\1/' | tr 'a-z' 'A-Z' | sort -u)"
+  fail_ids="$(echo "$out" | grep -iE 'fail' | grep -oiE "$pat" | sed -E 's/.*([Bb][0-9]{2})$/\1/' | tr 'a-z' 'A-Z' | sort -u)"
   for id in $SPEC_IDS; do
     if echo "$pass_ids" | grep -qx "$id"; then
       echo "$id:PASS"

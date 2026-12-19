@@ -1,6 +1,6 @@
 # 跨语言行为规范（Behavior Spec）
 
-本规范定义 gbatis 生态四个实现**必须保持一致**的行为：
+本规范定义 gbatis 生态**五个实现**必须保持一致的行为：
 
 | 实现 | 语言 | 模块 |
 | --- | --- | --- |
@@ -8,10 +8,11 @@
 | jBatis | Java | `org.jbatis` |
 | hbatis | PHP | `hbatis/hbatis` |
 | pbatis | Python | `pbatis` |
+| rsbatis | Rust | `rsbatis` |
 
 每个条目有唯一编号（如 `B07`），各语言的**行为测试用同一编号命名**
-（如 Go 的 `TestBehavior_B07_NullSemantics`、Java 的 `behavior_B07_NullSemantics`），
-便于逐条对照。
+（如 Go 的 `TestBehavior_B07_NullSemantics`、Java 的 `behavior_B07_NullSemantics`、
+Rust 的 `behavior_b07_null_semantics`），便于逐条对照。
 
 对照脚本：`tools/check_behavior.sh`
 
@@ -330,6 +331,7 @@ php      ✓ ✓ · ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java-rds ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 python    ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+rust    ✓ ✓ · ✓ ✓ ✓ ✓ · · · · · · · ✓
 
 条目     B16 B17 B18 B19 B20 B21 B22 B23 B24 B25 B26 B27 B28 B29 B30
 go       ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
@@ -337,6 +339,7 @@ php      ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java-rds ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ · ✓ ✓
 python    ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+rust    ✓ ✓ ✓ ✓ · · ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ·
 
 条目     B31 B32 B33 B34 B35
 go       ✓ ✓ ✓ ✓ ✓
@@ -344,6 +347,7 @@ php      ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓
 java-rds ✓ ✓ ✓ ✓ ✓
 python    ✓ ✓ ✓ ✓ ✓
+rust    · · · · ·
 
 条目     B36 B37
 go       ✓ ✓
@@ -351,6 +355,7 @@ php      ✓ ✓
 java     ✓ ✓
 java-rds ✓ ✓
 python    ✓ ✓
+rust    · ·
 ```
 
 - **·** = 该实现暂未覆盖（不等于行为不符，只是没写对应测试）
@@ -364,6 +369,10 @@ python    ✓ ✓
   Java 侧（新版 jBatis）已实现**物理表级分片**
 - B36 跨分片全局排序 / B37 跨分片分页：**Go / PHP / Java / Python 四者均已实现**
   （合并全部结果 → 全局排序 → 统一切片；分片内各自 LIMIT 会切错数据）
+- **Rust（rsbatis）实现情况**：19 项已覆盖（B01/B02/B04/B05/B06/B07/B15~B19/
+  B22~B29）；**尚未实现**：B08 忽略字段（derive 无 skip 属性）、B09 自动时间戳、
+  B10~B12 软删除、B13 乐观锁、B14 唯一索引零值、B20/B21 查询缓存、B30 字段加密、
+  B31~B37 水平分片。B03 对 Rust **不适用**（无结构体嵌入/继承摊平的概念）。
 - **Python 逻辑删除实现（B10/B11/B12）**：`pbatis.ext.logic_delete` ——
   `logic_delete(model, column)` 声明后，查询 / 更新自动追加「列 = 未删除值」过滤，
   删除操作转为 `UPDATE 列 = 已删除值`（ORM 刷新路径经 `before_flush` 事件转换，

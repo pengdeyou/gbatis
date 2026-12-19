@@ -795,7 +795,7 @@ internal → metadata → dialect → expr
 
 四个实现（gbatis / jBatis / hbatis / pbatis）共享同一套**行为规范**与编号化行为测试：
 
-- 规范：[BEHAVIOR.md](BEHAVIOR.md)（B01~B35，覆盖表名推导、NULL 语义、软删除、乐观锁、
+- 规范：[BEHAVIOR.md](BEHAVIOR.md)（B01~B37，覆盖表名推导、NULL 语义、软删除、乐观锁、
   缓存键、表达式语义、关联预加载、字段加密、水平分片等）
 - 对照脚本：`tools/check_behavior.sh` —— 逐条汇总各语言的通过情况
 
@@ -804,25 +804,48 @@ tools/check_behavior.sh          # 全部语言
 tools/check_behavior.sh go java  # 指定语言
 ```
 
-```
-ITEM    go        php       java
-------------------------------------------------
-B01     ✓         ✓         ✓
-B13     ✓         ✓         ✓
-B19     ✓         ✓         ✓
-B35     ✓         ✓         ?
-```
+各语言的行为测试用同一编号命名（Go: `TestBehavior_B01_*`、Java: `testBehavior_B01_*`），
+未实现显示 `?`，仓库不存在显示 `-`。
 
 实际结果（`tools/check_behavior.sh go php java`）：
 
 ```
-go  : pass=35 fail=0 none=0
-php : pass=34 fail=0 none=1    ← 仅 B03 嵌入结构体（Go 独有）
-java: pass=19 fail=0 none=16
+go  : pass=37 fail=0 none=0
+php : pass=36 fail=0 none=1    ← 仅 B03 嵌入结构体（Go 独有，PHP 不适用）
+java: pass=37 fail=0 none=0
 ```
 
-各语言的行为测试用同一编号命名（Go: `TestBehavior_B01_*`、Java: `behavior_B01_*`），
-未实现显示 `?`，仓库不存在显示 `-`。
+> Java 一列指的是 **jBatis 自研新版**（`pbatis/jbatis`）；旧版 rds 用 `java-rds` 指定。
+
+## 🧪 跨语言 SQL 语料一致性
+
+四个实现还共享同一份**语言无关的 SQL 语料**（`pbatis/test/sql_corpus/corpus.json`，
+157 条语句 / 17 类写法），按三层复现：
+
+| 层 | 做什么 |
+| --- | --- |
+| ① 执行层 | 语句在 SQLite 上**真实跑通**，断言结果与语料 expect 一致 |
+| ② 编译层 | 同一批语句按目标方言渲染，验证占位符风格与方言语法片段 |
+| ③ ORM 对照层 | 用各语言自己的 **ORM / 表达式 API** 表达同一批语句，结果一致 |
+
+- 对照脚本：`tools/check_corpus.sh` —— 汇总各语言三层的通过情况
+
+```bash
+tools/check_corpus.sh          # 全部语言
+tools/check_corpus.sh go php   # 指定语言
+```
+
+```
+LANG    执行层         编译层         ORM 对照层
+------------------------  ----------------  ----------------
+go      ✓ (143)         ✓ (157)         ✓ (12)
+php     ✓ (143)         ✓ (157)         ✓ (11)
+java    ✓ (143)         ✓ (157)         ✓ (11)
+python  ✓ (143)         ✓ (157)         ✓ (21)
+```
+
+> 运行依赖：`go`（/usr/local/bin）、`maven`（/Library/Maven/bin）、`python`（pbatis/.venv）、
+> `php` + `vendor/bin/phpunit`。
 
 ## ⚡ 性能
 

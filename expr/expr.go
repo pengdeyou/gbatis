@@ -53,7 +53,7 @@ func (e *exprOp) Build(d dialect.Dialect, offset int) (string, []any) {
 	if e.negated {
 		b.WriteString("NOT (")
 	}
-	b.WriteString(d.Quote(e.column))
+	b.WriteString(dialect.QuoteColumn(d, e.column))
 	b.WriteByte(' ')
 	b.WriteString(e.op)
 	b.WriteByte(' ')
@@ -103,7 +103,7 @@ func (e *exprIn) Build(d dialect.Dialect, offset int) (string, []any) {
 		op = "NOT IN"
 	}
 	var b strings.Builder
-	b.WriteString(d.Quote(e.column))
+	b.WriteString(dialect.QuoteColumn(d, e.column))
 	b.WriteByte(' ')
 	b.WriteString(op)
 	b.WriteString(" (")
@@ -136,7 +136,7 @@ type exprBetween struct {
 // Build 渲染 BETWEEN 表达式。
 func (e *exprBetween) Build(d dialect.Dialect, offset int) (string, []any) {
 	var b strings.Builder
-	b.WriteString(d.Quote(e.column))
+	b.WriteString(dialect.QuoteColumn(d, e.column))
 	b.WriteString(" BETWEEN ")
 	b.WriteString(d.Placeholder(offset + 1))
 	b.WriteString(" AND ")
@@ -160,7 +160,7 @@ type exprNull struct {
 // Build 渲染空值判断。
 func (e *exprNull) Build(d dialect.Dialect, _ int) (string, []any) {
 	var b strings.Builder
-	b.WriteString(d.Quote(e.column))
+	b.WriteString(dialect.QuoteColumn(d, e.column))
 	if e.not {
 		b.WriteString(" IS NOT NULL")
 	} else {
@@ -190,7 +190,7 @@ func (e *exprLike) Build(d dialect.Dialect, offset int) (string, []any) {
 		op = "NOT LIKE"
 	}
 	var b strings.Builder
-	b.WriteString(d.Quote(e.column))
+	b.WriteString(dialect.QuoteColumn(d, e.column))
 	b.WriteByte(' ')
 	b.WriteString(op)
 	b.WriteByte(' ')

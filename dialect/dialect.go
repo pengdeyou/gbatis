@@ -266,3 +266,21 @@ func sqliteQuote(id string) string {
 	sqliteQuoteCache.Store(id, q)
 	return q
 }
+
+// QuoteColumn 给列名加引号，支持**限定列名**（表.列 → "表"."列"）。
+//
+// 含括号或 * 的表达式（如 COUNT(*)、MAX(x)）原样返回。
+func QuoteColumn(d Dialect, c string) string {
+	trimmed := strings.TrimSpace(c)
+	if strings.ContainsAny(trimmed, "()") || strings.Contains(trimmed, "*") {
+		return c
+	}
+	if strings.Contains(trimmed, ".") {
+		parts := strings.Split(trimmed, ".")
+		for i, part := range parts {
+			parts[i] = d.Quote(part)
+		}
+		return strings.Join(parts, ".")
+	}
+	return d.Quote(c)
+}

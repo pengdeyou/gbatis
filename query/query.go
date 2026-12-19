@@ -25,11 +25,7 @@ import (
 //
 // 聚合表达式（如 COUNT(*)）与通配符（*）原样输出，不加标识符引号。
 func QuoteColumn(d dialect.Dialect, c string) string {
-	trimmed := strings.TrimSpace(c)
-	if strings.ContainsAny(trimmed, "()") || strings.Contains(trimmed, "*") {
-		return c
-	}
-	return d.Quote(c)
+	return dialect.QuoteColumn(d, c)
 }
 
 // ErrNoRows 表示查询未命中任何记录。

@@ -218,6 +218,37 @@ func (r *rawExpr) Build(dialect.Dialect, int) (string, []any) { return r.sql, r.
 // Raw 构造原生 SQL 条件片段。
 func Raw(sql string, args ...any) Expr { return &rawExpr{sql: sql, args: args} }
 
+// exprInSubquery 是「列 IN (子查询)」表达式。
+type exprInSubquery struct {
+	column   string
+	subquery string
+	args     []any
+	not      bool
+}
+
+// Build 渲染 IN (子查询)。
+func (e *exprInSubquery) Build(d dialect.Dialect, _ int) (string, []any) {
+	op := "IN"
+	if e.not {
+		op = "NOT IN"
+	}
+	sql := dialect.QuoteColumn(d, e.column) + " " + op + " (" + e.subquery + ")"
+	return sql, e.args
+}
+
+// InSubquery 构造「列 IN (子查询)」条件。
+//
+// subquery 是子查询的 SQL 文本（占位符按出现顺序绑定），
+// args 是子查询的参数（按出现顺序）。
+func InSubquery(column, subquery string, args ...any) Expr {
+	return &exprInSubquery{column: column, subquery: subquery, args: args}
+}
+
+// NotInSubquery 构造「列 NOT IN (子查询)」条件。
+func NotInSubquery(column, subquery string, args ...any) Expr {
+	return &exprInSubquery{column: column, subquery: subquery, args: args, not: true}
+}
+
 // exprGroup 是 AND / OR 组合表达式。
 type exprGroup struct {
 	op    string // "AND" / "OR"

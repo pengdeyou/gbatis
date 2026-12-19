@@ -166,6 +166,48 @@ func TestSQLCorpusOrm_ExecutesLikePython(t *testing.T) {
 		assertCorpusRows(t, c, "join_inner", rows)
 	})
 
+	t.Run("left_join_group_by", func(t *testing.T) {
+		// 聚合列用 FindRows 取原始行（不映射实体）
+		rows, err := query.NewQuery[CorpusUser]().
+			Alias("u").
+			Select("u.id", "COUNT(o.id) AS cnt").
+			LeftJoin("t_order o", "o.user_id = u.id").
+			GroupBy("u.id").
+			OrderBy("u.id").
+			FindRows(ctx, e)
+		if err != nil {
+			t.Fatalf("查询失败: %v", err)
+		}
+		assertCorpusRows(t, c, "join_left", rowValues(rows))
+	})
+
+	t.Run("group_by_having", func(t *testing.T) {
+		rows, err := query.NewQuery[CorpusUser]().
+			Select("dept_id", "COUNT(*) AS cnt").
+			GroupBy("dept_id").
+			Having(expr.Raw("COUNT(*) > ?", 1)).
+			OrderBy("dept_id").
+			FindRows(ctx, e)
+		if err != nil {
+			t.Fatalf("查询失败: %v", err)
+		}
+		assertCorpusRows(t, c, "agg_having", rowValues(rows))
+	})
+
+	t.Run("in_subquery", func(t *testing.T) {
+		rows, err := query.NewQuery[CorpusUser]().
+			Alias("u").
+			Select("u.id").
+			Where(expr.InSubquery("u.dept_id",
+				`SELECT "id" FROM "t_dept" WHERE "region" = ?`, "华南")).
+			OrderBy("u.id").
+			FindRows(ctx, e)
+		if err != nil {
+			t.Fatalf("查询失败: %v", err)
+		}
+		assertCorpusRows(t, c, "subquery_in", rowValues(rows))
+	})
+
 	t.Run("aggregate_count", func(t *testing.T) {
 		count, err := query.NewQuery[CorpusUser]().Count(ctx, e)
 		if err != nil {
@@ -199,6 +241,15 @@ func TestSQLCorpusOrm_ExecutesLikePython(t *testing.T) {
 				corpusExpectRowCount(t, "dml_delete_where"), affected)
 		}
 	})
+}
+
+// rowValues 取原始行的按位置值。
+func rowValues(rows []query.Row) [][]any {
+	out := make([][]any, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, row.Values())
+	}
+	return out
 }
 
 // idRows 取主键列（每行一列）。

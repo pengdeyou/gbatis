@@ -28,6 +28,40 @@ func QuoteColumn(d dialect.Dialect, c string) string {
 	return dialect.QuoteColumn(d, c)
 }
 
+// Row 是一行原始查询结果：既能按列名取，也能按位置取。
+//
+// 与实体映射无关，供聚合列（COUNT(*) AS cnt）、GROUP BY + HAVING、
+// IN 子查询等**非实体形态**的查询使用。
+type Row struct {
+	columns []string
+	values  []any
+}
+
+// Columns 列名（按列顺序）。
+func (r Row) Columns() []string { return r.columns }
+
+// Values 按列顺序的值（重复列名不会被覆盖）。
+func (r Row) Values() []any { return r.values }
+
+// Get 按列名取值。
+func (r Row) Get(name string) (any, bool) {
+	for i, col := range r.columns {
+		if col == name {
+			return r.values[i], true
+		}
+	}
+	return nil, false
+}
+
+// Map 按列名索引的值（重复列名只保留最后一个）。
+func (r Row) Map() map[string]any {
+	out := make(map[string]any, len(r.columns))
+	for i, col := range r.columns {
+		out[col] = r.values[i]
+	}
+	return out
+}
+
 // ErrNoRows 表示查询未命中任何记录。
 var ErrNoRows = fmt.Errorf("gbatis: 查询未命中记录")
 
@@ -310,7 +344,7 @@ func (q *Query[T]) BuildSQL(d dialect.Dialect) (string, []any) {
 	if len(q.groupBy) > 0 {
 		cols := make([]string, len(q.groupBy))
 		for i, c := range q.groupBy {
-			cols[i] = d.Quote(c)
+			cols[i] = QuoteColumn(d, c)
 		}
 		b.WriteString(" GROUP BY " + strings.Join(cols, ", "))
 	}
@@ -337,7 +371,7 @@ func (q *Query[T]) BuildSQL(d dialect.Dialect) (string, []any) {
 			if dir == "" {
 				dir = Asc
 			}
-			parts[i] = d.Quote(o.column) + " " + string(dir)
+			parts[i] = QuoteColumn(d, o.column) + " " + string(dir)
 		}
 		b.WriteString(" ORDER BY " + strings.Join(parts, ", "))
 	}
@@ -401,6 +435,52 @@ func (q *Query[T]) FindWith(ctx context.Context, exec engine.Executor, rowFunc f
 	}
 	if err := q.preloadAll(ctx, exec, out); err != nil {
 		return nil, err
+	}
+	return out, nil
+}
+
+// FindRows 执行查询并返回原始行（**不做实体映射**）。
+//
+// 适用于聚合列（COUNT(*) AS cnt）、GROUP BY + HAVING、IN 子查询等
+// 无法用实体映射表达的形态；每行既能按列名取（Get），也能按位置取（Values）。
+func (q *Query[T]) FindRows(ctx context.Context, exec engine.Executor) ([]Row, error) {
+	if exec == nil {
+		return nil, fmt.Errorf("gbatis: 未指定执行器")
+	}
+	q.applySoftDelete(q.lockModel)
+	d := q.dialect
+	if d == nil {
+		d = dialect.MySQLDialect{}
+	}
+	sql, args := q.BuildSQL(d)
+	sql, args, err := engine.ApplyInterceptorsIfSupported(ctx, exec, sql, args, interceptor.KindQuery)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := exec.QueryContext(ctx, sql, args...)
+	if err != nil {
+		return nil, fmt.Errorf("gbatis: 查询失败: %w", err)
+	}
+	defer rows.Close()
+
+	columns, err := rows.Columns()
+	if err != nil {
+		return nil, fmt.Errorf("gbatis: 读取列名失败: %w", err)
+	}
+	out := make([]Row, 0, 16)
+	for rows.Next() {
+		values := make([]any, len(columns))
+		ptrs := make([]any, len(columns))
+		for i := range values {
+			ptrs[i] = &values[i]
+		}
+		if err := rows.Scan(ptrs...); err != nil {
+			return nil, fmt.Errorf("gbatis: 读取行失败: %w", err)
+		}
+		out = append(out, Row{columns: columns, values: values})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("gbatis: 读取结果集失败: %w", err)
 	}
 	return out, nil
 }

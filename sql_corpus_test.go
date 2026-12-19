@@ -575,3 +575,89 @@ func setupStatements(verify *corpusStatement) []string {
 
 // 保留 strconv 引用（调试时格式化参数用）。
 var _ = strconv.Itoa
+
+// ---------- 编译层 ----------
+
+// TestSQLCorpus_CompilesForDialect 编译层：同一批语句在各方言下渲染，
+// 验证参数占位符按方言风格转换、方言专属语法片段齐全。
+//
+// 与 Python 侧的编译层对齐（test/sql_corpus/test_sql_corpus.py）：
+// 语料里的 expect_contains 是**方言语法**片段（语言无关）；
+// 唯一的参数风格片段 '%s' 按各语言自己的方言风格映射。
+func TestSQLCorpus_CompilesForDialect(t *testing.T) {
+	c := loadCorpus(t)
+	dialects := []struct {
+		name string
+		d    gbatis.Dialect
+	}{
+		{"sqlite", gbatis.SQLiteDialect{}},
+		{"mysql", gbatis.MySQLDialect{}},
+		{"postgresql", gbatis.PostgresDialect{}},
+	}
+	for _, spec := range c.Statements {
+		t.Run(spec.ID, func(t *testing.T) {
+			sqlText, _, err := buildStatement(nil, spec)
+			if err != nil {
+				t.Fatalf("%s：构造语句失败: %v", spec.label(), err)
+			}
+			for _, item := range dialects {
+				rendered := rewritePlaceholders(sqlText, item.d)
+				if strings.TrimSpace(rendered) == "" {
+					t.Fatalf("%s：%s 方言渲染结果为空", spec.label(), item.name)
+				}
+				// 方言原生风格不是 '?' 时，渲染后不应再有裸 '?'
+				// （PostgreSQL → $1 / Oracle → :1 / SQL Server → @p1）
+				if item.d.Placeholder(1) != "?" && strings.Contains(rendered, "?") {
+					t.Fatalf("%s：%s 方言未替换占位符：%s", spec.label(), item.name, rendered)
+				}
+			}
+			// 方言语法片段校验（用该语句自己的方言）
+			own := dialectFor(spec.Dialect)
+			rendered := sqlText
+			if own != nil {
+				rendered = rewritePlaceholders(sqlText, own)
+			}
+			for _, fragment := range spec.ExpectContains {
+				want := fragment
+				if want == "%s" && own != nil {
+					// 语料里的 '%s' 表示「该方言的原生占位符」
+					want = own.Placeholder(1)
+				}
+				if !strings.Contains(rendered, want) {
+					t.Fatalf("%s：渲染结果缺少片段 %q，实际=%s", spec.label(), want, rendered)
+				}
+			}
+		})
+	}
+}
+
+// dialectFor 按语料方言名取方言；Go 侧暂无 Oracle / SQL Server 方言，返回 nil。
+func dialectFor(name string) gbatis.Dialect {
+	switch name {
+	case "mysql":
+		return gbatis.MySQLDialect{}
+	case "postgresql":
+		return gbatis.PostgresDialect{}
+	case "sqlite", "portable":
+		return gbatis.SQLiteDialect{}
+	}
+	return nil
+}
+
+// rewritePlaceholders 把 ? 换成方言的原生占位符（编号从 1 开始）。
+func rewritePlaceholders(sqlText string, d gbatis.Dialect) string {
+	if d == nil {
+		return sqlText
+	}
+	var out strings.Builder
+	index := 1
+	for i := 0; i < len(sqlText); i++ {
+		if sqlText[i] == '?' {
+			out.WriteString(d.Placeholder(index))
+			index++
+			continue
+		}
+		out.WriteByte(sqlText[i])
+	}
+	return out.String()
+}

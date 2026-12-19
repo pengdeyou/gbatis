@@ -329,14 +329,14 @@ go       ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 php      ✓ ✓ · ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java-rds ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
-python    ✓ ✓ · · ✓ · ✓ · ✓ · · · ✓ · ✓
+python    ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 
 条目     B16 B17 B18 B19 B20 B21 B22 B23 B24 B25 B26 B27 B28 B29 B30
 go       ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 php      ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java-rds ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ · ✓ ✓
-python    ✓ ✓ ✓ · · · ✓ ✓ · · ✓ · ✓ ✓ ✓
+python    ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 
 条目     B31 B32 B33 B34 B35
 go       ✓ ✓ ✓ ✓ ✓
@@ -357,11 +357,29 @@ python    ✓ ✓
 - **jBatis 自研新版（`java` 行）已覆盖 B01~B37 全部 37 条**；
   行为测试套件在 `jbatis-orm/src/test/java/org/jbatis/orm/behavior/`，
   方法名 `testBehavior_B<NN>_*`，共 63 项
-- B03 嵌入结构体摊平是 **Go 独有**能力，PHP / Java 不适用
+- B03 嵌入结构体摊平是 **Go 独有**能力，PHP 不适用；
+  Java 以**父类字段继承摊平**、Python 以**单表继承**（父类字段与子类字段同表）
+  实现等价语义
 - B31~B35 分片条目：PHP（会话级分片）与 Go（物理表级分片）已对齐，
   Java 侧（新版 jBatis）已实现**物理表级分片**
 - B36 跨分片全局排序 / B37 跨分片分页：**Go / PHP / Java / Python 四者均已实现**
   （合并全部结果 → 全局排序 → 统一切片；分片内各自 LIMIT 会切错数据）
+- **Python 逻辑删除实现（B10/B11/B12）**：`pbatis.ext.logic_delete` ——
+  `logic_delete(model, column)` 声明后，查询 / 更新自动追加「列 = 未删除值」过滤，
+  删除操作转为 `UPDATE 列 = 已删除值`（ORM 刷新路径经 `before_flush` 事件转换，
+  Core 层经 `do_orm_execute` 事件转换）；`hard_delete()` 物理删除、
+  `with_deleted()` 关闭过滤、`restore()` 恢复
+- **Python 唯一索引零值（B14）**：`pbatis.ext.column_rules.zero_to_null(model)` ——
+  唯一索引列的零值（数值 0 / 布尔 False / 空串）写 NULL
+- **Python 查询缓存（B20/B21）**：`pbatis.ext.query_cache.QueryCache` ——
+  按表分命名空间，键为 `表名:sha256(实体类型|sql|参数)`（同一张表的不同实体类型
+  不共享条目）；`bind(session)` 后写操作自动整表失效
+- **Python 分页（B19）**：`pbatis.orm.paginate(session, stmt, page, page_size)` ——
+  `total` 为总行数，`items` 为当页数据，页码从 1 开始，非法参数回退默认值
+- **Python 占位符风格（B24）**：按 **DBAPI 参数风格**实现
+  （SQLite `?`、MySQL / PostgreSQL `%s`、Oracle / SQL Server 具名参数），
+  与规范表里的原生风格（`@p1` 等）不完全等价，但「参数顺序与占位符出现顺序
+  严格一致」这条核心约束一致
 - Python 分片实现：`pbatis.ext.horizontal_shard` —— `ShardedSession.execute_sorted`
   （合并后全局排序）与 `ShardedSession.execute_page`（全局切片，返回当页 + 总数）；
   分页窗口二选一：显式 `page`/`page_size`，或语句自带 `offset()`/`limit()` 按全局解释

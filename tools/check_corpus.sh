@@ -63,6 +63,7 @@ cmds_of() {
       echo "php vendor/bin/phpunit --filter 'SqlCorpusTest::testExecutesLikePython'"
       echo "php vendor/bin/phpunit --filter 'SqlCorpusTest::testCompilesForDialect'"
       echo "php vendor/bin/phpunit --filter 'SqlCorpusOrmTest'"
+      echo "php vendor/bin/phpunit --filter 'SqlCorpusShardingTest'"
       ;;
     java)
       echo "mvn -o -B test -Dtest='SqlCorpusTest' -Dsurefire.failIfNoSpecifiedTests=false"
@@ -137,8 +138,12 @@ count_of() {
       fi
       ;;
     php)
-      # PHPUnit 10 的汇总行形如 "OK (157 tests, 181 assertions)"
-      n="$(printf '%s' "$out" | sed -n 's/.*(\([0-9][0-9]*\) tests.*/\1/p' | head -1)"
+      # 分片层是一个测试函数跑完整份语料 → 用它打印的条数；
+      # 其余层用 PHPUnit 10 的汇总行 "OK (157 tests, 181 assertions)"
+      n="$(printf '%s' "$out" | sed -E -n 's/.*corpus (statements|cases): ([0-9]+).*/\2/p' | head -1)"
+      if [[ -z "$n" ]]; then
+        n="$(printf '%s' "$out" | sed -n 's/.*(\([0-9][0-9]*\) tests.*/\1/p' | head -1)"
+      fi
       if [[ -z "$n" ]]; then
         n="$(printf '%s' "$out" | sed -n 's/.*Tests: \([0-9][0-9]*\).*/\1/p' | head -1)"
       fi

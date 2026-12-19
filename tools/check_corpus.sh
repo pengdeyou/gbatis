@@ -69,6 +69,7 @@ cmds_of() {
       echo "mvn -o -B test -Dtest='SqlCorpusTest' -Dsurefire.failIfNoSpecifiedTests=false"
       echo "mvn -o -B test -Dtest='SqlCorpusDialectTest' -Dsurefire.failIfNoSpecifiedTests=false"
       echo "mvn -o -B test -Dtest='SqlCorpusOrmTest' -Dsurefire.failIfNoSpecifiedTests=false"
+      echo "mvn -o -B test -Dtest='SqlCorpusShardingTest' -Dsurefire.failIfNoSpecifiedTests=false && cat jbatis-orm/target/surefire-reports/*SqlCorpusShardingTest.xml"
       ;;
     python)
       echo "python -m pytest test/sql_corpus/test_sql_corpus.py -k test_sql_statement_executes -q"
@@ -149,7 +150,12 @@ count_of() {
       fi
       ;;
     java)
-      n="$(printf '%s' "$out" | sed -n 's/.*Tests run: \([0-9]*\).*/\1/p' | head -1)"
+      # 分片层是一个测试方法跑完整份语料 → 用它打印的条数（surefire 报告里）；
+      # 其余层用 surefire 的 "Tests run: N"
+      n="$(printf '%s' "$out" | sed -E -n 's/.*corpus (statements|cases): ([0-9]+).*/\2/p' | head -1)"
+      if [[ -z "$n" ]]; then
+        n="$(printf '%s' "$out" | sed -n 's/.*Tests run: \([0-9]*\).*/\1/p' | head -1)"
+      fi
       ;;
     python)
       n="$(printf '%s' "$out" | sed -n 's/.*[^0-9]\([0-9]*\) passed.*/\1/p' | tail -1)"

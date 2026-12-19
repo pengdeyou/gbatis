@@ -1,0 +1,61 @@
+# Wrapper 规范（MyBatis-Plus 风格 · 家族统一）
+
+> 「Wrapper」= **链式条件构造器** ✓ 名字与语义各语言统一 ✓
+> —— 换语言时不用重新学一遍 ✓。
+>
+> 参考：MyBatis-Plus 的 `QueryWrapper` / `UpdateWrapper` / `LambdaQueryWrapper` ✓。
+
+## 已实现
+
+| 语言 | 实现 | 位置 |
+|---|---|---|
+| Java | `QueryWrapper` / `UpdateWrapper` / `LambdaQueryWrapper` / `LambdaUpdateWrapper` / `Wrappers` | `pbatis/jbatis` · `org.jbatis.orm.query.wrapper` |
+| Go | `QueryWrapper` / `UpdateWrapper` + **Lambda 版**（按 Go 字段名自动转列名 ✓） | 本仓库 `wrapper/` |
+| PHP | `QueryWrapper` / `UpdateWrapper` | `phpbatis/pbatis` · `Pbatis\Orm\Wrapper` |
+| Python | 待补（当前是 SQLAlchemy 风格 ✓） | `pbatis/pbatis` |
+| Rust | 待补（当前是 `Expr` + 语句构造器 ✓） | `rsbatis` |
+
+## 方法集（条件部分 · 三个实现一致 ✓）
+
+| 方法 | 语义 |
+|---|---|
+| `eq(col, v)` / `ne(col, v)` | 等于 / 不等于 |
+| `gt` / `ge` / `lt` / `le` | 大小比较 |
+| `like(col, pattern)` | 模糊（**不自动加 %** ✓ 与 MP 一致 ✓） |
+| `likeLeft` / `likeRight` | 自动加左 / 右 % |
+| `notLike(col, pattern)` | 不模糊 |
+| `in(col, values)` / `notIn(col, values)` | 集合 |
+| `between(col, lo, hi)` / `notBetween` | 区间（含边界 ✓） |
+| `isNull(col)` / `isNotNull(col)` | 空 / 非空 |
+| `exists(sql, args)` / `notExists` | 子查询存在性 |
+| `apply(sql)` | 追加原生 SQL 片段 |
+| `and(conds...)` / `or(conds...)` | 条件组合（`or` 语义：**这一组与前面所有条件 OR** ✓） |
+| `not(cond)` | 取反 |
+
+## 投影与排序
+
+`select(cols...)` · `groupBy(cols...)` · `having(cond)` · `orderByAsc(cols...)` ·
+`orderByDesc(cols...)` · `limit(n)` · `offset(n)` · `page(page, size)`（页码从 1 开始 ✓）· `last(sql)`
+
+## UpdateWrapper 独有
+
+`set(col, v)` · `setIfPresent(col, v)`（null 就不设 ✓）· `setSql(col, sql)` ·
+`incr(col, step)` · `decr(col, step)`
+
+## 语义约定（跨语言一致）
+
+1. **列名的形态**由语言决定 ✓：Java 用方法引用（`User::getName` ✓），
+   Go 用字符串或 Go 字段名（Lambda 版自动转列名 ✓），
+   PHP / Python / Rust 用字符串 ✓ —— **方法名保持一致 ✓**；
+2. **`like` 不自动加 %** ✓ —— 要左模糊用 `likeLeft` ✓ 右模糊用 `likeRight` ✓；
+3. **`or` 的语义**是「这一组与前面所有条件 OR」✓（不是「与上一个条件 OR」✗）；
+4. **`between` 含边界** ✓；
+5. **`setIfPresent(null)` 不设置该列** ✓（不是写 NULL ✓）；
+6. **`apply` 是原样 SQL** ✓ —— 不做参数绑定 ✓（有注入风险 ✗ 常规条件用带绑定的写法 ✓）；
+7. **链式调用返回自身** ✓ —— 条件顺序即 SQL 顺序 ✓。
+
+## 与行为规范的关系
+
+- 条件语义 → `BEHAVIOR.md` 的 B07（NULL 语义）✓ B22~B27（查询行为）✓；
+- ORM 的**行为**由 `tools/check_behavior.sh` 逐条对照 ✓；
+- 本文件管的是**写法**（API 形状）✓ —— 两者互补 ✓。

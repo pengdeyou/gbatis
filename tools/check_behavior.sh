@@ -35,6 +35,20 @@ SPEC_IDS="$(grep -oE '^## B[0-9]{2}' "$SPEC" | grep -oE 'B[0-9]{2}' | sort -u | 
 
 # 语言配置：仓库路径 / 测试命令 / 测试名正则
 repo_of() {
+  # 每个语言都可以用独立环境变量覆盖仓库路径（CI 里各仓库 checkout 到不同目录）
+  local override=""
+  case "$1" in
+    go)     override="${GBATIS_GO:-}" ;;
+    java)   override="${GBATIS_JAVA:-}" ;;
+    java-rds) override="${GBATIS_JAVA_RDS:-}" ;;
+    php)    override="${GBATIS_PHP:-}" ;;
+    python) override="${GBATIS_PYTHON:-}" ;;
+    rust)   override="${GBATIS_RUST:-}" ;;
+  esac
+  if [[ -n "$override" ]]; then
+    echo "$override"
+    return
+  fi
   case "$1" in
     go)     echo "${GBATIS_HOME}/gbatis-proj/gbatis" ;;
     java)   echo "${GBATIS_HOME}/pbatis/jbatis" ;;

@@ -27,6 +27,19 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # 语言 → 仓库路径
 repo_of() {
+  # 每个语言都可以用独立环境变量覆盖仓库路径（CI 里各仓库 checkout 到不同目录）
+  local override=""
+  case "$1" in
+    go)     override="${GBATIS_GO:-}" ;;
+    php)    override="${GBATIS_PHP:-}" ;;
+    java)   override="${GBATIS_JAVA:-}" ;;
+    python) override="${GBATIS_PYTHON:-}" ;;
+    rust)   override="${GBATIS_RUST:-}" ;;
+  esac
+  if [[ -n "$override" ]]; then
+    echo "$override"
+    return
+  fi
   case "$1" in
     go)     echo "${GBATIS_HOME}/gbatis-proj/gbatis" ;;
     php)    echo "${GBATIS_HOME}/phpbatis/pbatis" ;;

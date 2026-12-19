@@ -804,6 +804,12 @@ tools/check_behavior.sh          # 全部语言
 tools/check_behavior.sh go java  # 指定语言
 ```
 
+- CI：`.github/workflows/corpus.yml` —— 五个语言各一个 job，跑各自的行为测试 +
+  三层语料对照（`push` 到 v2 / PR / 手动触发）
+
+> 各语言仓库的位置可用环境变量覆盖：`GBATIS_GO` / `GBATIS_JAVA` / `GBATIS_PHP` /
+> `GBATIS_PYTHON` / `GBATIS_RUST`（CI 里各仓库 checkout 到不同目录时用）。
+
 各语言的行为测试用同一编号命名（Go: `TestBehavior_B01_*`、Java: `testBehavior_B01_*`），
 未实现显示 `?`，仓库不存在显示 `-`。
 
@@ -835,6 +841,8 @@ rust: pass=36 fail=0 none=1    ← 仅 B03 对 Rust 不适用（无结构体嵌�
 tools/check_corpus.sh          # 全部语言
 tools/check_corpus.sh go php   # 指定语言
 ```
+
+CI 里同样跑（见 `.github/workflows/corpus.yml`）✓
 
 ```
 LANG    执行层         编译层         ORM 对照层

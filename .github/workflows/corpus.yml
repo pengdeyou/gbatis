@@ -1,0 +1,108 @@
+name: 跨语言行为 / 语料对照
+
+# 五个实现共享同一套行为规范（B01~B37）与同一份 SQL 语料（corpus.json）。
+# 这个工作流把「对齐」变成一条命令可验证的事实：每个语言一个 job，
+# 跑各自的行为测试 + 三层语料对照，最后由 summarize 汇总成矩阵。
+#
+# 触发：
+#   push 到 v2 分支 / pull_request / 手动触发
+
+on:
+  push:
+    branches: [v2]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  go:
+    name: Go（gbatis）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - name: 跑行为与语料对照
+        run: |
+          export GBATIS_GO="$PWD"
+          tools/check_behavior.sh go
+          tools/check_corpus.sh go
+
+  php:
+    name: PHP（pbatis）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: pengdeyou/php-pbatis
+          path: php-pbatis
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: sqlite3, pdo_sqlite
+      - name: 装依赖
+        working-directory: php-pbatis
+        run: composer install --no-interaction --prefer-dist
+      - name: 跑行为与语料对照
+        run: |
+          export GBATIS_PHP="$GITHUB_WORKSPACE/php-pbatis"
+          tools/check_behavior.sh php
+          tools/check_corpus.sh php
+
+  java:
+    name: Java（jBatis 新版）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: jbatis/jbatis
+          path: jbatis
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: 跑行为与语料对照
+        run: |
+          export GBATIS_JAVA="$GITHUB_WORKSPACE/jbatis"
+          tools/check_behavior.sh java
+          tools/check_corpus.sh java
+
+  python:
+    name: Python（pbatis）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: pengdeyou/pbatis
+          path: pbatis
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: 装依赖
+        working-directory: pbatis
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]" || pip install pytest
+      - name: 跑行为与语料对照
+        run: |
+          export GBATIS_PYTHON="$GITHUB_WORKSPACE/pbatis"
+          tools/check_behavior.sh python
+          tools/check_corpus.sh python
+
+  rust:
+    name: Rust（rsbatis）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: pengdeyou/rsbatis
+          path: rsbatis
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+          components: rustfmt, clippy
+      - name: 跑行为与语料对照
+        run: |
+          export GBATIS_RUST="$GITHUB_WORKSPACE/rsbatis"
+          tools/check_behavior.sh rust
+          tools/check_corpus.sh rust

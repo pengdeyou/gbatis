@@ -53,7 +53,7 @@ cmd_of() {
     java-rds) echo "mvn -o -B test -Dtest='Behavior*Test' -Dsurefire.failIfNoSpecifiedTests=false && cat */target/surefire-reports/*.xml" ;;
     php)    echo "composer test -- --filter Behavior --debug" ;;
     python) echo "python -m pytest -v test/behavior -k behavior" ;;
-    rust)   echo "cargo test -p rsbatis --features sqlite --test behavior -v" ;;
+    rust)   echo "cargo test -p rsbatis --features sqlite,chrono --test behavior -v" ;;
     *)      echo "" ;;
   esac
 }

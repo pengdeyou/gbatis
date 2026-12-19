@@ -331,7 +331,7 @@ php      ✓ ✓ · ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java-rds ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 python    ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
-rust    ✓ ✓ · ✓ ✓ ✓ ✓ ✓ · ✓ ✓ ✓ · ✓
+rust    ✓ ✓ · ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 
 条目     B16 B17 B18 B19 B20 B21 B22 B23 B24 B25 B26 B27 B28 B29 B30
 go       ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
@@ -339,7 +339,7 @@ php      ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java-rds ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ · ✓ ✓
 python    ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
-rust    ✓ ✓ ✓ ✓ · · ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ·
+rust    ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 
 条目     B31 B32 B33 B34 B35
 go       ✓ ✓ ✓ ✓ ✓
@@ -347,7 +347,7 @@ php      ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓
 java-rds ✓ ✓ ✓ ✓ ✓
 python    ✓ ✓ ✓ ✓ ✓
-rust    · · · · ·
+rust    ✓ ✓ ✓ ✓ ✓
 
 条目     B36 B37
 go       ✓ ✓
@@ -355,7 +355,7 @@ php      ✓ ✓
 java     ✓ ✓
 java-rds ✓ ✓
 python    ✓ ✓
-rust    · ·
+rust    ✓ ✓
 ```
 
 - **·** = 该实现暂未覆盖（不等于行为不符，只是没写对应测试）
@@ -369,10 +369,18 @@ rust    · ·
   Java 侧（新版 jBatis）已实现**物理表级分片**
 - B36 跨分片全局排序 / B37 跨分片分页：**Go / PHP / Java / Python 四者均已实现**
   （合并全部结果 → 全局排序 → 统一切片；分片内各自 LIMIT 会切错数据）
-- **Rust（rsbatis）实现情况**：23 项已覆盖（B01/B02/B04/B05/B06/B07/B08/B10~B12/
-  B15~B19/B22~B29）；**尚未实现**：B09 自动时间戳、B13 乐观锁、B14 唯一索引零值、
-  B20/B21 查询缓存、B30 字段加密、B31~B37 水平分片。B03 对 Rust **不适用**
-  （无结构体嵌入/继承摊平的概念）。
+- **Rust（rsbatis）实现情况**：**36/37 全覆盖**（B03 对 Rust **不适用**——
+  无结构体嵌入/继承摊平的概念）。实现要点：
+  - B08 忽略字段：`#[rsbatis(ignore)]`
+  - B09 自动时间戳：`#[rsbatis(auto_create_time)]` / `auto_update_time`（需开 chrono feature）
+  - B10~B12 逻辑删除：`#[rsbatis(soft_delete)]` + `delete::<T>()` 转 UPDATE +
+    `delete_hard::<T>()` 物理删除 + `restore::<T>()` 恢复
+  - B13 乐观锁：`#[rsbatis(version)]` + `UpdateStmt::version(col, current)`
+  - B14 唯一零值：`#[rsbatis(unique)]` → 零值写 NULL
+  - B20/B21 查询缓存：`QueryCache`（键 = 表名 + 实体类型 + SQL + 参数）；
+    写操作后该表全部条目失效
+  - B30 字段加密：core 的 `crypto` 模块（SHA-256 / HMAC-SHA256 自实现，零依赖）
+  - B31~B37 水平分片：`rsbatis-orm::sharding`（物理表级分片，与 Go / Java 同一口径）
 - **Python 逻辑删除实现（B10/B11/B12）**：`pbatis.ext.logic_delete` ——
   `logic_delete(model, column)` 声明后，查询 / 更新自动追加「列 = 未删除值」过滤，
   删除操作转为 `UPDATE 列 = 已删除值`（ORM 刷新路径经 `before_flush` 事件转换，

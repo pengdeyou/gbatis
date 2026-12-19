@@ -57,6 +57,7 @@ cmds_of() {
       echo "go test -v -run 'TestSQLCorpus_ExecutesLikePython' ."
       echo "go test -v -run 'TestSQLCorpus_CompilesForDialect' ."
       echo "go test -v -run 'TestSQLCorpusOrm_' ."
+      echo "go test -v -run 'TestSQLCorpusSharding_' ."
       ;;
     php)
       echo "php vendor/bin/phpunit --filter 'SqlCorpusTest::testExecutesLikePython'"
@@ -77,6 +78,7 @@ cmds_of() {
       echo "cargo test -p rsbatis --features sqlite --test sql_corpus_sqlite -- --nocapture"
       echo "cargo test -p rsbatis-core --test sql_corpus_compile -- --nocapture"
       echo "cargo test -p rsbatis --features sqlite --test sql_corpus_orm_sqlite -- --nocapture"
+      echo "cargo test -p rsbatis --features sqlite,chrono --test sql_corpus_sharding -- --nocapture"
       ;;
     *)      echo "" ;;
   esac
@@ -94,7 +96,7 @@ count_pattern_of() {
   esac
 }
 
-LAYERS=("执行层" "编译层" "ORM 对照层")
+LAYERS=("执行层" "编译层" "ORM 对照层" "分片层")
 
 LANGS="$*"
 if [[ -z "$LANGS" ]]; then
@@ -127,8 +129,12 @@ count_of() {
   out="$(cat "$TMP/$lang-$index.out" 2>/dev/null)"
   case "$lang" in
     go)
-      # 只数子测试（缩进的 --- PASS），顶层测试本身不计
-      n="$(printf '%s' "$out" | grep -c '^    --- PASS: ' || true)"
+      # 分片层是一个测试函数跑完整份语料 → 用它打印的条数；
+      # 其余层是子测试（缩进的 --- PASS），顶层测试本身不计
+      n="$(printf '%s' "$out" | sed -E -n 's/.*corpus (statements|cases): ([0-9]+).*/\2/p' | head -1)"
+      if [[ -z "$n" ]]; then
+        n="$(printf '%s' "$out" | grep -c '^    --- PASS: ' || true)"
+      fi
       ;;
     php)
       # PHPUnit 10 的汇总行形如 "OK (157 tests, 181 assertions)"
@@ -166,7 +172,7 @@ printf "\n"
 
 for lang in $LANGS; do
   printf "%-8s" "$lang"
-  for index in 0 1 2; do
+  for index in 0 1 2 3; do
     run_layer "$lang" "$index"
     status=$?
     case $status in
@@ -181,7 +187,7 @@ done
 echo
 for lang in $LANGS; do
   printf "%-8s" "$lang"
-  for index in 0 1 2; do
+  for index in 0 1 2 3; do
     run_layer "$lang" "$index" >/dev/null 2>&1
     status=$?
     case $status in

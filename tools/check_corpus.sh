@@ -101,9 +101,7 @@ cmds_of() {
       echo "$PYTHON_BIN -m pytest test/sql_corpus/test_sql_corpus.py -k test_sql_statement_executes -q"
       echo "$PYTHON_BIN -m pytest test/sql_corpus/test_sql_corpus.py -k test_sql_statement_compiles -q"
       echo "$PYTHON_BIN -m pytest test/sql_corpus/test_sql_corpus_orm.py -q"
-      # 分片层：Python 侧还没接（语料里的 sharding 段尚未落成测试 ✓）→ 留空 = 跳过 ✓
-      # （留空必须是 SKILL 而不是 PASS ✓ —— 否则就是假绿 ✓）
-      echo ""
+      echo "$PYTHON_BIN -m pytest test/sql_corpus/test_sql_corpus_sharding.py -q"
       ;;
     rust)
       echo "$CARGO_BIN test -p rsbatis --features sqlite --test sql_corpus_sqlite -- --nocapture"

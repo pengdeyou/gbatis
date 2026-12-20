@@ -852,12 +852,14 @@ LANG     语料一致  执行层        编译层        ORM 对照层    分片
 go       ✓        PASS(143)      PASS(157)      PASS(12)      PASS(9)
 php      ✓        PASS(143)      PASS(157)      PASS(11)      PASS(9)
 java     ✓        PASS(143)      PASS(157)      PASS(11)      PASS(9)
-python   ✓        PASS(143)      PASS(157)      PASS(21)      SKIP
+python   ✓        PASS(143)      PASS(157)      PASS(21)      PASS(9)
 rust     ✓        PASS(143)      PASS(157)      PASS(11)      PASS(1)
 ```
 
-> Python 的分片层还是 SKIP ✓ —— 语料里的 sharding 段（9 条）尚未在 Python 侧落成测试 ✓
-> （**留空 = SKIP 而不是 PASS** ✓ —— 否则就是假绿 ✓）。其余四家都齐了 ✓。
+> **五家全齐了** ✓（2026-12-21 补上 Python 的分片层 ✓ —— 此前它是 SKIP ✓
+> 留空 = SKIP 而不是 PASS ✓ —— 否则就是假绿 ✓ → 现在 9 条分片用例五家都能跑 ✓）。
+> Python 侧是**独立数据库级**分片（每分片一个 engine ✓），Go / Java / PHP / Rust 是
+> 「同库多张物理表」✓ —— 模型不同但**语义一致** ✓（只断言与路由算法无关的不变量 ✓）。
 
 > 运行依赖：`go`（/usr/local/bin）、`maven`（/Library/Maven/bin）、`python`（pbatis/.venv）、
 > `php` + `vendor/bin/phpunit`。工具链路径可用环境变量覆盖：

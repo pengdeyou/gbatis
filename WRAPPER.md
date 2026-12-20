@@ -12,8 +12,8 @@
 | Java | `QueryWrapper` / `UpdateWrapper` / `LambdaQueryWrapper` / `LambdaUpdateWrapper` / `Wrappers` | `pbatis/jbatis` · `org.jbatis.orm.query.wrapper` |
 | Go | `QueryWrapper` / `UpdateWrapper` + **Lambda 版**（按 Go 字段名自动转列名 ✓） | 本仓库 `wrapper/` |
 | PHP | `QueryWrapper` / `UpdateWrapper` | `phpbatis/pbatis` · `Pbatis\Orm\Wrapper` |
-| Python | 待补（当前是 SQLAlchemy 风格 ✓） | `pbatis/pbatis` |
-| Rust | 待补（当前是 `Expr` + 语句构造器 ✓） | `rsbatis` |
+| Python | `QueryWrapper` / `UpdateWrapper` | `pbatis/pbatis` · `pbatis.ext.wrapper` |
+| Rust | `QueryWrapper` / `UpdateWrapper` | `rsbatis` · `rsbatis_orm::wrapper` |
 
 ## 方法集（条件部分 · 三个实现一致 ✓）
 
@@ -41,6 +41,20 @@
 
 `set(col, v)` · `setIfPresent(col, v)`（null 就不设 ✓）· `setSql(col, sql)` ·
 `incr(col, step)` · `decr(col, step)`
+
+## 命名差异（语言本身的限制 ✓）
+
+| 语义 | Java | Go | PHP | Python | Rust |
+|---|---|---|---|---|---|
+| IN | `in` | `In` | `in` | `in_` ✓ | `in_list` ✓ |
+| NOT IN | `notIn` | `NotIn` | `notIn` | `not_in` ✓ | `not_in_list` ✓ |
+| AND 组合 | `and` | `And` | `and` | `and_` ✓ | `and` ✓ |
+| OR 组合 | `or` | `Or` | `or` | `or_` ✓ | `or` ✓ |
+| NOT | `not` | `Not` | `not` | `not_` ✓ | `not` ✓ |
+| 升/降序 | `orderByAsc/Desc` | `OrderByAsc/Desc` | `orderByAsc/Desc` | `order_by_asc/desc` ✓ | `order_by_asc/desc` ✓ |
+
+> Python 的 `in` / `and` / `or` / `not` 是**关键字** ✗ 不能当方法名 ✓ → 加下划线 ✓；
+> Rust 不用 `in`（不是关键字 ✓）但 `in_list` 更清楚 ✓（避免与 `Vec::contains` 混淆 ✓）。
 
 ## 语义约定（跨语言一致）
 

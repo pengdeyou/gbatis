@@ -287,6 +287,27 @@ func And(exprs ...Expr) Expr { return &exprGroup{op: "AND", exprs: exprs} }
 // Or 组合多个条件为 OR。
 func Or(exprs ...Expr) Expr { return &exprGroup{op: "OR", exprs: exprs} }
 
+// LeafCount 数表达式里的**叶子谓词数**。
+//
+// 组（AND / OR）算它里面的叶子 ✓，NOT 算它包着的那个 ✓，其余算 1 ✓。
+//
+// 为什么用叶子数而不是顶层条数：各语言的**嵌套方式不同** ✓
+// （有的把 AND 组摊平 ✓ 有的嵌套 ✓），顶层条数天然对不上 ✓；
+// 叶子数则与嵌套方式无关 ✓ 各语言一定相同 ✓ —— 跨语言语料就靠它对齐 ✓。
+func LeafCount(e Expr) int {
+	switch v := e.(type) {
+	case *exprGroup:
+		n := 0
+		for _, item := range v.exprs {
+			n += LeafCount(item)
+		}
+		return n
+	case *exprNot:
+		return LeafCount(v.e)
+	}
+	return 1
+}
+
 // exprNot 是一元 NOT。
 type exprNot struct{ e Expr }
 

@@ -41,10 +41,13 @@ type op struct {
 }
 
 type expect struct {
-	ConditionCount int    `json:"condition_count"`
-	Params         []any  `json:"params"`
-	SetCount       int    `json:"set_count"`
+	LeafCount int   `json:"leaf_count"`
+	Params    []any `json:"params"`
+	SetCount  int   `json:"set_count"`
 }
+
+// 数一个表达式里的叶子谓词数 ✓（口径在 expr 包里 ✓ 各语言共用同一套 ✓）。
+func leafCount(e expr.Expr) int { return expr.LeafCount(e) }
 
 func loadWrapperCorpus(t *testing.T) []wrapperCase {
 	t.Helper()
@@ -160,8 +163,13 @@ func TestWrapperCorpus(t *testing.T) {
 	for _, tc := range loadWrapperCorpus(t) {
 		t.Run(tc.ID, func(t *testing.T) {
 			conds := buildConds(tc.Ops)
-			if len(conds) != tc.Expect.ConditionCount {
-				t.Fatalf("条件条数不对：期望 %d 实际 %d", tc.Expect.ConditionCount, len(conds))
+			// **叶子谓词数** ✓（嵌套方式无关 ✓ 各语言一定相同 ✓）
+			leaves := 0
+			for _, c := range conds {
+				leaves += leafCount(c)
+			}
+			if leaves != tc.Expect.LeafCount {
+				t.Fatalf("叶子谓词数不对：期望 %d 实际 %d", tc.Expect.LeafCount, leaves)
 			}
 
 			params := renderParams(conds)

@@ -25,6 +25,11 @@ GBATIS_HOME="${GBATIS_HOME:-/Users/dayu/framework}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SPEC="$ROOT/BEHAVIOR.md"
 
+# 工具链可用环境变量覆盖（本地装在非标准路径时用 ✓）
+MVN_BIN="${MVN_BIN:-mvn}"
+# MAVEN_FLAGS 默认 "-o -B" 走本地仓库离线 ✓；CI 上要联网拉依赖 → 设成 "-B" ✓
+MAVEN_FLAGS="${MAVEN_FLAGS:--o -B}"
+
 if [[ ! -f "$SPEC" ]]; then
   echo "找不到行为规范：$SPEC" >&2
   exit 1
@@ -63,8 +68,8 @@ repo_of() {
 cmd_of() {
   case "$1" in
     go)     echo "go test -run 'Behavior_B' -v ." ;;
-    java)   echo "mvn -o -B test -Dtest='Behavior*Test' -Dsurefire.failIfNoSpecifiedTests=false && cat */target/surefire-reports/*.xml" ;;
-    java-rds) echo "mvn -o -B test -Dtest='Behavior*Test' -Dsurefire.failIfNoSpecifiedTests=false && cat */target/surefire-reports/*.xml" ;;
+    java)   echo "$MVN_BIN $MAVEN_FLAGS test -Dtest='Behavior*Test' -Dsurefire.failIfNoSpecifiedTests=false && cat */target/surefire-reports/*.xml" ;;
+    java-rds) echo "$MVN_BIN $MAVEN_FLAGS test -Dtest='Behavior*Test' -Dsurefire.failIfNoSpecifiedTests=false && cat */target/surefire-reports/*.xml" ;;
     php)    echo "composer test -- --filter Behavior --debug" ;;
     python) echo "python -m pytest -v test/behavior -k behavior" ;;
     rust)   echo "cargo test -p rsbatis --features sqlite,chrono --test behavior -v" ;;

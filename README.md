@@ -805,7 +805,7 @@ tools/check_behavior.sh go java  # 指定语言
 ```
 
 - CI：`.github/workflows/corpus.yml` —— 五个语言各一个 job，跑各自的行为测试 +
-  三层语料对照（`push` 到 v2 / PR / 手动触发）
+  四层 SQL 语料对照 + Wrapper 语料对照（`push` 到 v2 / PR / 手动触发）
 
 > 各语言仓库的位置可用环境变量覆盖：`GBATIS_GO` / `GBATIS_JAVA` / `GBATIS_PHP` /
 > `GBATIS_PYTHON` / `GBATIS_RUST`（CI 里各仓库 checkout 到不同目录时用）。
@@ -826,16 +826,18 @@ rust: pass=36 fail=0 none=1    ← 仅 B03 对 Rust 不适用（无结构体嵌�
 
 ## 🧪 跨语言 SQL 语料一致性
 
-四个实现还共享同一份**语言无关的 SQL 语料**（`pbatis/test/sql_corpus/corpus.json`，
-157 条语句 / 17 类写法），按三层复现：
+五个实现还共享同一份**语言无关的 SQL 语料**（`pbatis/test/sql_corpus/corpus.json`，
+157 条语句 / 17 类写法），按四层复现：
 
 | 层 | 做什么 |
 | --- | --- |
 | ① 执行层 | 语句在 SQLite 上**真实跑通**，断言结果与语料 expect 一致 |
 | ② 编译层 | 同一批语句按目标方言渲染，验证占位符风格与方言语法片段 |
 | ③ ORM 对照层 | 用各语言自己的 **ORM / 表达式 API** 表达同一批语句，结果一致 |
+| ④ 分片层 | 用各语言自己的分片 API 表达同一批意图，断言**结果集合**一致 |
 
-- 对照脚本：`tools/check_corpus.sh` —— 汇总各语言三层的通过情况
+- 对照脚本：`tools/check_corpus.sh` —— 汇总各语言四层的通过情况
+  （同时核对各家语料副本的 md5 与基准一致 ✓ —— **语料分叉会被当场抓出来** ✓）
 
 ```bash
 tools/check_corpus.sh          # 全部语言
@@ -845,17 +847,57 @@ tools/check_corpus.sh go php   # 指定语言
 CI 里同样跑（见 `.github/workflows/corpus.yml`）✓
 
 ```
-LANG    执行层         编译层         ORM 对照层
-------------------------  ----------------  ----------------
-go      ✓ (143)         ✓ (157)         ✓ (12)
-php     ✓ (143)         ✓ (157)         ✓ (11)
-java    ✓ (143)         ✓ (157)         ✓ (11)
-python  ✓ (143)         ✓ (157)         ✓ (21)
-rust    ✓ (143)         ✓ (157)         ✓ (11)
+LANG     语料一致  执行层        编译层        ORM 对照层    分片层
+--------------------------------------------------------------------
+go       ✓        PASS(143)      PASS(157)      PASS(12)      PASS(9)
+php      ✓        PASS(143)      PASS(157)      PASS(11)      PASS(9)
+java     ✓        PASS(143)      PASS(157)      PASS(11)      PASS(9)
+python   ✓        PASS(143)      PASS(157)      PASS(21)      SKIP
+rust     ✓        PASS(143)      PASS(157)      PASS(11)      PASS(1)
 ```
 
+> Python 的分片层还是 SKIP ✓ —— 语料里的 sharding 段（9 条）尚未在 Python 侧落成测试 ✓
+> （**留空 = SKIP 而不是 PASS** ✓ —— 否则就是假绿 ✓）。其余四家都齐了 ✓。
+
 > 运行依赖：`go`（/usr/local/bin）、`maven`（/Library/Maven/bin）、`python`（pbatis/.venv）、
-> `php` + `vendor/bin/phpunit`。
+> `php` + `vendor/bin/phpunit`。工具链路径可用环境变量覆盖：
+> `GO_BIN` / `PHP_BIN` / `PYTHON_BIN` / `CARGO_BIN` / `MVN_BIN`，
+> 以及 `MAVEN_FLAGS`（默认 `-o -B` 走本地仓库离线 ✓；CI 上要联网拉依赖 → 设成 `-B` ✓）。
+
+## 🔗 跨语言 Wrapper 语料一致性
+
+五家还共享同一份 **Wrapper 条件语料**（`wrapper_corpus/corpus.json`，12 条用例 ✓
+比较 ×6 · 模糊 ×4 · 集合与区间 · 空值 · OR 分组 · AND 组合 · 取反 · 投影排序 ·
+更新设置 ×2 · 空条件 ✓）—— 各语言按同一批 `ops` 构造自己的 Wrapper ✓
+再断言**结构**一致 ✓：
+
+| 断言 | 为什么可比 |
+| --- | --- |
+| 叶子谓词数 | 各语言嵌套方式不同（Java/Go 嵌套 AND 组 ✓ PHP/Python/Rust 摊平 ✓）→ 顶层条数天然对不上 ✓ **叶子数各语言一定相同** ✓ |
+| 参数条数与值（顺序也一致） | 绑定参数与方言无关 ✓ |
+| 更新场景的设置列数 | 同样是结构 ✓ |
+
+> **不断言 SQL 串** ✓ —— 各语言的引号 / 占位符风格不同 ✓（`?` / `$1` / `:1` / `@p1` ✓），
+> SQL 文本天然对不上 ✓ —— 结构才是可比的那部分 ✓。
+
+- 对照脚本：`tools/check_wrapper_corpus.sh` —— 同样核对各家副本 md5 ✓
+
+```bash
+tools/check_wrapper_corpus.sh          # 全部语言
+tools/check_wrapper_corpus.sh go java  # 指定语言
+```
+
+```
+LANG     语料一致  用例数    结果
+-------- ------------ -------- --------
+go       ✓          12        PASS
+php      ✓          2         PASS
+java     ✓          2         PASS
+python   ✓          2         PASS
+rust     ✓          2         PASS
+```
+
+> 用例数口径各语言不同 ✓（Go 是逐条子测试 ✓ 其余是少量测试函数内循环 ✓）→ 只看 PASS/FAIL ✓。
 
 ## ⚡ 性能
 

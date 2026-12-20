@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
-# 跨语言 SQL 语料对照脚本。
+# 跨语言 SQL 语料对照脚本（CI 守卫）。
 #
-# 语料本体是语言无关的一份 corpus.json（见 pbatis/test/sql_corpus/corpus.json），
+# 语料本体是语言无关的一份 corpus.json（见 pbatis/test/sql_corpus/corpus.json ✓），
 # 各语言侧按三层复现：
 #   ① 执行层    —— 语句在 SQLite 上真实跑通，断言结果与语料 expect 一致
 #   ② 编译层    —— 同一批语句按目标方言渲染，验证占位符风格与方言语法片段
 #   ③ ORM 对照层 —— 用各语言自己的 ORM / 表达式 API 表达同一批语句，结果一致
+#   ④ 分片层    —— 分片场景下结果集合一致（不断言落在哪张表 ✓）
+#
+# 本脚本同时是**漂移守卫** ✓：每跑一次都核对「各家语料副本的 md5 与基准一致」✓
+# —— 副本被单独改过（哪怕只差一个空格 ✓）就标红 ✓ → 防止「语料悄悄分叉」✓。
+# 基准取 gbatis 自带的副本（testdata/sql_corpus/corpus.json ✓ 始终在 ✓）。
 #
 # 用法：
 #   tools/check_corpus.sh                # 全部语言
@@ -13,17 +18,26 @@
 #
 # 各语言库的位置可用环境变量覆盖：
 #   GBATIS_HOME（默认 /Users/dayu/framework）
+#   GBATIS_GO / GBATIS_PHP / GBATIS_JAVA / GBATIS_PYTHON / GBATIS_RUST
 #
-# 运行依赖（不在 PATH 时请自行补）：
-#   go     → /usr/local/bin/go
-#   maven  → /Library/Maven/bin/mvn
-#   python → pbatis/.venv/bin/python
-#   php    → php + vendor/bin/phpunit
+# 工具链可用环境变量覆盖（本地装在非标准路径时用 ✓）：
+#   GO_BIN / PHP_BIN / PYTHON_BIN / CARGO_BIN / MVN_BIN
+#   MAVEN_FLAGS（默认 "-o -B" 走本地仓库离线 ✓；CI 上要联网拉依赖 → 设成 "-B" ✓）
+#
+# 兼容 bash 3.2（macOS 自带）✓，不依赖 mapfile / 关联数组 ✓。
 
 set -uo pipefail
 
 GBATIS_HOME="${GBATIS_HOME:-/Users/dayu/framework}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CORPUS="$ROOT/testdata/sql_corpus/corpus.json"
+
+GO_BIN="${GO_BIN:-go}"
+PHP_BIN="${PHP_BIN:-php}"
+PYTHON_BIN="${PYTHON_BIN:-python}"
+CARGO_BIN="${CARGO_BIN:-cargo}"
+MVN_BIN="${MVN_BIN:-mvn}"
+MAVEN_FLAGS="${MAVEN_FLAGS:--o -B}"
 
 # 语言 → 仓库路径
 repo_of() {
@@ -50,51 +64,54 @@ repo_of() {
   esac
 }
 
-# 语言 → 三层测试命令（依次为 执行层 / 编译层 / ORM 对照层）
-cmds_of() {
+# 语言 → 语料副本相对仓库的路径（用来核对 md5 ✓ 一致才说明没跑偏 ✓）
+corpus_copy_of() {
   case "$1" in
-    go)
-      echo "go test -v -run 'TestSQLCorpus_ExecutesLikePython' ."
-      echo "go test -v -run 'TestSQLCorpus_CompilesForDialect' ."
-      echo "go test -v -run 'TestSQLCorpusOrm_' ."
-      echo "go test -v -run 'TestSQLCorpusSharding_' ."
-      ;;
-    php)
-      echo "php vendor/bin/phpunit --filter 'SqlCorpusTest::testExecutesLikePython'"
-      echo "php vendor/bin/phpunit --filter 'SqlCorpusTest::testCompilesForDialect'"
-      echo "php vendor/bin/phpunit --filter 'SqlCorpusOrmTest'"
-      echo "php vendor/bin/phpunit --filter 'SqlCorpusShardingTest'"
-      ;;
-    java)
-      echo "mvn -o -B test -Dtest='SqlCorpusTest' -Dsurefire.failIfNoSpecifiedTests=false"
-      echo "mvn -o -B test -Dtest='SqlCorpusDialectTest' -Dsurefire.failIfNoSpecifiedTests=false"
-      echo "mvn -o -B test -Dtest='SqlCorpusOrmTest' -Dsurefire.failIfNoSpecifiedTests=false"
-      echo "mvn -o -B test -Dtest='SqlCorpusShardingTest' -Dsurefire.failIfNoSpecifiedTests=false && cat jbatis-orm/target/surefire-reports/*SqlCorpusShardingTest.xml"
-      ;;
-    python)
-      echo "python -m pytest test/sql_corpus/test_sql_corpus.py -k test_sql_statement_executes -q"
-      echo "python -m pytest test/sql_corpus/test_sql_corpus.py -k test_sql_statement_compiles -q"
-      echo "python -m pytest test/sql_corpus/test_sql_corpus_orm.py -q"
-      ;;
-    rust)
-      echo "cargo test -p rsbatis --features sqlite --test sql_corpus_sqlite -- --nocapture"
-      echo "cargo test -p rsbatis-core --test sql_corpus_compile -- --nocapture"
-      echo "cargo test -p rsbatis --features sqlite --test sql_corpus_orm_sqlite -- --nocapture"
-      echo "cargo test -p rsbatis --features sqlite,chrono --test sql_corpus_sharding -- --nocapture"
-      ;;
+    go)     echo "testdata/sql_corpus/corpus.json" ;;
+    php)    echo "tests/fixtures/sql_corpus/corpus.json" ;;
+    java)   echo "jbatis-core/src/test/resources/sql_corpus/corpus.json" ;;
+    python) echo "test/sql_corpus/corpus.json" ;;
+    rust)   echo "sql_corpus/corpus.json" ;;
     *)      echo "" ;;
   esac
 }
 
-# 语言 → 用例数提取正则（从输出里抓「跑了多少条」）
-count_pattern_of() {
+# 语言 → 三层测试命令（依次为 执行层 / 编译层 / ORM 对照层 / 分片层）
+cmds_of() {
   case "$1" in
-    go)     echo '--- PASS: ' ;;
-    php)    echo 'Tests: ' ;;
-    java)   echo 'Tests run: ' ;;
-    python) echo 'passed' ;;
-    rust)   echo 'test result: ok' ;;
-    *)      echo '' ;;
+    go)
+      echo "$GO_BIN test -v -run 'TestSQLCorpus_ExecutesLikePython' ."
+      echo "$GO_BIN test -v -run 'TestSQLCorpus_CompilesForDialect' ."
+      echo "$GO_BIN test -v -run 'TestSQLCorpusOrm_' ."
+      echo "$GO_BIN test -v -run 'TestSQLCorpusSharding_' ."
+      ;;
+    php)
+      echo "$PHP_BIN vendor/bin/phpunit --filter 'SqlCorpusTest::testExecutesLikePython'"
+      echo "$PHP_BIN vendor/bin/phpunit --filter 'SqlCorpusTest::testCompilesForDialect'"
+      echo "$PHP_BIN vendor/bin/phpunit --filter 'SqlCorpusOrmTest'"
+      echo "$PHP_BIN vendor/bin/phpunit --filter 'SqlCorpusShardingTest'"
+      ;;
+    java)
+      echo "$MVN_BIN $MAVEN_FLAGS test -Dtest='SqlCorpusTest' -Dsurefire.failIfNoSpecifiedTests=false"
+      echo "$MVN_BIN $MAVEN_FLAGS test -Dtest='SqlCorpusDialectTest' -Dsurefire.failIfNoSpecifiedTests=false"
+      echo "$MVN_BIN $MAVEN_FLAGS test -Dtest='SqlCorpusOrmTest' -Dsurefire.failIfNoSpecifiedTests=false"
+      echo "$MVN_BIN $MAVEN_FLAGS test -Dtest='SqlCorpusShardingTest' -Dsurefire.failIfNoSpecifiedTests=false && cat jbatis-orm/target/surefire-reports/*SqlCorpusShardingTest.xml"
+      ;;
+    python)
+      echo "$PYTHON_BIN -m pytest test/sql_corpus/test_sql_corpus.py -k test_sql_statement_executes -q"
+      echo "$PYTHON_BIN -m pytest test/sql_corpus/test_sql_corpus.py -k test_sql_statement_compiles -q"
+      echo "$PYTHON_BIN -m pytest test/sql_corpus/test_sql_corpus_orm.py -q"
+      # 分片层：Python 侧还没接（语料里的 sharding 段尚未落成测试 ✓）→ 留空 = 跳过 ✓
+      # （留空必须是 SKILL 而不是 PASS ✓ —— 否则就是假绿 ✓）
+      echo ""
+      ;;
+    rust)
+      echo "$CARGO_BIN test -p rsbatis --features sqlite --test sql_corpus_sqlite -- --nocapture"
+      echo "$CARGO_BIN test -p rsbatis-core --test sql_corpus_compile -- --nocapture"
+      echo "$CARGO_BIN test -p rsbatis --features sqlite --test sql_corpus_orm_sqlite -- --nocapture"
+      echo "$CARGO_BIN test -p rsbatis --features sqlite,chrono --test sql_corpus_sharding -- --nocapture"
+      ;;
+    *)      echo "" ;;
   esac
 }
 
@@ -105,26 +122,87 @@ if [[ -z "$LANGS" ]]; then
   LANGS="go php java python rust"
 fi
 
+if [[ ! -f "$CORPUS" ]]; then
+  echo "语料基准缺失：$CORPUS" >&2
+  exit 2
+fi
+
+BODY_MD5="$(md5 -q "$CORPUS")"
+# 条数：语句数 + 分片用例数（python3 在就精确数 ✓ 没有就退回按 "id": 粗数 ✓）
+corpus_stat() {
+  local st=""
+  if command -v python3 >/dev/null 2>&1; then
+    st="$(python3 -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+s = len(d.get("statements", []))
+h = len(d.get("sharding", {}).get("cases", []))
+print("%d 条语句 · %d 条分片用例" % (s, h))
+' "$CORPUS" 2>/dev/null)"
+  fi
+  if [[ -z "$st" ]]; then
+    st="$(grep -c '"id":' "$CORPUS" 2>/dev/null || echo 0) 条"
+  fi
+  printf '%s' "$st"
+}
+CASE_COUNT="$(corpus_stat)"
+
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# 跑一层，返回 0 = 通过
+overall=0
+
+# 语料副本是否与基准一致（md5 ✓）
+corpus_synced() {
+  local lang="$1" repo rel
+  repo="$(repo_of "$lang")"
+  rel="$(corpus_copy_of "$lang")"
+  if [[ -z "$repo" || -z "$rel" || ! -f "$repo/$rel" ]]; then
+    echo "?"
+    return
+  fi
+  if [[ "$BODY_MD5" == "$(md5 -q "$repo/$rel")" ]]; then
+    echo "✓"
+  else
+    echo "✗"
+    overall=1
+  fi
+}
+
+# 跑一层，返回 0 = 通过 / 2 = 跳过（结果缓存到状态文件 ✓ 不重复跑 ✓）
 run_layer() {
   local lang="$1" index="$2"
   local repo cmd out status
   repo="$(repo_of "$lang")"
   if [[ -z "$repo" || ! -d "$repo" ]]; then
     echo "skip $lang (repo not found: ${repo:-none})" >&2
+    echo 2 > "$TMP/$lang-$index.status"
     return 2
   fi
   cmd="$(cmds_of "$lang" | sed -n "$((index + 1))p")"
+  if [[ -z "${cmd// }" ]]; then
+    # 该语言这一层还没接 → 记 SKIP ✓（不能记 PASS ✓ —— 那是假绿 ✓）
+    echo 2 > "$TMP/$lang-$index.status"
+    return 2
+  fi
   out="$(cd "$repo" && eval "$cmd" 2>&1)"
   status=$?
   printf '%s' "$out" > "$TMP/$lang-$index.out"
+  echo "$status" > "$TMP/$lang-$index.status"
   return $status
 }
 
-# 用例数（尽力而为，取不到就显示 ?）
+status_of() {
+  local lang="$1" index="$2" s
+  s="$(cat "$TMP/$lang-$index.status" 2>/dev/null)"
+  if [[ -z "$s" ]]; then
+    run_layer "$lang" "$index" >/dev/null 2>&1
+    s="$(cat "$TMP/$lang-$index.status" 2>/dev/null)"
+  fi
+  echo "${s:-2}"
+}
+
+# 用例数（尽力而为 ✓ 取不到显示 ? ✓）
 count_of() {
   local lang="$1" index="$2" pattern out n
   pattern="$(count_pattern_of "$lang")"
@@ -173,41 +251,56 @@ count_of() {
   printf '%s' "$n"
 }
 
-overall=0
-printf "%-8s" "LANG"
+# 语言 → 用例数提取正则（从输出里抓「跑了多少条」）
+count_pattern_of() {
+  case "$1" in
+    go)     echo '--- PASS: ' ;;
+    php)    echo 'Tests: ' ;;
+    java)   echo 'Tests run: ' ;;
+    python) echo 'passed' ;;
+    rust)   echo 'test result: ok' ;;
+    *)      echo '' ;;
+  esac
+}
+
+echo "语料基准：testdata/sql_corpus/corpus.json（${CASE_COUNT} · md5 ${BODY_MD5}）"
+echo "各家副本必须与基准 md5 一致 ✓ —— 不一致说明语料分叉了 ✓"
+echo
+
+printf "%-8s %-14s" "LANG" "语料一致"
 for layer in "${LAYERS[@]}"; do printf "%-18s" "$layer"; done
 printf "\n"
-printf "%-8s" "--------"
+printf "%-8s %-14s" "--------" "--------------"
 for layer in "${LAYERS[@]}"; do printf "%-18s" "----------------"; done
 printf "\n"
 
 for lang in $LANGS; do
-  printf "%-8s" "$lang"
+  printf "%-8s %-14s" "$lang" "$(corpus_synced "$lang")"
   for index in 0 1 2 3; do
-    run_layer "$lang" "$index"
-    status=$?
-    case $status in
-      0) printf "%-18s" "✓ ($(count_of "$lang" "$index"))" ;;
-      2) printf "%-18s" "-" ;;
-      *) overall=1; printf "%-18s" "✗" ;;
+    s="$(status_of "$lang" "$index")"
+    case "$s" in
+      0) printf "%-18s" "PASS($(count_of "$lang" "$index"))" ;;
+      2) printf "%-18s" "SKIP" ;;
+      *) overall=1; printf "%-18s" "FAIL" ;;
     esac
   done
   printf "\n"
 done
 
-echo
-for lang in $LANGS; do
-  printf "%-8s" "$lang"
-  for index in 0 1 2 3; do
-    run_layer "$lang" "$index" >/dev/null 2>&1
-    status=$?
-    case $status in
-      0) printf " %-16s" "PASS($(count_of "$lang" "$index"))" ;;
-      2) printf " %-16s" "SKIP" ;;
-      *) overall=1; printf " %-16s" "FAIL" ;;
-    esac
+# 失败时把输出尾巴打出来（CI 里直接能看到原因 ✓）
+if [[ $overall -ne 0 ]]; then
+  echo
+  for lang in $LANGS; do
+    for index in 0 1 2 3; do
+      if [[ -f "$TMP/$lang-$index.out" ]]; then
+        if grep -qiE 'fail' "$TMP/$lang-$index.out" 2>/dev/null; then
+          echo "---- $lang / ${LAYERS[$index]} 输出尾部 ----"
+          tail -25 "$TMP/$lang-$index.out"
+          echo "---- 结束 ----"
+        fi
+      fi
+    done
   done
-  printf "\n"
-done
+fi
 
 exit $overall

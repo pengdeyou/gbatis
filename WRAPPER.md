@@ -68,6 +68,21 @@
 6. **`apply` 是原样 SQL** ✓ —— 不做参数绑定 ✓（有注入风险 ✗ 常规条件用带绑定的写法 ✓）；
 7. **链式调用返回自身** ✓ —— 条件顺序即 SQL 顺序 ✓。
 
+## 跨语言对照语料
+
+**一份语料，五家各跑一遍** ✓ —— 防漂移 ✓（像 SQL 语料那样 ✓）。
+
+- 语料本体：`wrapper_corpus/corpus.json`（本仓库 ✓）
+- 副本：Java `jbatis-core/src/test/resources/wrapper_corpus/` ·
+  PHP `tests/fixtures/wrapper_corpus/` · Python `test/fixtures/wrapper_corpus/` ·
+  Rust `wrapper_corpus/` ✓
+
+12 条用例 ✓：比较 ×6 · 模糊 ×4 · 集合与区间 · 空值 · OR 分组 · AND 组合 ·
+取反 · 投影排序 · 更新设置 ×2 · 空条件 ✓
+
+**断言的是结构**（条件条数 + 参数条数与值 + 顺序 ✓）——
+SQL 文本各语言渲染不同（引号 / 占位符 ✓）所以不断言 SQL 串 ✓。
+
 ## 与行为规范的关系
 
 - 条件语义 → `BEHAVIOR.md` 的 B07（NULL 语义）✓ B22~B27（查询行为）✓；

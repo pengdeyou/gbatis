@@ -3,6 +3,7 @@ package wrapper
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"gitee.com/gbatis/gbatis/v2/dialect"
@@ -62,10 +63,42 @@ func (w *UpdateWrapper[T]) Set(column string, value any) *UpdateWrapper[T] {
 	return w
 }
 
+// SetIfPresent 仅当值非 nil 时设置（MP 的 setIfPresent ✓）。
+func (w *UpdateWrapper[T]) SetIfPresent(column string, value any) *UpdateWrapper[T] {
+	if value == nil {
+		return w
+	}
+	return w.Set(column, value)
+}
+
+// Incr 列自增（列 = 列 + step ✓）。
+func (w *UpdateWrapper[T]) Incr(column string, step int) *UpdateWrapper[T] {
+	c := w.mustCol(column)
+	w.rawSets = append(w.rawSets, c+" = "+c+" + "+strconv.Itoa(step))
+	return w
+}
+
+// Decr 列自减（列 = 列 - step ✓）。
+func (w *UpdateWrapper[T]) Decr(column string, step int) *UpdateWrapper[T] {
+	c := w.mustCol(column)
+	w.rawSets = append(w.rawSets, c+" = "+c+" - "+strconv.Itoa(step))
+	return w
+}
+
 // SetSql 追加一个原生 SQL 赋值的字段（SET col = expr）。
 func (w *UpdateWrapper[T]) SetSql(sql string) *UpdateWrapper[T] {
 	w.rawSets = append(w.rawSets, sql)
 	return w
+}
+
+// HasSet 是否设置了任何列。
+func (w *UpdateWrapper[T]) HasSet() bool {
+	return len(w.sets) > 0 || len(w.rawSets) > 0
+}
+
+// RawSets 返回原生 SQL 赋值的片段。
+func (w *UpdateWrapper[T]) RawSets() []string {
+	return w.rawSets
 }
 
 // Sets 返回待更新字段。

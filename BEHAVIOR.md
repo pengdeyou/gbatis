@@ -333,7 +333,7 @@ php      ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java     ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 java-rds ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 python    ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
-rust    ✓ ✓ · ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+rust    ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 
 条目     B16 B17 B18 B19 B20 B21 B22 B23 B24 B25 B26 B27 B28 B29 B30
 go       ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
@@ -371,8 +371,12 @@ rust    ✓ ✓
   Java 侧（新版 jBatis）已实现**物理表级分片**
 - B36 跨分片全局排序 / B37 跨分片分页：**Go / PHP / Java / Python 四者均已实现**
   （合并全部结果 → 全局排序 → 统一切片；分片内各自 LIMIT 会切错数据）
-- **Rust（rsbatis）实现情况**：**36/37 全覆盖**（B03 对 Rust **不适用**——
-  无结构体嵌入/继承摊平的概念）。实现要点：
+- **Rust（rsbatis）实现情况**：**37/37 全覆盖**。实现要点：
+  - B03 嵌入字段摊平：嵌入结构体 derive `Flatten`（生成 `FLAT_COLUMNS`/`flat_values`/`from_flat_row`），
+    宿主字段标 `#[rsbatis(embedded)]` → 摊平列参与运行时读写。
+    **限制**：Rust 无反射 + 稳定版 `const fn` 不支持泛型 const 运算，故 `Entity::COLUMNS`
+    常量只含宿主自有列；摊平列的 DDL 需手写（迁移工具不会自动为嵌入列建表），
+    完整列名见嵌入类型的 `FLAT_COLUMNS`。
   - B08 忽略字段：`#[rsbatis(ignore)]`
   - B09 自动时间戳：`#[rsbatis(auto_create_time)]` / `auto_update_time`（需开 chrono feature）
   - B10~B12 逻辑删除：`#[rsbatis(soft_delete)]` + `delete::<T>()` 转 UPDATE +

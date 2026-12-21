@@ -828,7 +828,7 @@ tools/check_behavior_table.sh go php   # 指定语言
 go  : pass=37 fail=0 none=0
 php : pass=37 fail=0 none=0    ← B03 以 #[Embedded] 递归摊平实现
 java: pass=37 fail=0 none=0
-rust: pass=36 fail=0 none=1    ← 仅 B03 对 Rust 不适用（无结构体嵌入）
+rust: pass=37 fail=0 none=0    ← B03 以 #[derive(Flatten)] + embedded 摊平实现
 ```
 
 > Java 一列指的是 **jBatis 自研新版**（`pbatis/jbatis`）；旧版 rds 用 `java-rds` 指定。

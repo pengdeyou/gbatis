@@ -4,7 +4,8 @@ name: 跨语言行为 / 语料对照
 # 以及同一份 Wrapper 条件语料（wrapper_corpus/corpus.json）。
 # 这个工作流把「对齐」变成一条命令可验证的事实：每个语言一个 job，
 # 跑各自的行为测试 + 语料三层对照 + Wrapper 语料对照，
-# 最后每个 job 自己给出「语料副本 md5 与基准一致」的漂移结论。
+# 最后每个 job 自己给出「语料副本 md5 与基准一致」的漂移结论，
+# 并核对 BEHAVIOR.md 手写覆盖表与测试里真实条目一致（防文档漂移）。
 #
 # 触发：
 #   push 到 v2 分支 / pull_request / 手动触发
@@ -30,6 +31,7 @@ jobs:
           tools/check_behavior.sh go
           tools/check_corpus.sh go
           tools/check_wrapper_corpus.sh go
+          tools/check_behavior_table.sh go
 
   php:
     name: PHP（pbatis）
@@ -52,6 +54,7 @@ jobs:
           tools/check_behavior.sh php
           tools/check_corpus.sh php
           tools/check_wrapper_corpus.sh php
+          tools/check_behavior_table.sh php
 
   java:
     name: Java（jBatis 新版）
@@ -74,6 +77,7 @@ jobs:
           tools/check_behavior.sh java
           tools/check_corpus.sh java
           tools/check_wrapper_corpus.sh java
+          tools/check_behavior_table.sh java
 
   python:
     name: Python（pbatis）
@@ -97,6 +101,7 @@ jobs:
           tools/check_behavior.sh python
           tools/check_corpus.sh python
           tools/check_wrapper_corpus.sh python
+          tools/check_behavior_table.sh python
 
   rust:
     name: Rust（rsbatis）
@@ -116,3 +121,4 @@ jobs:
           tools/check_behavior.sh rust
           tools/check_corpus.sh rust
           tools/check_wrapper_corpus.sh rust
+          tools/check_behavior_table.sh rust

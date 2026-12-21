@@ -804,6 +804,15 @@ tools/check_behavior.sh          # 全部语言
 tools/check_behavior.sh go java  # 指定语言
 ```
 
+- **覆盖表守卫**：`tools/check_behavior_table.sh` —— 把 `BEHAVIOR.md` 里的手写总览表
+  与各语言测试文件里**真实存在的 B 编号**逐条核对。改了测试忘改表 → 当场抓；
+  表里打勾但测试没写 → 也抓。与 `check_behavior.sh` 互补（后者跑真实测试，前者防文档漂移）。
+
+```bash
+tools/check_behavior_table.sh          # 全部语言（go/php/java/java-rds/python/rust）
+tools/check_behavior_table.sh go php   # 指定语言
+```
+
 - CI：`.github/workflows/corpus.yml` —— 五个语言各一个 job，跑各自的行为测试 +
   四层 SQL 语料对照 + Wrapper 语料对照（`push` 到 v2 / PR / 手动触发）
 

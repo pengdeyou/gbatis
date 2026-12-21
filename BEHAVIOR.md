@@ -319,7 +319,8 @@ B07 → TestBehavior_B07_NullSemantics
 
 ## 支持情况总览
 
-下列是各实现当前**已通过**行为测试的条目（`tools/check_behavior.sh go php java java-rds python` 实测）：
+下列是各实现当前**已通过**行为测试的条目（`tools/check_behavior.sh go php java java-rds python rust` 实测）；
+这张总览表由 `tools/check_behavior_table.sh` 守卫，与各语言测试里的真实条目逐条核对，防文档漂移：
 
 > `java` = **jBatis 自研新版**（`pbatis/jbatis`，主线）；`java-rds` = **jBatis 旧版 rds**
 > （`jbatis`，MyBatis 增强版，已冻结）。
